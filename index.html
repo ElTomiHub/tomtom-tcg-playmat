@@ -250,12 +250,12 @@
     </section>
   </div>
     <section class="statistics-page app-hidden" id="statisticsPage" aria-labelledby="statisticsTitle">
-      <div class="statistics-header"><div><span class="panel-kicker">MATCH RECORDS</span><h1 id="statisticsTitle" tabindex="-1">Statistics</h1></div></div>
+      <div class="statistics-header"><div><span class="panel-kicker">MATCH RECORDS</span><h1 id="statisticsTitle" tabindex="-1">Statistics</h1></div><button class="btn small" id="statisticsPerspective" type="button" aria-pressed="false">Yami’s view</button></div>
       <div class="statistics-overview">
-        <div><label class="statistics-filter">Deck played by Toma<select class="deck-select" id="statisticsDeck"></select></label><div id="statisticsDeckSummary"></div></div>
+        <div><label class="statistics-filter"><span id="statisticsDeckLabel">Deck played by Toma</span><select class="deck-select" id="statisticsDeck"></select></label><div id="statisticsDeckSummary"></div></div>
         <div id="statisticsSuggestions"></div>
       </div>
-      <details class="statistics-notes" id="statisticsNotes" open><summary>How to read these results</summary><p class="data-tools-note" id="statisticsNote">Results are from Toma’s perspective. Statistics count wins and losses with both Yami settings recorded. Overall combines all archetypes and difficulties. A dash means no recorded results. The small percentages show the chance of each combination for that matchup when both settings are on Random.</p></details>
+      <details class="statistics-notes" id="statisticsNotes" open><summary>How to read these results</summary><p class="data-tools-note" id="statisticsNote"><span id="statisticsPerspectiveNote">Results are from Toma’s perspective.</span> Statistics count wins and losses with both Yami settings recorded. Overall combines all archetypes and difficulties. A dash means no recorded results. The small percentages show the chance of each combination for that matchup when both settings are on Random.</p></details>
       <details class="statistics-filter-panel" id="statisticsFilterPanel" open><summary>Filters &amp; sorting</summary><div class="statistics-controls">
         <label>Opponent <input class="btn" id="statsOpponent" type="search" placeholder="Search deck name"></label>
         <label>Difficulty <select class="btn" id="statsLevel"><option value="">All difficulties</option><option value="casual">Casual</option><option value="competitor">Competitor</option><option value="master">Master</option></select></label>
@@ -8752,7 +8752,11 @@
       const image = resolveDeckCoverImage(deck);
       return image ? `<img class="statistics-cover" src="${escapeHtml(image)}" alt="" loading="lazy">` : "";
     }
-    function matchupStatisticsMarkup(deckId, { query = "", levelFilter = "", styleFilter = "", sort = "", played = false, compact = false } = {}) {
+    let statisticsPerspective = 'you';
+    function statisticsMatchup(deckId, opponentId, perspective) {
+      return perspective==='codex' ? yamiMatchup(deckId,opponentId) : yamiMatchup(opponentId,deckId);
+    }
+    function matchupStatisticsMarkup(deckId, { query = "", levelFilter = "", styleFilter = "", sort = "", played = false, compact = false, perspective = "you" } = {}) {
       const levels = Object.entries(YAMI_DIFFICULTY_LABELS).filter(([level]) => !levelFilter || level === levelFilter);
       const styles = Object.entries(YAMI_STYLE_LABELS).filter(([style]) => !styleFilter || style === styleFilter);
       const difficultyWeights = yamiDifficultyWeights();
@@ -8773,24 +8777,24 @@
       const opponents = decksInManagerDisplayOrder().filter(deck => deckDisplayName(deck).toLocaleLowerCase().includes(query));
 
       const entries = opponents.map(deck => {
-        const {wins,losses} = taggedMatchupResults(yamiMatchup(deck.id,deckId),levels,styles);
+        const {wins,losses} = taggedMatchupResults(statisticsMatchup(deckId,deck.id,perspective),levels,styles,perspective);
         const games = wins + losses;
         return {deck, wins, losses, games, rate: games ? wins / games : -1};
       }).filter(entry => !played || entry.games);
       if (sort) entries.sort((a,b) => (sort === 'name' ? 0 : sort === 'least' ? a.games-b.games : b[sort] - a[sort]) || a.deck.name.localeCompare(b.deck.name));
       if (!entries.length) return '<p>No matchups match these filters.</p>';
       const rows = entries.map(({deck: opponent}) => {
-        const matchup = yamiMatchup(opponent.id, deckId);
-        const overall = taggedMatchupResults(matchup);
+        const matchup = statisticsMatchup(deckId,opponent.id,perspective);
+        const overall = taggedMatchupResults(matchup,undefined,undefined,perspective);
         const breakdown = levels.map(([level,label]) => {
           const records = matchup?.difficulties?.[level]?.styles;
           const difficultyChance = difficultyWeights[difficultyKeys.indexOf(level)] / difficultyTotal;
-          const styleWeights = yamiStyleWeights(opponent.id,deckId,level);
+          const styleWeights = perspective==='codex' ? yamiStyleWeights(deckId,opponent.id,level) : yamiStyleWeights(opponent.id,deckId,level);
           const styleTotal = styleWeights.reduce((sum,weight)=>sum+weight,0);
           return {label,styles:styles.map(([style,styleLabel]) => {
             const record = records?.[style];
             const chance = difficultyChance * styleWeights[styleKeys.indexOf(style)] / styleTotal;
-            return {label:styleLabel,wins:record?.losses,losses:record?.wins,chance};
+            return {label:styleLabel,wins:perspective==='codex' ? record?.wins : record?.losses,losses:perspective==='codex' ? record?.losses : record?.wins,chance};
           })};
         });
         const name = `${statisticsDeckCover(opponent)}<span>${escapeHtml(deckDisplayName(opponent))}</span>`;
@@ -8804,30 +8808,30 @@
       if (compact) return `<section class="statistics-mobile-results" aria-label="Matchup records">
         <header><h2>Matchup records</h2><span>Overall · W–L</span></header>${rows.join('')}</section>`;
       return `<table class="statistics-table" aria-describedby="statisticsNote"><thead><tr>
-        <th scope="col" rowspan="2">Yami’s deck</th><th scope="col" rowspan="2">Overall</th>
+        <th scope="col" rowspan="2">${perspective==='codex' ? 'Toma’s deck' : 'Yami’s deck'}</th><th scope="col" rowspan="2">Overall</th>
         ${levels.map(([,label]) => `<th scope="colgroup" colspan="${styles.length}" data-group-start>${escapeHtml(label)}</th>`).join("")}</tr><tr>
         ${levels.flatMap(() => styles.map(([,label], index) => `<th scope="col"${index === 0 ? " data-group-start" : ""}>${escapeHtml(label)}</th>`)).join("")}
         </tr></thead><tbody>${rows.join("")}</tbody></table>`;
     }
-    function taggedMatchupResults(matchup, levels = Object.entries(YAMI_DIFFICULTY_LABELS), styles = Object.entries(YAMI_STYLE_LABELS)) {
+    function taggedMatchupResults(matchup, levels = Object.entries(YAMI_DIFFICULTY_LABELS), styles = Object.entries(YAMI_STYLE_LABELS), perspective = 'you') {
       let wins = 0, losses = 0;
       for (const [level] of levels) for (const [style] of styles) {
         const record = matchup?.difficulties?.[level]?.styles?.[style];
-        wins += record?.losses || 0;
-        losses += record?.wins || 0;
+        wins += (perspective==='codex' ? record?.wins : record?.losses) || 0;
+        losses += (perspective==='codex' ? record?.losses : record?.wins) || 0;
       }
       return {wins,losses};
     }
-    function matchupUsageFor(deckId, decks = decksInManagerDisplayOrder()) {
+    function matchupUsageFor(deckId, decks = decksInManagerDisplayOrder(), perspective = 'you') {
       return decks.map(deck=>{
-        const {wins,losses} = taggedMatchupResults(yamiMatchup(deck.id,deckId));
+        const {wins,losses} = taggedMatchupResults(statisticsMatchup(deckId,deck.id,perspective),undefined,undefined,perspective);
         return {deck,games:wins+losses,wins,losses};
       });
     }
     function renderStatisticsSuggestions(deck, decks) {
       const root = $('statisticsSuggestions');
       if (!deck) { root.innerHTML = ''; return; }
-      const rivals = matchupUsageFor(deck.id,decks).filter(pair=>pair.deck.id!==deck.id);
+      const rivals = matchupUsageFor(deck.id,decks,statisticsPerspective).filter(pair=>pair.deck.id!==deck.id);
       const played = rivals.filter(pair=>pair.games>0).length;
       const ready = new Map();
       const canStart = deck => {
@@ -8838,7 +8842,7 @@
       const rematch = rivals.filter(pair=>pair.losses>0 && pair!==least)
         .sort((a,b)=>(b.losses-b.wins)-(a.losses-a.wins) || b.games-a.games).find(pair=>canStart(pair.deck));
       const master = rivals.filter(pair=>{
-        const difficulty = yamiMatchup(pair.deck.id,deck.id)?.difficulties?.master;
+        const difficulty = statisticsMatchup(deck.id,pair.deck.id,statisticsPerspective)?.difficulties?.master;
         return pair.games>0 && !((difficulty?.wins || 0)+(difficulty?.losses || 0));
       }).sort((a,b)=>b.games-a.games).find(pair=>canStart(pair.deck));
       const row = (title, pair, detail, difficulty='') => pair ? `<div class="statistics-suggestion"><div>${statisticsDeckCover(pair.deck)}<span><small>${title}</small><strong>${escapeHtml(deckDisplayName(pair.deck))}</strong><small>${detail}</small></span></div><button type="button" class="btn small" data-statistics-match="${escapeHtml(pair.deck.id)}" data-statistics-difficulty="${difficulty}">Play this matchup</button></div>` : '';
@@ -8850,6 +8854,11 @@
         (suggestions || '<p class="data-tools-note">No playable pairing is available for this deck.</p>');
     }
     function renderMatchupStatistics() {
+      const yami = statisticsPerspective==='codex';
+      $('statisticsPerspective').setAttribute('aria-pressed',String(yami));
+      $('statisticsPerspective').classList.toggle('primary',yami);
+      $('statisticsDeckLabel').textContent='Deck played by '+(yami ? 'Yami' : 'Toma');
+      $('statisticsPerspectiveNote').textContent='Results are from '+(yami ? 'Yami’s' : 'Toma’s')+' perspective.';
       const deckId = $("statisticsDeck").value;
       const deck = registeredDecks.find(item => item.id === deckId);
       $("statisticsDeckSummary").innerHTML = deck ? `<div class="statistics-deck-summary">${statisticsDeckCover(deck)}<strong>${escapeHtml(deckDisplayName(deck))}</strong></div>` : "";
@@ -8862,7 +8871,7 @@
       $("statisticsResults").innerHTML = deckId ? matchupStatisticsMarkup(deckId, {
         query: $("statsOpponent").value.trim().toLocaleLowerCase(),
         levelFilter: $("statsLevel").value, styleFilter: $("statsStyle").value,
-        sort: $("statsSort").value, played: $("statsPlayed").checked, compact: mobileMatchLayout()
+        sort: $("statsSort").value, played: $("statsPlayed").checked, compact: mobileMatchLayout(), perspective: statisticsPerspective
       }) : "<p>Add a deck to see matchup statistics.</p>";
     }
     function openMatchupStatistics() {
@@ -22928,10 +22937,15 @@
     $('statisticsSuggestions').addEventListener('click',event=>{
       const button = event.target.closest('[data-statistics-match]');
       if (!button) return;
-      const toma = registeredDecks.find(deck=>deck.id===$('statisticsDeck').value);
-      const yami = registeredDecks.find(deck=>deck.id===button.dataset.statisticsMatch);
+      const selectedDeck = registeredDecks.find(deck=>deck.id===$('statisticsDeck').value);
+      const opponent = registeredDecks.find(deck=>deck.id===button.dataset.statisticsMatch);
+      const [toma,yami] = statisticsPerspective==='codex' ? [opponent,selectedDeck] : [selectedDeck,opponent];
       if (!toma || !yami || !deckReadiness(toma).canStart || !deckReadiness(yami).canStart) return;
       openStartGame({suggestedMatchup:{you:toma.id,codex:yami.id,difficulty:button.dataset.statisticsDifficulty}});
+    });
+    $('statisticsPerspective').addEventListener('click',()=>{
+      statisticsPerspective=statisticsPerspective==='you' ? 'codex' : 'you';
+      renderMatchupStatistics();
     });
     $("statisticsDeck").addEventListener("change", renderMatchupStatistics);
     window.matchMedia('(max-width: 600px) and (orientation: portrait)').addEventListener?.('change',()=>{

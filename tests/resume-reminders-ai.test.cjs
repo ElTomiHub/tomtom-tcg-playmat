@@ -337,6 +337,10 @@ test('matchup statistics show Toma’s results by Yami difficulty and archetype'
   assert.deepEqual(odds(row),['10.4%','10.4%','12.5%','9.5%','11.9%','11.9%','11.1%','11.1%','11.1%']);
   const filtered = runInContext("matchupStatisticsMarkup(game.deckIds.you,{levelFilter:'competitor',styleFilter:'aggro',played:true})",r.context);
   assert.deepEqual(odds(filtered),['9.5%']);
+  const yamiView=runInContext("matchupStatisticsMarkup(game.deckIds.codex,{perspective:'codex',levelFilter:'competitor',styleFilter:'aggro',played:true})",r.context);
+  assert.match(yamiView,/Toma’s deck/);
+  assert.match(yamiView,/<td[^>]*>1 W · 0 L<small/);
+  assert.deepEqual(odds(yamiView),['9.5%']);
 });
 
 test('the move log groups turns and keeps a collapsed turn closed when new moves arrive', async () => {
