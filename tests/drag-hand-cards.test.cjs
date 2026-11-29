@@ -295,3 +295,12 @@ test('a spent Supporter can be dragged within the hand without being played',asy
   assert.deepEqual(Array.from(h.p.hand),[item,supporter]);
   assert.equal(h.p.supporterPlayedThisTurn,true);
 });
+
+test('Reorder groups evolution lines, duplicate prints, Trainer subtypes and Energy',async()=>{
+  const {r,p,make}=ready();
+  const basic=make('Dratini'), evolution=make('Dragonair'), duplicate=make('Dratini','second');
+  const supporter=make('Nemona'), item=make('Great Ball'), energy=make('Lightning Energy');
+  p.hand=[energy,evolution,item,basic,supporter,duplicate];
+  await r.document.getElementById('groupHandBtn').click();
+  assert.deepEqual(Array.from(p.hand),[basic,duplicate,evolution,supporter,item,energy]);
+});

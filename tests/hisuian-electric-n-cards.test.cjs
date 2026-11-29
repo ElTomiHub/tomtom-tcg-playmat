@@ -98,6 +98,8 @@ test('Togedash prevents attack prizes only next opposing turn and is cleared on 
 test('Doom Curse expires at end of defending turn before checkup, and switching removes it',async()=>{
   const {g,p,foe,make,run}=setup();p.active=make('Hisuian Zoroark','LOR');foe.bench=[make("N's Zekrom")];
   await run("resolveAttackEffect('you',p.active,p.active.meta.attacks[0],{defendingPokemon:foe.active})",{p,foe});const marked=foe.active;
+  assert.match(run("effectReminderMarkup(foe.active,'codex',true)"),/Spell of Failure/);
+  assert.match(run("cardConditionMarkup([{type:'poisoned',damage:50,source:'Sharp Poison'}])"),/5 damage counters/);
   assert.equal(marked.doomCurseUntilTurn,8);g.turn='you';g.turnNumber=9;
   await run("resolveBetweenTurns('codex')");assert.ok(foe.discard.includes(marked));assert.equal(foe.active.name,"N's Zekrom");
   p.active.doomCurseUntilTurn=10;run('clearPokemonConditions(p.active)');assert.equal(p.active.doomCurseUntilTurn,undefined);

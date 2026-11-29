@@ -3426,3 +3426,5 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
   #matchLayout .prizes-revealed .prize-grid { display:grid; grid-template-columns:repeat(3,18px); grid-template-rows:repeat(2,24px); gap:2px; }
   #matchLayout .prizes-revealed .prize-slot { width:18px; height:24px; margin:0; translate:none; }
 }
+.slot-card .effect-badge[data-marker="doom-curse"] { background:#703453; color:#fff2cb; border-color:#f2a5cb; }
+.slot-card .condition-chip[data-potent="true"] { background:#662b80; color:#fff2fb; border:1px solid #e4a6f3; }

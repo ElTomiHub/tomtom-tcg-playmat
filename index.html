@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="playmat.css?v=hub26">
+  <link rel="stylesheet" href="playmat.css?v=hub27">
 </head>
 <body>
   <div class="playmat-effects" id="playmatEffects" aria-hidden="true"></div>
@@ -297,7 +297,7 @@
           </div>
         </section>
         <section class="hand-panel">
-          <div class="hand-head"><div class="hand-title" id="handTitle">Your hand <small>—</small></div><div class="hand-head-actions"><button class="btn small" id="groupHandBtn" type="button" aria-label="Group duplicates" title="Group duplicate prints" hidden>Stack</button><button class="btn small" id="toggleHandSizeBtn" type="button" aria-controls="handCards" aria-expanded="false">Expand hand</button></div></div>
+          <div class="hand-head"><div class="hand-title" id="handTitle">Your hand <small>—</small></div><div class="hand-head-actions"><button class="btn small" id="groupHandBtn" type="button" aria-label="Reorder hand" title="Group evolution lines, Trainer types, Energy, and duplicate prints" hidden>Reorder</button><button class="btn small" id="toggleHandSizeBtn" type="button" aria-controls="handCards" aria-expanded="false">Expand hand</button></div></div>
           <div class="hand-cards" id="handCards"><div class="hand-empty">Your cards will appear here after setup.</div></div>
         </section>
       </section>
@@ -21033,6 +21033,10 @@
       if (!game || game.phase!=='play' || openingCardIsHidden(side) || ![player(side)?.active,...(player(side)?.bench || [])].includes(pokemon)) return [];
       const turn=game.turnNumber, items=[], until=expiry=>expiry===turn?'Through the end of this turn':`Through the end of turn ${expiry}`;
       const add=(label,source,expiry)=>items.push({label,source:source || 'Earlier attack',expiry:until(expiry)});
+      if (player(side)?.active===pokemon && pokemon.doomCurseUntilTurn>=turn) {
+        items.push({label:'Spell of Failure',source:'Knocked Out at the end of its next turn',
+          expiry:'Moving to the Bench or evolving clears the effect',marker:'doom-curse'});
+      }
       if (pokemon.cannotAttackUntilTurn>=turn) add('Cannot attack',pokemon.attackLockSource,pokemon.cannotAttackUntilTurn);
       if (pokemon.retreatLockUntilTurn>=turn) add('Cannot retreat',pokemon.retreatLockSource,pokemon.retreatLockUntilTurn);
       if (pokemon.noWeaknessUntilTurn>=turn) add('No Weakness',pokemon.noWeaknessSource,pokemon.noWeaknessUntilTurn);
@@ -21053,7 +21057,7 @@
     function effectReminderMarkup(pokemon,side,compact=false) {
       const items=pokemonEffectReminders(pokemon,side);
       if (!items.length) return '';
-      return compact ? `<span class="card-reminders" aria-label="Active effects">${items.map(item=>`<span class="effect-badge" data-effect-detail="${escapeHtml(item.label+' · '+item.source+' · '+item.expiry)}" data-attack-lock="${item.label==='Cannot attack'}" title="${escapeHtml(item.source+' · '+item.expiry)}">${escapeHtml(item.label)}</span>`).join('')}</span>` : `<div class="effect-reminders"><strong>Active effects</strong>${items.map(item=>`<p>${escapeHtml(item.label)}<small>${escapeHtml(item.source+' · '+item.expiry)}</small></p>`).join('')}</div>`;
+      return compact ? `<span class="card-reminders" aria-label="Active effects">${items.map(item=>`<span class="effect-badge" data-marker="${item.marker || ''}" data-effect-detail="${escapeHtml(item.label+' · '+item.source+' · '+item.expiry)}" data-attack-lock="${item.label==='Cannot attack'}" title="${escapeHtml(item.source+' · '+item.expiry)}">${escapeHtml(item.label)}</span>`).join('')}</span>` : `<div class="effect-reminders"><strong>Active effects</strong>${items.map(item=>`<p>${escapeHtml(item.label)}<small>${escapeHtml(item.source+' · '+item.expiry)}</small></p>`).join('')}</div>`;
     }
 
 
@@ -21126,10 +21130,13 @@
     };
     function cardConditionMarkup(conditions) {
       if (!conditions?.length) return '';
-      return `<span class="card-condition-line">${conditions.map(({type,source})=>{
-        const [label,symbol,expiry] = Object.hasOwn(conditionDisplay,type) ? conditionDisplay[type] : [type,'!'];
-        const details = [label,source,expiry].filter(Boolean).join(' · ');
-        return `<span class="condition-chip" data-condition="${escapeHtml(type)}" data-effect-detail="${escapeHtml(details)}" title="${escapeHtml(label)}">${symbol} ${escapeHtml(label)}</span>`;
+      return `<span class="card-condition-line">${conditions.map(({type,source,damage})=>{
+        const [baseLabel,symbol,expiry] = Object.hasOwn(conditionDisplay,type) ? conditionDisplay[type] : [type,'!'];
+        const counters=type==='poisoned' ? (damage || 10)/10 : 0;
+        const label=counters>1 ? 'Poison ×'+counters : baseLabel;
+        const detail=counters>1 ? counters+' damage counters at each Pokémon Checkup until removed.' : expiry;
+        const details = [label,source,detail].filter(Boolean).join(' · ');
+        return `<span class="condition-chip" data-condition="${escapeHtml(type)}" data-potent="${counters>1}" data-effect-detail="${escapeHtml(details)}" title="${escapeHtml(label)}">${symbol} ${escapeHtml(label)}</span>`;
       }).join('')}</span>`;
     }
     function showCardEffectDetails(event) {
@@ -21276,16 +21283,30 @@
     function handPrintKey(card) {
       return JSON.stringify([cardMetadataKey(card), card.language || card.meta?.language || '']);
     }
-    function groupHandDuplicates() {
-      const side = viewedSide(), hand = player(side)?.hand;
+    function reorderHandByType() {
+      const side = viewedSide(), owner = player(side), hand = owner?.hand;
       if (!hand?.length || !canReorderHandCard(hand[0],side)) return;
-      const groups = new Map();
-      for (const card of hand) {
-        const key = handPrintKey(card);
-        if (!groups.has(key)) groups.set(key,[]);
-        groups.get(key).push(card);
+      const parents=new Map();
+      for (const card of [...owner.deck,...owner.discard,...owner.bench,owner.active,...hand]) {
+        if (!card?.meta?.evolveFrom) continue;
+        parents.set(cleanCardKey(card.name),cleanCardKey(card.meta.evolveFrom));
       }
-      hand.splice(0,hand.length,...[...groups.values()].flat());
+      const types=['pokemon','supporter','item','tool','stadium','trainer','energy'];
+      const keyFor=card=>{
+        const category=card.meta?.category?.toLowerCase();
+        const subtype=card.meta?.trainerType?.toLowerCase() || '';
+        const group=category==='trainer' ? subtype.includes('tool') ? 'tool' : types.includes(subtype) ? subtype : 'trainer' : category;
+        const rank=types.includes(group) ? types.indexOf(group) : types.length;
+        let family=cleanCardKey(card.name), depth=0;
+        const visited=new Set();
+        while (category==='pokemon' && parents.has(family) && !visited.has(family)) {
+          visited.add(family); family=parents.get(family); depth++;
+        }
+        return {rank,family,depth,print:handPrintKey(card),card};
+      };
+      const ordered=hand.map(keyFor).sort((a,b)=>a.rank-b.rank || a.family.localeCompare(b.family) ||
+        a.depth-b.depth || a.print.localeCompare(b.print));
+      hand.splice(0,hand.length,...ordered.map(entry=>entry.card));
       renderHand(side);
       queueMatchAutosave();
     }
@@ -21293,9 +21314,8 @@
       const p = player(side);
       const hand = handForPresentation(side), keys = hand.map(handPrintKey);
       const group = $('groupHandBtn');
-      group.hidden = side !== 'you' || new Set(keys).size === keys.length;
-      const separatedCopies = keys.some((key,index) => index > 0 && keys[index-1] !== key && keys.indexOf(key) < index);
-      group.disabled = !separatedCopies || !canReorderHandCard(hand[0],side);
+      group.hidden = side !== 'you' || hand.length<2;
+      group.disabled = !canReorderHandCard(hand[0],side);
       const bonusCount = game?.phase === 'setup' && side === 'you' ? p?.bonusOpeningIds?.length || 0 : 0;
       $('handTitle').innerHTML = `${side === 'you' ? 'Your hand' : 'Yami’s hand'} <small>${p ? hand.length + ' cards' : '—'}</small>${bonusCount ? `<span class="mulligan-hand-count">${bonusCount} mulligan bonus</span>` : ''}`;
       if (openingCardIsHidden(side)) { $('handCards').innerHTML = '<div class="hand-empty">Opponent cards stay hidden until setup is complete.</div>'; return; }
@@ -23245,7 +23265,7 @@
       button.setAttribute('aria-expanded', String(expanded));
       button.textContent = expanded ? 'Tuck hand' : 'Expand hand';
     });
-    $('groupHandBtn').addEventListener('click',groupHandDuplicates);
+    $('groupHandBtn').addEventListener('click',reorderHandByType);
     $('handCards').addEventListener('click', event => {
       const card = event.target.closest('[data-hand-card]');
       if (card) selectHand(card.dataset.handCard, event.detail === 0);
