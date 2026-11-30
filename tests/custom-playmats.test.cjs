@@ -81,11 +81,11 @@ test('an unfinished image upload blocks restore, saves only once, and does not a
   r.context.optimizePlaymatImage=()=>new Promise(resolve=>{release=resolve;});
   r.document.getElementById('playmatUploadName').value='Uploaded arena';
   const upload=r.context.uploadPlaymat({name:'arena.png'});
-  assert.equal(r.document.getElementById('uploadPlaymatBtn').disabled,true);
+  assert.equal(r.document.getElementById('playmatUploadFile').disabled,true);
   assert.throws(()=>r.api.restoreBackup(r.api.backup()),/Finish the current choice/);
   release({image:photo.image,width:1,height:1});await upload;
   assert.equal(r.api.backup().data.playmats.length,1);assert.equal(r.api.backup().data.playmats[0].name,'Uploaded arena');
-  assert.equal(JSON.stringify(r.api.state()),before);assert.equal(r.document.getElementById('uploadPlaymatBtn').disabled,false);
+  assert.equal(JSON.stringify(r.api.state()),before);assert.equal(r.document.getElementById('playmatUploadFile').disabled,false);
 });
 
 test('unsupported uploads and storage failures leave images and the match intact',async()=>{
@@ -117,4 +117,15 @@ test('custom playmat and per-deck assignment survive private library sync',async
   assert.equal(fresh.document.getElementById('setupPlaymatSelect').value,photo.id);
   assert.match(fresh.document.getElementById('setupPlaymatPreview').innerHTML,/data:image\/png/);
   assert.throws(()=>runInContext("validateSyncedLibrary({...online,playmats:[{...online.playmats[0],image:'https://example.com'}]})",fresh.context));
+});
+
+test('the native picker reports cancellation and the custom playmat count limit',async()=>{
+  const r=runner(), input=r.document.getElementById('playmatUploadFile'), status=r.document.getElementById('playmatLibraryStatus');
+  await input.dispatchEvent({type:'cancel',target:input});
+  assert.match(status.textContent,/No picture selected/);
+  r.context.persistPlaymatLibrary(Array.from({length:12},(_,index)=>({...photo,id:'playmat-'+index})));
+  assert.match(r.document.getElementById('playmatUploadLimits').textContent,/12[/]12 custom playmats/);
+  await input.dispatchEvent({type:'change',target:{files:[{name:'extra.png'}]}});
+  assert.match(status.textContent,/already have 12 custom playmats/);
+  assert.equal(input.disabled,false);
 });

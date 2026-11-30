@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="playmat.css?v=hub32">
+  <link rel="stylesheet" href="playmat.css?v=hub33">
 </head>
 <body>
   <div class="playmat-effects" id="playmatEffects" aria-hidden="true"></div>
@@ -165,8 +165,8 @@
       <div class="deck-manager-tabs"><button class="library-view-tab active" id="deckLibraryTab" type="button">My decks</button><button class="library-view-tab" id="deckPasteTab" type="button">Create / edit deck</button><button class="library-view-tab" id="playmatsTab" type="button">Playmats</button></div>
       <section class="playmats-workspace app-hidden" id="playmatsWorkspace" aria-labelledby="playmatsHeading">
         <div class="playmats-heading"><h3 id="playmatsHeading">Your playmats</h3><p>Upload a picture, then choose it when starting a match. It covers both players’ field as one image.</p></div>
-        <div class="playmat-upload-controls"><label for="playmatUploadName">Name (optional)<input class="deck-name-input" id="playmatUploadName" maxlength="60" placeholder="For example: Dragon arena"></label><button class="btn primary" id="uploadPlaymatBtn" type="button">Upload playmat</button><input class="file-input" id="playmatUploadFile" type="file" accept="image/jpeg,image/png,image/webp"></div>
-        <p class="data-tools-note">JPG, PNG or WebP · images are resized automatically and saved on this device. The default blue playmat is always available.</p>
+        <div class="playmat-upload-controls"><label for="playmatUploadName">Name (optional)<input class="deck-name-input" id="playmatUploadName" maxlength="60" placeholder="For example: Dragon arena"></label><label for="playmatUploadFile">Upload playmat<input id="playmatUploadFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="playmatUploadLimits playmatLibraryStatus"></label></div>
+        <p class="data-tools-note" id="playmatUploadLimits"></p>
         <p class="manager-status" id="playmatLibraryStatus" role="status" aria-live="polite"></p>
         <div class="playmat-library-grid" id="playmatLibraryGrid"></div>
       </section>
@@ -542,6 +542,7 @@
     const PANEL_LAYOUT_STORAGE_KEY = 'codexPokemonPlaymat.panelLayout.v1';
     const FONT_SIZE_STORAGE_KEY = 'codexPokemonPlaymat.fontSizes.v1';
     const PLAYMATS_STORAGE_KEY = 'codexPokemonPlaymat.playmats.v1';
+    const MAX_CUSTOM_PLAYMATS = 12;
     const MAX_PLAYMAT_IMAGE_LENGTH = 512 * 1024;
     const MAX_PLAYMAT_LIBRARY_LENGTH = 2 * 1024 * 1024;
     const FONT_AREA_DEFAULT = { playmat: 1.15, card: 1.15, log: 1.15 };
@@ -9141,7 +9142,7 @@
         /^data:image\/(?:jpeg;base64,\/9j\/|png;base64,iVBORw0KGgo|webp;base64,UklGR)[A-Za-z0-9+/]*={0,2}$/.test(item.image);
     }
     function validatedPlaymatLibrary(items) {
-      if (!Array.isArray(items) || items.length > 12 || items.some(item => !validPlaymatRecord(item)) ||
+      if (!Array.isArray(items) || items.length > MAX_CUSTOM_PLAYMATS || items.some(item => !validPlaymatRecord(item)) ||
           new Set(items.map(item => item.id)).size !== items.length || JSON.stringify(items).length > MAX_PLAYMAT_LIBRARY_LENGTH) {
         throw new Error('Playmat images are invalid or exceed the saved image limit. Remove an unused playmat or use a smaller picture.');
       }
@@ -9159,6 +9160,8 @@
       librarySync?.changed();
     }
     function renderPlaymatLibrary() {
+      const used = savedPlaymats.length ? Math.ceil(JSON.stringify(savedPlaymats).length / 1024) : 0;
+      $('playmatUploadLimits').textContent = `${savedPlaymats.length}/${MAX_CUSTOM_PLAYMATS} custom playmats · ${used} / ${MAX_PLAYMAT_LIBRARY_LENGTH / 1024} KB used · JPG, PNG or WebP up to 12 MB each.`;
       $('playmatLibraryGrid').innerHTML = '<article class="playmat-library-card"><div class="playmat-library-preview default-playmat-preview" aria-label="Default blue playmat"></div><div class="playmat-library-card-copy"><strong>Default blue playmat</strong><small>Always available</small></div></article>' +
         savedPlaymats.map(item => `<article class="playmat-library-card"><div class="playmat-library-preview"><img src="${item.image}" alt="${escapeHtml(item.name)}" loading="lazy"></div><div class="playmat-library-card-copy"><strong>${escapeHtml(item.name)}</strong><small>${item.width} × ${item.height}</small><button class="btn small danger" type="button" data-delete-playmat="${item.id}" aria-label="Remove ${escapeHtml(item.name)} playmat">Remove</button></div></article>`).join('');
     }
@@ -9223,19 +9226,26 @@
     }
     async function uploadPlaymat(file) {
       if (playmatUploadBusy || !file) return;
-      playmatUploadBusy = true; $('uploadPlaymatBtn').disabled = true; $('playmatUploadFile').disabled = true;
-      const name = ($('playmatUploadName').value.trim() || file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim() || 'My playmat').slice(0,60);
-      $('playmatLibraryStatus').textContent = 'Preparing and saving your playmat…';
+      const input = $('playmatUploadFile'), status = $('playmatLibraryStatus');
+      playmatUploadBusy = true;
+      input.disabled = true;
+      status.textContent = 'Preparing and saving your playmat…';
       try {
+        if (savedPlaymats.length >= MAX_CUSTOM_PLAYMATS) throw new Error(`You already have ${MAX_CUSTOM_PLAYMATS} custom playmats. Remove one to add another.`);
+        const name = ($('playmatUploadName').value.trim() || (file.name || '').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim() || 'My playmat').slice(0,60);
         const prepared = await optimizePlaymatImage(file);
         const item = {id:'playmat-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),name,...prepared};
-        persistPlaymatLibrary([...savedPlaymats,item]);
+        const next = [...savedPlaymats,item];
+        if (JSON.stringify(next).length > MAX_PLAYMAT_LIBRARY_LENGTH) throw new Error('This picture would exceed the 2 MB playmat storage limit. Try a smaller JPG or remove an unused playmat.');
+        persistPlaymatLibrary(next);
         $('playmatUploadName').value = '';
         $('playmatLibraryStatus').textContent = name+' saved. Choose it in Start a game → Playmat.';
       } catch (error) {
         $('playmatLibraryStatus').textContent = error.name === 'QuotaExceededError' ? 'Browser storage is full. Remove an unused playmat or use a smaller picture. Your saved playmats are unchanged.' : error.message;
       } finally {
-        playmatUploadBusy = false; $('uploadPlaymatBtn').disabled = false; $('playmatUploadFile').disabled = false; $('playmatUploadFile').value = '';
+        playmatUploadBusy = false;
+        input.disabled = false;
+        input.value = '';
       }
     }
     function removeSavedPlaymat(id) {
@@ -23187,8 +23197,10 @@
     $('closeDeckManagerBtn').addEventListener('click', () => setView('menu'));
     $('deckLibraryTab').addEventListener('click', () => setDeckManagerView('library'));
     $('playmatsTab').addEventListener('click', () => setDeckManagerView('playmats'));
-    $('uploadPlaymatBtn').addEventListener('click', () => $('playmatUploadFile').click());
     $('playmatUploadFile').addEventListener('change', event => uploadPlaymat(event.target.files?.[0]));
+    $('playmatUploadFile').addEventListener('cancel', () => {
+      $('playmatLibraryStatus').textContent = 'No picture selected. Choose a file to upload a playmat.';
+    });
     $('playmatLibraryGrid').addEventListener('click', event => {
       const button = event.target.closest('[data-delete-playmat]');
       if (button) removeSavedPlaymat(button.dataset.deletePlaymat);

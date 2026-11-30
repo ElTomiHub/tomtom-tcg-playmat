@@ -3544,3 +3544,9 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
   65% { opacity:.95; }
   to { opacity:0; transform:translateY(-42px) scale(.8); }
 }
+
+#playmatUploadFile { max-width:100%; color:#d4e1ee; font:inherit; }
+#playmatUploadFile::file-selector-button {
+  margin-inline-end:8px; padding:10px 14px; border:0; border-radius:8px;
+  background:#f5c655; color:#102945; font:inherit; font-weight:700; cursor:pointer;
+}
