@@ -2065,7 +2065,7 @@
     .campaign-coin-setup .matchup-setup { width: min(440px, 95vw); }
     .campaign-coin-setup .matchup-grid { display: block; }
     .campaign-coin-setup .matchup-player, .campaign-coin-setup .matchup-records,
-    .campaign-coin-setup .setup-playmat-choice, .campaign-coin-setup .setup-bottom,
+    .campaign-coin-setup .setup-bottom,
     .campaign-coin-setup .deck-selection-warning { display: none; }
     .campaign-score { color: #c7d8e9; }
     .campaign-route { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); list-style: none; padding: 12px 0; margin: 8px 0; }
@@ -2261,42 +2261,6 @@
     .deck-pile-back { position: absolute; inset: 0; background: repeating-linear-gradient(135deg,#123666 0 4px,#1e4f86 4px 8px); box-shadow: inset 0 0 0 2px #edcd79; }
     .deck-pile-back::before { content: ''; position: absolute; left: 18%; top: 27%; width: 64%; aspect-ratio: 1; border: 2px solid #edcd79; border-radius: 50%; background: radial-gradient(circle,#edcd79 0 10%,#173456 11% 21%,#edcd79 22% 28%,transparent 29%),linear-gradient(transparent 43%,#edcd79 43% 57%,transparent 57%); }
     .empty-deck .deck-pile-back { opacity: .35; }
-    .playmats-workspace { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
-    .playmats-heading h3 { color: #f8e8b9; margin: 0 0 5px; font-size: 20px; }
-    .playmats-heading p { color: #bacce0; margin: 0; font-size: 12px; line-height: 1.5; }
-    .playmat-upload-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
-    .playmat-upload-controls label { display: grid; gap: 6px; min-width: 180px; width: min(360px,100%); color: #d4e1ee; font-size: 11px; }
-    .playmats-workspace .data-tools-note, .playmats-workspace .manager-status { margin: 0; }
-    .playmat-library-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill,minmax(250px,1fr)); gap: 14px; align-content: start; padding: 2px 3px 8px; }
-    .playmat-library-card { min-width: 0; overflow: hidden; border: 1px solid #a4bfd744; border-radius: 10px; background: #081c34; }
-    .playmat-library-preview, .setup-playmat-preview { position: relative; overflow: hidden; background: linear-gradient(145deg,#163956,#10283f 48%,#20334a); }
-    .playmat-library-preview { aspect-ratio: 16/9; }
-    .playmat-library-preview img, .setup-playmat-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .default-playmat-preview::after { content: ''; position: absolute; inset: 14% 12%; border: 1px solid #f1d47b88; border-radius: 10px; background: radial-gradient(ellipse at center,#294463,#101923 72%); }
-    .playmat-library-card-copy { min-height: 68px; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px 10px; padding: 11px; }
-    .playmat-library-card-copy strong { color: #f5e3ad; font-size: 13px; overflow-wrap: anywhere; }
-    .playmat-library-card-copy small { grid-column: 1; color: #adc4d9; font-size: 10px; }
-    .playmat-library-card-copy .btn { grid-column: 2; grid-row: 1/3; }
-    .setup-playmat-choice { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; border: 1px solid #a5c7e044; border-radius: 10px; background: #081c3488; padding: 10px; margin: 10px 0; }
-    .setup-playmat-preview { flex: 0 0 90px; width: 90px; height: 56px; border: 1px solid #97b8d266; border-radius: 6px; }
-    .setup-playmat-control { display: grid; gap: 5px; flex: 1 1 220px; min-width: 0; }
-    .setup-playmat-control label { color: #f5e3ad; font-size: 11px; font-weight: 800; }
-    .setup-playmat-control small { color: #a9c2d7; font-size: 10px; }
-    .field[data-custom-playmat="true"] { background-image: linear-gradient(#06162938,#06162938),var(--custom-playmat-image); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: local; }
-    .field[data-custom-playmat="true"] .player-row.opponent,
-    .field[data-custom-playmat="true"] .player-row:not(.opponent),
-    .field[data-custom-playmat="true"] .battle-center { background: #071b3420; border: 1px solid #e6f2ff77; box-shadow: inset 0 0 0 1px #06162933; }
-    .field[data-custom-playmat="true"] .bench-grid .empty-slot,
-    .field[data-custom-playmat="true"] .stadium-slot .empty-slot { background: #071b3426; border-color: #e6f2ff99; color: #f0f6ff; }
-    .field[data-custom-playmat="true"] .zone-title,
-    .field[data-custom-playmat="true"] .player-name,
-    .field[data-custom-playmat="true"] .row-deck-name { text-shadow: 0 1px 3px #000,0 0 7px #061629; }
-    @media (max-width: 600px) {
-      .playmat-library-grid { grid-template-columns: minmax(0,1fr); min-height: 180px; }
-      .setup-playmat-preview { flex-basis: 70px; width: 70px; height: 50px; }
-      .setup-playmat-control { flex-basis: 160px; }
-      .playmats-workspace { overflow-y: auto; }
-    }
     .board-target-prompt { flex-direction: column; align-items: stretch; gap: 9px; }
     .board-target-prompt strong { font-size: 12px; line-height: 1.4; }
     .board-target-actions { flex: 0 0 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
@@ -2739,7 +2703,6 @@
   #setupModal .matchup-coin-actions { grid-area: actions; display: flex; gap: 6px; width: 100%; }
   #setupModal .matchup-coin-actions .btn { min-height: 36px; }
   #setupModal #startBtn { flex: 1; }
-  #setupModal .setup-playmat-choice { gap: 6px; margin-top: 8px; }
 }
 @media (max-width: 600px) {
   #setupModal .matchup-grid { grid-template-columns: minmax(0,1fr); }
@@ -3030,10 +2993,6 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
   border-color: color-mix(in srgb, var(--battlefield-tint, transparent) 38%, #344b65);
   box-shadow: inset 0 0 75px color-mix(in srgb, var(--battlefield-tint, transparent) 17%, transparent);
   transition: border-color 430ms ease, box-shadow 430ms ease;
-}
-.field[data-custom-playmat="true"] .battle-center {
-  border-color: color-mix(in srgb, var(--battlefield-tint, transparent) 35%, #e6f2ff77);
-  box-shadow: inset 0 0 65px color-mix(in srgb, var(--battlefield-tint, transparent) 16%, transparent);
 }
 .player-row { transition: box-shadow 350ms ease; }
 .player-row[data-turn-lit="true"] { box-shadow: inset 0 0 0 1px #82dbf388, inset 0 0 26px #5baed124; }
@@ -3461,8 +3420,6 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
 @media (prefers-reduced-motion:reduce) {
   #cardChoiceOverlay[data-deck-search="true"] .card-choice-panel { transition:none; }
 }
-.deck-playmat-picker { display:inline-flex; align-items:center; margin-inline-start:8px; gap:4px; font-size:11px; }
-.deck-playmat-picker select { max-width:min(170px,45vw); }
 
 /* Stadium effects sit above the card art and never intercept board input. */
 .fx-stadium {
@@ -3543,10 +3500,4 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
   from { opacity:0; transform:translateY(30px) scale(.5); }
   65% { opacity:.95; }
   to { opacity:0; transform:translateY(-42px) scale(.8); }
-}
-
-#playmatUploadFile { max-width:100%; color:#d4e1ee; font:inherit; }
-#playmatUploadFile::file-selector-button {
-  margin-inline-end:8px; padding:10px 14px; border:0; border-radius:8px;
-  background:#f5c655; color:#102945; font:inherit; font-weight:700; cursor:pointer;
 }

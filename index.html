@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="playmat.css?v=hub33">
+  <link rel="stylesheet" href="playmat.css?v=hub34">
 </head>
 <body>
   <div class="playmat-effects" id="playmatEffects" aria-hidden="true"></div>
@@ -146,11 +146,7 @@
             <option value="master">Master</option>
           </select>
           <p class="matchup-stat-note" id="yamiDifficultyNote" role="status"></p>
-          </div><section class="setup-playmat-choice" aria-label="Choose a playmat">
-        <div class="setup-playmat-preview" id="setupPlaymatPreview" aria-hidden="true"></div>
-        <div class="setup-playmat-control"><label for="setupPlaymatSelect">Playmat</label><select class="deck-select" id="setupPlaymatSelect"><option value="">Default · blue playmat</option></select><small>One background across Toma’s and Yami’s field. Zones stay visible.</small></div>
-        <button class="btn small" id="managePlaymatsBtn" type="button">Upload / manage</button>
-      </section>
+          </div>
       </div></details>
       <div class="setup-status" id="setupStatus" aria-live="polite">Card type, Pokémon stats, artwork, and effect text load from Limitless when available.</div>
       <div class="setup-bottom">
@@ -162,14 +158,7 @@
     <div class="hub-page hidden" id="deckManagerModal" role="region" aria-labelledby="deckManagerTitle">
     <section class="setup-card manager-card">
       <div class="setup-top"><div><div class="eyebrow">DECK LIBRARY</div><h2 id="deckManagerTitle">My decks</h2><p>Check implementation status, review deck stats, and start a local playtest.</p></div><button class="btn small" id="closeDeckManagerBtn" aria-label="Close deck manager">✕</button></div>
-      <div class="deck-manager-tabs"><button class="library-view-tab active" id="deckLibraryTab" type="button">My decks</button><button class="library-view-tab" id="deckPasteTab" type="button">Create / edit deck</button><button class="library-view-tab" id="playmatsTab" type="button">Playmats</button></div>
-      <section class="playmats-workspace app-hidden" id="playmatsWorkspace" aria-labelledby="playmatsHeading">
-        <div class="playmats-heading"><h3 id="playmatsHeading">Your playmats</h3><p>Upload a picture, then choose it when starting a match. It covers both players’ field as one image.</p></div>
-        <div class="playmat-upload-controls"><label for="playmatUploadName">Name (optional)<input class="deck-name-input" id="playmatUploadName" maxlength="60" placeholder="For example: Dragon arena"></label><label for="playmatUploadFile">Upload playmat<input id="playmatUploadFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="playmatUploadLimits playmatLibraryStatus"></label></div>
-        <p class="data-tools-note" id="playmatUploadLimits"></p>
-        <p class="manager-status" id="playmatLibraryStatus" role="status" aria-live="polite"></p>
-        <div class="playmat-library-grid" id="playmatLibraryGrid"></div>
-      </section>
+      <div class="deck-manager-tabs"><button class="library-view-tab active" id="deckLibraryTab" type="button">My decks</button><button class="library-view-tab" id="deckPasteTab" type="button">Create / edit deck</button></div>
       <section class="deck-library-workspace" id="deckLibraryWorkspace">
         <div class="deck-library-heading"><div><strong>Registered decks</strong><p>Playable means every card is verified and its game effects are supported.</p></div><div class="deck-library-heading-actions"><button class="btn" id="refreshDeckCardStatusesBtn" type="button" title="Recheck every saved card against the current game engine and update status labels.">Update all card statuses</button><button class="btn" id="deckCollapseAll" type="button">Collapse all</button><button class="btn" id="deckExpandAll" type="button">Expand all</button><button class="btn" id="exportMatchFixtureBtn" type="button" title="Download only the registered Iono Lightning and Dragonite decks and their referenced card records.">Export match test data</button><button class="btn primary" id="createDeckFromLibraryBtn" type="button">+ New deck</button></div></div>
         <input class="btn" id="deckLibrarySearch" type="search" aria-label="Search decks by name" placeholder="Search decks by name">
@@ -6346,8 +6335,6 @@
     let fontSizeSettings = loadFontSizeSettings();
     let panelLayoutSettings = loadPanelLayoutSettings();
     let savedPlaymats = loadPlaymatLibrary();
-    let playmatUploadBusy = false;
-    let appliedPlaymatImage = null;
     let panelResizeSession = null;
     let deckBuilderCounts = new Map();
     let editingDeckId = 'new';
@@ -8289,7 +8276,7 @@
         const pWidth = Math.round(counts.pokemon / denom * 100), tWidth = Math.round(counts.trainer / denom * 100), eWidth = Math.max(0, 100 - pWidth - tWidth);
         const playLabel = readiness.playable ? 'Play deck' : readiness.canStart ? 'Play with warning' : 'Verify card data to play';
         return `<article class="deck-library-card">
-          <div class="deck-library-card-head"><div class="deck-cover-thumb">${deck.coverImage ? `<img src="${escapeHtml(deck.coverImage)}" alt="${escapeHtml(deck.name)} deck cover">` : coverCard?.meta?.image ? `<img src="${escapeHtml(coverCard.meta.image)}" alt="${escapeHtml(coverCard.name)} deck cover">` : `<span>${escapeHtml((coverCard?.name || deck.name).slice(0, 2).toUpperCase())}</span>`}</div><div class="deck-library-title"><h3>${escapeHtml(deckDisplayName(deck))}</h3>${campaignDeckBadge(deck.id)}<small>${parsed.total} cards · ${unique.size} unique${deck.builtIn ? ' · starter deck' : ''}${deck.coverImage ? ' · Custom picture' : coverCard ? ` · Cover: ${escapeHtml(coverCard.name)}` : ''}</small><span class="deck-readiness ${readiness.playable ? 'ready' : readiness.canStart ? 'manual' : 'incomplete'}">${readiness.playable ? 'Playable' : readiness.canStart ? 'Manual effects' : 'Incomplete'}</span>${deckStrategyBadge(deck,parsed)}${deckCategoryPicker(deck)}${deckPlaymatPicker(deck)}</div><div class="deck-library-actions"><button class="btn" type="button" data-move-deck="${escapeHtml(deck.id)}" data-direction="-1">↑ Up</button><button class="btn" type="button" data-move-deck="${escapeHtml(deck.id)}" data-direction="1">↓ Down</button><button class="btn primary" data-play-deck="${escapeHtml(deck.id)}" ${readiness.canStart ? '' : 'disabled'} title="${readiness.canStart ? 'Choose this deck and open game setup.' : escapeHtml(readinessText)}">${escapeHtml(playLabel)}</button><button class="btn" data-deck-history="${escapeHtml(deck.id)}">Match history</button><button class="btn" data-cover-deck="${escapeHtml(deck.id)}">Change cover</button><button class="btn" data-edit-deck="${escapeHtml(deck.id)}">Edit deck</button><button class="btn" data-implement-deck="${escapeHtml(deck.id)}" ${readiness.playable ? 'hidden' : ''}>Update card data</button><button class="btn danger" data-delete-deck="${escapeHtml(deck.id)}" title="Delete this deck from the local library">Delete deck</button></div></div>
+          <div class="deck-library-card-head"><div class="deck-cover-thumb">${deck.coverImage ? `<img src="${escapeHtml(deck.coverImage)}" alt="${escapeHtml(deck.name)} deck cover">` : coverCard?.meta?.image ? `<img src="${escapeHtml(coverCard.meta.image)}" alt="${escapeHtml(coverCard.name)} deck cover">` : `<span>${escapeHtml((coverCard?.name || deck.name).slice(0, 2).toUpperCase())}</span>`}</div><div class="deck-library-title"><h3>${escapeHtml(deckDisplayName(deck))}</h3>${campaignDeckBadge(deck.id)}<small>${parsed.total} cards · ${unique.size} unique${deck.builtIn ? ' · starter deck' : ''}${deck.coverImage ? ' · Custom picture' : coverCard ? ` · Cover: ${escapeHtml(coverCard.name)}` : ''}</small><span class="deck-readiness ${readiness.playable ? 'ready' : readiness.canStart ? 'manual' : 'incomplete'}">${readiness.playable ? 'Playable' : readiness.canStart ? 'Manual effects' : 'Incomplete'}</span>${deckStrategyBadge(deck,parsed)}${deckCategoryPicker(deck)}</div><div class="deck-library-actions"><button class="btn" type="button" data-move-deck="${escapeHtml(deck.id)}" data-direction="-1">↑ Up</button><button class="btn" type="button" data-move-deck="${escapeHtml(deck.id)}" data-direction="1">↓ Down</button><button class="btn primary" data-play-deck="${escapeHtml(deck.id)}" ${readiness.canStart ? '' : 'disabled'} title="${readiness.canStart ? 'Choose this deck and open game setup.' : escapeHtml(readinessText)}">${escapeHtml(playLabel)}</button><button class="btn" data-deck-history="${escapeHtml(deck.id)}">Match history</button><button class="btn" data-cover-deck="${escapeHtml(deck.id)}">Change cover</button><button class="btn" data-edit-deck="${escapeHtml(deck.id)}">Edit deck</button><button class="btn" data-implement-deck="${escapeHtml(deck.id)}" ${readiness.playable ? 'hidden' : ''}>Update card data</button><button class="btn danger" data-delete-deck="${escapeHtml(deck.id)}" title="Delete this deck from the local library">Delete deck</button></div></div>
           <details class="deck-library-details" data-deck-details="${escapeHtml(deck.id)}"><summary>Deck details &amp; performance</summary><div class="deck-library-body"><div class="deck-library-overview">
           <div class="deck-preview-grid">${preview}</div>
           <div class="deck-readiness-note">${escapeHtml(readinessText)}</div>
@@ -8714,7 +8701,6 @@
         'Pick your decks. Flip the coin. Let the battle begin.';
       for (const id of ['youRegisteredDeck','codexRegisteredDeck','yamiStyleSelect','yamiDifficultySelect']) $(id).disabled = !!campaignRound;
       $('yamiStyleSelect').closest('.matchup-yami-settings')?.classList.toggle('hidden',!!campaignRound);
-      renderPlaymatChoices(true);
       clearCoinDecision();
       showValidation('you'); showValidation('codex');
       $('matchupYamiSettings').open = false;
@@ -8952,9 +8938,8 @@
     function updateMatchSettingsSummary() {
       const style = campaignSetup?.style || $('yamiStyleSelect').value;
       const level = campaignSetup ? CAMPAIGN_LEVELS[campaignSetup.round] : $('yamiDifficultySelect').value;
-      const mat = savedPlaymats.find(item=>item.id === $('setupPlaymatSelect').value);
       $('matchSettingsSummary').textContent = (YAMI_STYLE_LABELS[style] || 'Random style')+' · '+
-        (YAMI_DIFFICULTY_LABELS[level] || 'Random')+' difficulty · '+(mat?.name || 'Blue playmat');
+        (YAMI_DIFFICULTY_LABELS[level] || 'Random')+' difficulty';
     }
     function renderYamiStyle() {
       updateMatchSettingsSummary();
@@ -9035,7 +9020,6 @@
       const deck = registeredDecks.find(item => item.id === $(`${side}RegisteredDeck`).value);
       if (!deck || !deckReadiness(deck).canStart) { $(`${side}RegisteredDeck`).value = ''; deckInputs[side].value = ''; updateDeckSelectionWarning(); showValidation(side); return; }
       deckInputs[side].value = deck.decklist;
-      if (side==='you') renderPlaymatChoices(true);
       renderSetupDeckRecords();
       clearCoinDecision();
     }
@@ -9151,109 +9135,6 @@
     function loadPlaymatLibrary() {
       try { return validatedPlaymatLibrary(JSON.parse(localStorage.getItem(PLAYMATS_STORAGE_KEY) || '[]')); }
       catch { return []; }
-    }
-    function persistPlaymatLibrary(items) {
-      const checked = validatedPlaymatLibrary(items);
-      localStorage.setItem(PLAYMATS_STORAGE_KEY,JSON.stringify(checked));
-      savedPlaymats = checked;
-      renderPlaymatLibrary(); renderPlaymatChoices();
-      librarySync?.changed();
-    }
-    function renderPlaymatLibrary() {
-      const used = savedPlaymats.length ? Math.ceil(JSON.stringify(savedPlaymats).length / 1024) : 0;
-      $('playmatUploadLimits').textContent = `${savedPlaymats.length}/${MAX_CUSTOM_PLAYMATS} custom playmats · ${used} / ${MAX_PLAYMAT_LIBRARY_LENGTH / 1024} KB used · JPG, PNG or WebP up to 12 MB each.`;
-      $('playmatLibraryGrid').innerHTML = '<article class="playmat-library-card"><div class="playmat-library-preview default-playmat-preview" aria-label="Default blue playmat"></div><div class="playmat-library-card-copy"><strong>Default blue playmat</strong><small>Always available</small></div></article>' +
-        savedPlaymats.map(item => `<article class="playmat-library-card"><div class="playmat-library-preview"><img src="${item.image}" alt="${escapeHtml(item.name)}" loading="lazy"></div><div class="playmat-library-card-copy"><strong>${escapeHtml(item.name)}</strong><small>${item.width} × ${item.height}</small><button class="btn small danger" type="button" data-delete-playmat="${item.id}" aria-label="Remove ${escapeHtml(item.name)} playmat">Remove</button></div></article>`).join('');
-    }
-    function playmatOptions(chosen = '') {
-      return '<option value="">Default · blue playmat</option>'+savedPlaymats.map(item=>
-        '<option value="'+escapeHtml(item.id)+'"'+(item.id===chosen?' selected':'')+'>'+escapeHtml(item.name)+'</option>').join('');
-    }
-    function deckPlaymatPicker(deck) {
-      return '<label class="deck-playmat-picker">Playmat <select class="btn small" data-deck-playmat="'+
-        escapeHtml(deck.id)+'">'+playmatOptions(deck.playmatId)+'</select></label>';
-    }
-    function renderPlaymatChoices(useDeckDefault = false) {
-      const select = $('setupPlaymatSelect');
-      const deck = registeredDecks.find(item=>item.id===$('youRegisteredDeck').value);
-      const previous = useDeckDefault ? deck?.playmatId : select.value;
-      select.innerHTML = playmatOptions(previous);
-      select.value = savedPlaymats.some(item => item.id === previous) ? previous : '';
-      renderSetupPlaymatPreview();
-    }
-    function renderSetupPlaymatPreview() {
-      const chosen = savedPlaymats.find(item => item.id === $('setupPlaymatSelect').value);
-      updateMatchSettingsSummary();
-      $('setupPlaymatPreview').innerHTML = chosen ? `<img src="${chosen.image}" alt="">` : '';
-    }
-    function applyMatchPlaymat() {
-      const field = $('matchField'), image = game?.playmat?.image || '';
-      if (appliedPlaymatImage === image && field.dataset.customPlaymat === String(!!image)) return;
-      const safeImage = validPlaymatRecord(game?.playmat) ? image : '';
-      field.style.setProperty('--custom-playmat-image',safeImage ? 'url("'+safeImage+'")' : 'none');
-      field.dataset.customPlaymat = String(!!safeImage);
-      appliedPlaymatImage = safeImage;
-    }
-    async function optimizePlaymatImage(file) {
-      if (!file || !/^image\/(?:jpeg|png|webp)$/.test(file.type) || !file.size || file.size > 12 * 1024 * 1024) throw new Error('Choose a JPG, PNG or WebP picture smaller than 12 MB.');
-      const image = await new Promise((resolve,reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error('Could not read that picture.'));
-        reader.onload = () => {
-          const picture = new Image();
-          picture.onerror = () => reject(new Error('That file is not a readable picture.'));
-          picture.onload = () => resolve(picture);
-          picture.src = String(reader.result || '');
-        };
-        reader.readAsDataURL(file);
-      });
-      if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 60000000) throw new Error('This picture is too large to process. Choose a smaller image.');
-      const canvas = document.createElement('canvas'), context = canvas.getContext('2d');
-      if (!context) throw new Error('This browser could not prepare the picture.');
-      for (const maxSide of [1600,1280,1024]) {
-        const scale = Math.min(1,maxSide/Math.max(image.naturalWidth,image.naturalHeight));
-        canvas.width = Math.max(1,Math.round(image.naturalWidth*scale));
-        canvas.height = Math.max(1,Math.round(image.naturalHeight*scale));
-        context.fillStyle = '#0d2944'; context.fillRect(0,0,canvas.width,canvas.height);
-        context.drawImage(image,0,0,canvas.width,canvas.height);
-        for (const quality of [.84,.72,.6]) {
-          const encoded = canvas.toDataURL('image/jpeg',quality);
-          if (encoded.length <= MAX_PLAYMAT_IMAGE_LENGTH && encoded.startsWith('data:image/jpeg;base64,')) return {image:encoded,width:canvas.width,height:canvas.height};
-          await new Promise(resolve => requestAnimationFrame(resolve));
-        }
-      }
-      throw new Error('This picture could not be made small enough to save. Try a smaller image.');
-    }
-    async function uploadPlaymat(file) {
-      if (playmatUploadBusy || !file) return;
-      const input = $('playmatUploadFile'), status = $('playmatLibraryStatus');
-      playmatUploadBusy = true;
-      input.disabled = true;
-      status.textContent = 'Preparing and saving your playmat…';
-      try {
-        if (savedPlaymats.length >= MAX_CUSTOM_PLAYMATS) throw new Error(`You already have ${MAX_CUSTOM_PLAYMATS} custom playmats. Remove one to add another.`);
-        const name = ($('playmatUploadName').value.trim() || (file.name || '').replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim() || 'My playmat').slice(0,60);
-        const prepared = await optimizePlaymatImage(file);
-        const item = {id:'playmat-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),name,...prepared};
-        const next = [...savedPlaymats,item];
-        if (JSON.stringify(next).length > MAX_PLAYMAT_LIBRARY_LENGTH) throw new Error('This picture would exceed the 2 MB playmat storage limit. Try a smaller JPG or remove an unused playmat.');
-        persistPlaymatLibrary(next);
-        $('playmatUploadName').value = '';
-        $('playmatLibraryStatus').textContent = name+' saved. Choose it in Start a game → Playmat.';
-      } catch (error) {
-        $('playmatLibraryStatus').textContent = error.name === 'QuotaExceededError' ? 'Browser storage is full. Remove an unused playmat or use a smaller picture. Your saved playmats are unchanged.' : error.message;
-      } finally {
-        playmatUploadBusy = false;
-        input.disabled = false;
-        input.value = '';
-      }
-    }
-    function removeSavedPlaymat(id) {
-      if (!savedPlaymats.some(item => item.id === id)) return;
-      try {
-        persistPlaymatLibrary(savedPlaymats.filter(item => item.id !== id));
-        $('playmatLibraryStatus').textContent = 'Playmat removed.'+(game?.playmat?.id === id ? ' The current match keeps its background.' : '');
-      } catch { $('playmatLibraryStatus').textContent = 'The change could not be saved. Your playmat is still available.'; }
     }
     async function optimizeDeckCover(file) {
       const dataUrl = await new Promise((resolve, reject) => {
@@ -9373,11 +9254,8 @@
       $('deckLibraryWorkspace').classList.toggle('app-hidden', view !== 'library');
       $('deckBuildWorkspace').classList.toggle('app-hidden', view !== 'build');
       $('deckPasteWorkspace').classList.toggle('app-hidden', view !== 'paste');
-      $('playmatsWorkspace').classList.toggle('app-hidden', view !== 'playmats');
       $('deckLibraryTab').classList.toggle('active', view === 'library');
       $('deckPasteTab').classList.toggle('active', view === 'paste' || view === 'build');
-      $('playmatsTab').classList.toggle('active', view === 'playmats');
-      if (view === 'playmats') renderPlaymatLibrary();
       if (view === 'library') renderDeckLibrary();
       if (view === 'paste') previewDeckImport();
     }
@@ -10616,7 +10494,6 @@
         stadium: null, stadiumPlayedThisTurn: false, stadiumUsage: {}, vstarPowerUsed: {you:false,codex:false}, phase: 'setup', turn: approvedCoin.first, firstPlayer: approvedCoin.first,
         turnNumber: 1, firstTurn: true, attackKnockoutTurns: {}, attackKnockoutTrackingStartedTurn: 1, log: [], openingCoin: approvedCoin, pendingPromotion: null, pendingPromotionAfter: null, pendingCheckup: null, winner: null,
         matchHistory: typeof newMatchHistory === 'function' ? newMatchHistory() : null, lastPlayedCards: {},
-        playmat: jsonSnapshot(savedPlaymats.find(item => item.id === (round ? youDeck?.playmatId : $('setupPlaymatSelect').value)) || null)
       };
       lastUndoSnapshot = null; activeBoardChoice = null; activeBoardChoiceResolver = null;
       game.deckIds = { ...resolvedDecks.deckIds };
@@ -22321,7 +22198,6 @@
       if (newKnockout || changed || motionChanged || (!arenaTimer && !$('arenaMessage').getAnimations?.().length)) showArenaMessage();
     }
     function render() {
-      applyMatchPlaymat();
       renderArenaRibbon();
       const active = !!game, side = viewedSide();
       const visualBusy = visualTransitionBusy();
@@ -22609,8 +22485,6 @@
       registeredDecks = loadRegisteredDecks();
       registeredCards = loadRegisteredCards();
       savedPlaymats = loadPlaymatLibrary();
-      renderPlaymatLibrary();
-      renderPlaymatChoices();
       selectedLibraryCard = null;
       refreshDeckReadinessUi();
       populateRegisteredCardDeckFilter();
@@ -22706,7 +22580,7 @@
       return validateLibraryBackup(parsed);
     }
     function dataTransferBusy() {
-      return !!(coinPresentationPending || window.effectResolutionPending || attackResolutionPending || activeCardChoiceResolver || activeBoardChoiceResolver || deckImportBusy || deckResolutionBusy || playmatUploadBusy || implementingCard || activeCardHydrations || cardHydrationQueue.length || $('refreshAllCardStatusesBtn').disabled || $('retryMissingCardDataBtn').disabled);
+      return !!(coinPresentationPending || window.effectResolutionPending || attackResolutionPending || activeCardChoiceResolver || activeBoardChoiceResolver || deckImportBusy || deckResolutionBusy || implementingCard || activeCardHydrations || cardHydrationQueue.length || $('refreshAllCardStatusesBtn').disabled || $('retryMissingCardDataBtn').disabled);
     }
     function restoreLibraryBackup(input, reservedRecovery = null) {
       if (dataTransferBusy()) throw new Error('Finish the current choice or card update before restoring a backup.');
@@ -22745,7 +22619,7 @@
       clearPlaymatEffects();
       deletedDeckIds = readDeletedIds(DELETED_DECKS_STORAGE_KEY); deletedCardIds = readDeletedIds(DELETED_CARDS_STORAGE_KEY);
       registeredDecks = loadRegisteredDecks(); registeredCards = loadRegisteredCards(); deckStats = loadDeckStats(); fontSizeSettings = loadFontSizeSettings();
-      savedPlaymats = loadPlaymatLibrary(); renderPlaymatLibrary(); renderPlaymatChoices();
+      savedPlaymats = loadPlaymatLibrary();
       clearSavedMatch();
       game = null; resolvedDecks = null; selected = null; selectedLibraryCard = null; lastUndoSnapshot = null;
       pendingEvolutionId = null; pendingProblemReport = null;
@@ -22802,7 +22676,7 @@
         if (readId !== restoreFileReadId) return false;
         const backup = parseLibraryBackup(text);
         stagedRestoreBackup = backup;
-        $('restoreBackupPreview').textContent = `${file.name}: ${backup.data.decks.length} decks, ${backup.data.cards.length} cards, ${backup.data.playmats.length} playmats, saved play results and text sizes. Created ${new Date(backup.createdAt).toLocaleString()}. Restoring replaces the current saved data and ends any current match.`;
+        $('restoreBackupPreview').textContent = `${file.name}: ${backup.data.decks.length} decks, ${backup.data.cards.length} cards, saved play results and text sizes. Created ${new Date(backup.createdAt).toLocaleString()}. Restoring replaces the current saved data and ends any current match.`;
         $('confirmBackupRestore').disabled = false;
         return true;
       } catch (error) { if (readId === restoreFileReadId) $('restoreBackupPreview').textContent = error.message; return false; }
@@ -23258,17 +23132,6 @@
     $('setupManageCardsBtn').addEventListener('click', openCardLibrary);
     $('closeDeckManagerBtn').addEventListener('click', () => setView('menu'));
     $('deckLibraryTab').addEventListener('click', () => setDeckManagerView('library'));
-    $('playmatsTab').addEventListener('click', () => setDeckManagerView('playmats'));
-    $('playmatUploadFile').addEventListener('change', event => uploadPlaymat(event.target.files?.[0]));
-    $('playmatUploadFile').addEventListener('cancel', () => {
-      $('playmatLibraryStatus').textContent = 'No picture selected. Choose a file to upload a playmat.';
-    });
-    $('playmatLibraryGrid').addEventListener('click', event => {
-      const button = event.target.closest('[data-delete-playmat]');
-      if (button) removeSavedPlaymat(button.dataset.deletePlaymat);
-    });
-    $('setupPlaymatSelect').addEventListener('change', renderSetupPlaymatPreview);
-    $('managePlaymatsBtn').addEventListener('click', () => { openDeckManager(); setDeckManagerView('playmats'); });
     $('deckPasteTab').addEventListener('click', () => { if (deckManagerView === 'build') syncBuilderToDeckImport(); setDeckManagerView('paste'); });
     $('createDeckFromLibraryBtn').addEventListener('click', () => { startNewDeck(); setDeckManagerView('paste'); });
     $('refreshDeckCardStatusesBtn').addEventListener('click', async () => {
@@ -23306,20 +23169,6 @@
       else if (history) openDeckMatchHistory(history.dataset.deckHistory);
     });
     $('deckLibraryGrid').addEventListener('change', event => {
-      const playmat = event.target.closest('[data-deck-playmat]');
-      if (playmat) {
-        const deck=registeredDecks.find(item=>item.id===playmat.dataset.deckPlaymat);
-        if (!deck || playmat.value && !savedPlaymats.some(item=>item.id===playmat.value)) return;
-        const previous=deck.playmatId;
-        if (playmat.value) deck.playmatId=playmat.value;
-        else delete deck.playmatId;
-        if (!persistSavedDecks()) {
-          if (previous) deck.playmatId=previous; else delete deck.playmatId;
-          playmat.value=previous || '';
-          showToast('Could not save the deck playmat.');
-        }
-        return;
-      }
       const select = event.target.closest('[data-deck-category]');
       const deck = select && registeredDecks.find(item=>item.id===select.dataset.deckCategory);
       if (!deck || select.value && !DECK_CATEGORIES.includes(select.value)) return;
