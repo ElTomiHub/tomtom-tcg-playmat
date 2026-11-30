@@ -206,3 +206,24 @@ test('Doom Curse pauses for a human promotion, then performs checkup and one inc
   assert.equal(p.active,replacement);assert.equal(foe.active.damage,10);assert.equal(foe.hand.length,hand+2); // one Prize, then one turn draw
   assert.equal(g.pendingCheckup,null);assert.equal(g.pendingPromotion,null);
 });
+
+test('Free Hisui recognizes its three cores and changes opening and curse priorities',()=>{
+  const {g,p,foe,make,run}=setup();
+  const zorua=make('Hisuian Zorua'), growlithe=make('Hisuian Growlithe'), qwilfish=make('Hisuian Qwilfish');
+  const zoroark=make('Hisuian Zoroark'), overqwil=make('Hisuian Overqwil'), arcanine=make('Hisuian Arcanine');
+  g.resumeManifest={codex:[zorua,growlithe,qwilfish,zoroark,overqwil,arcanine]};
+  foe.active=zoroark; p.active=make("N's Zoroark ex");
+  assert.equal(run('stageTwoAiProfile()'),'free_hisui');
+  run('void 0',{zorua,growlithe,qwilfish,zoroark});
+  for(const [style,expected] of [['aggro','qwilfish'],['balanced','growlithe'],['control','zorua']]){
+    g.yamiStyle=style;
+    assert.equal(run("Object.entries({zorua,growlithe,qwilfish}).sort((a,b)=>stageTwoAiDevelopment(b[1],[],true)-stageTwoAiDevelopment(a[1],[],true))[0][0]"),expected);
+  }
+  const score=()=>run("aiAttackScore(zoroark,zoroark.meta.attacks[0])");
+  g.yamiDifficulty='casual'; const casual=score();
+  g.yamiDifficulty='master'; assert.ok(score()>casual);
+  p.active.attackDamageImmunityUntilTurn=g.turnNumber;
+  assert.match(run("effectReminderMarkup(player('you').active,'you',true)"),/No attack damage/);
+  g.turnNumber++;
+  assert.doesNotMatch(run("effectReminderMarkup(player('you').active,'you',true)"),/No attack damage/);
+});

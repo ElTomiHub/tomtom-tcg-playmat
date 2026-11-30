@@ -16577,7 +16577,9 @@
           attack('galarian obstagoon','defender_counter_damage') && ability('galarian zigzagoon','counter_on_bench') &&
           ability('munkidori','move_own_counters_to_opponent') ? 'obstagogo' :
           attack('alakazam ex','bench_attack') && ability('mr mime','mimic_barrier') &&
-          ability('kadabra','draw_on_hand_evolution') ? 'rafa_psy_zoo' : null;
+          ability('kadabra','draw_on_hand_evolution') ? 'rafa_psy_zoo' :
+          attack('hisuian zoroark','doom_curse') && attack('hisuian overqwil','inflict_poison') &&
+          attack('hisuian arcanine','bench_damage_bonus') ? 'free_hisui' : null;
         stageTwoAiDecks.set(cards,profile);
       }
       return stageTwoAiDecks.get(cards);
@@ -17185,9 +17187,28 @@
       }
       return score - copies*65;
     }
+    const hisuiDevelopmentOrders = {
+      aggro:['qwilfish','overqwil','growlithe','arcanine','zorua','zoroark'],
+      balanced:['growlithe','arcanine','qwilfish','overqwil','zorua','zoroark'],
+      control:['zorua','zoroark','qwilfish','overqwil','growlithe','arcanine']
+    };
+    function hisuiAiDevelopment(card,board,opening) {
+      const name=cleanCardKey(card.name).replace(/^hisuian /,'');
+      const style=game.yamiStyle || 'balanced', tier=game.yamiDifficulty;
+      const index=hisuiDevelopmentOrders[style].indexOf(name);
+      if (index<0) return cleanCardKey(card.name)==='giratina' && tier!=='casual' ? 44 : 8;
+      const evolution=card.meta?.evolveFrom;
+      const duplicate=board.some(item=>cleanCardKey(item.name)===cleanCardKey(card.name));
+      let score=94-index*7-(duplicate ? 42 : 0);
+      if (tier!=='casual' && evolution && board.some(item=>evolutionParentMatches(card,item))) score+=18;
+      if (tier==='master' && ['growlithe','arcanine'].includes(name) && player('codex').bench.some(item=>item.damage>0)) score+=22;
+      if (opening && name==='zorua' && style==='control' && tier!=='casual') score+=12;
+      return score;
+    }
     function stageTwoAiDevelopment(card, board, opening = false) {
       const profile = stageTwoAiProfile(), p = player('codex'), foe = player('you'), name = cleanCardKey(card.name);
       const style = game.yamiStyle || 'balanced';
+      if (profile==='free_hisui') return hisuiAiDevelopment(card,board,opening);
       if (profile==='pikaclone') return pikaComboPriority(card,board,opening);
       if (profile==='rocketo_dan') return rocketAiDevelopment(card,board,opening);
       if (profile==='future_princess') return futureAiDevelopment(card,board,opening);
@@ -17341,6 +17362,14 @@
     function stageTwoAiEnergyScore(energy, target, base) {
       const p = player('codex'), profile = stageTwoAiProfile(), name = cleanCardKey(target.name);
       const style = game.yamiStyle, attached = target.energy || [];
+      if (profile==='free_hisui') {
+        if (base<=0) return base;
+        const tier=game.yamiDifficulty;
+        if (name==='giratina' && basicEnergyHasType(energy,'psychic') && tier!=='casual') return base+(tier==='master' ? 46 : 28);
+        if (name==='hisuian overqwil' && style==='control' && tier!=='casual') return base+16;
+        if (target.meta?.attacks?.some(move=>['doom_curse','bench_damage_bonus','inflict_poison'].includes(attackEffectRuleFor(target,move)?.effect?.type))) return base-20;
+        return base;
+      }
       if (profile==='pikaclone' && base>0 && !attached.length) return base+pikaComboPriority(target,stageTwoAiBoard())*(game.yamiDifficulty==='master' ? .8 : .45);
       if (Object.hasOwn(zooAiOrders,profile)) return zooAiEnergyScore(profile,energy,target,base);
       if (profile==='stellar_snow' && basicEnergyHasType(energy,'water') && pokemonHasType(target,'water')) {
@@ -18338,9 +18367,42 @@
       }
       return Math.max(0,damage);
     }
+    function hisuiAiAttackScore(pokemon,attack,target,effect) {
+      if (!target || !effect) return null;
+      const tier=game.yamiDifficulty, style=game.yamiStyle, foe=player('you'), own=player('codex');
+      const hp=effectivePokemonHp(target)-(target.damage || 0);
+      const damage=aiExpectedAttackDamage(pokemon,attack,target);
+      if (damage>=hp) return 1000+Math.min(damage,hp);
+      const blocked=attackEffectProtection('codex',pokemon,target);
+      const poison=target.conditions?.find(condition=>condition.type==='poisoned');
+      const poisonDamage=poison?.damage || (poison ? 10 : 0);
+      if (effect.type==='inflict_poison' && effect.poisonDamage===50) {
+        if (blocked) return damage;
+        if (hp<=50 && poisonDamage<50) return 1010+hp;
+        if (poisonDamage>=50) return 0;
+        return 50+(style==='aggro' ? 24 : 10)+(tier==='master' ? Math.min(10, hp-50) : 0);
+      }
+      if (effect.type==='doom_curse') {
+        if (blocked || target.doomCurseUntilTurn>=game.turnNumber) return 0;
+        const pinned=target.retreatLockUntilTurn>=game.turnNumber+1 || !foe.bench.length;
+        const payoff=style==='control' ? 92 : style==='balanced' ? 69 : 53;
+        if (tier==='casual') return payoff;
+        return payoff+(pinned ? 40 : -12)+(tier==='master' && pinned ? 20*prizeCountFor(target) : 0);
+      }
+      if (effect.type==='lock_defender_retreat' && poisonDamage>0 && !blocked)
+        return damage+(damage+poisonDamage>=hp ? 1000 : style==='control' ? 40 : 18);
+      if (effect.type==='bench_damage_bonus') return damage+(style==='balanced' && damage>=120 ? 20 : 0);
+      if (effect.type==='recover_discard_card') return own.discard.length && own.deck.length ? (style==='control' ? 35 : 18) : 0;
+      if (effect.type==='chaos_crawler') return damage+(tier==='casual' ? 18 : 45)+(style==='control' ? 12 : 0);
+      return null;
+    }
     function aiAttackScore(pokemon,attack,target=player('you')?.active) {
       if (!canUseAttack(pokemon,attack)) return -1;
       const effect=attackEffectRuleFor(pokemon,attack)?.effect, gen = genAiProfile();
+      if (stageTwoAiProfile()==='free_hisui') {
+        const score=hisuiAiAttackScore(pokemon,attack,target,effect);
+        if (score!==null) return score;
+      }
       if(['doom_curse','recover_discard_card','coin_no_prizes','combo_paralysis','combo_bonus','combo_spread','bench_damage_bonus','opponent_hand_to_bottom','opponent_discard_energy_damage','damage_per_self_counter'].includes(effect?.type)) {
         const foe=player('you'),own=player('codex'),damage=aiExpectedAttackDamage(pokemon,attack,target),remaining=target?effectivePokemonHp(target)-Number(target.damage || 0):Infinity;
         let value=damage+(damage>=remaining?1000:0);
@@ -21076,6 +21138,7 @@
       if (pokemon.retreatLockUntilTurn>=turn) add('Cannot retreat',pokemon.retreatLockSource,pokemon.retreatLockUntilTurn);
       if (pokemon.noWeaknessUntilTurn>=turn) add('No Weakness',pokemon.noWeaknessSource,pokemon.noWeaknessUntilTurn);
       if (pokemon.exAttackProtectionUntilTurn>=turn) add("Protected from Pokémon ex attacks","Acerola's Mischief",pokemon.exAttackProtectionUntilTurn);
+      if (pokemon.attackDamageImmunityUntilTurn>=turn) add('No attack damage','Chaos Crawler',pokemon.attackDamageImmunityUntilTurn);
       if (pokemon.basicAttackProtectionUntilTurn>=turn) add('Protected from Basic attack damage','Coated Attack',pokemon.basicAttackProtectionUntilTurn);
       const reduction=pokemon.attackDamageReduction;
       const penalty=pokemon.attackDamagePenalty;
