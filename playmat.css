@@ -3463,3 +3463,84 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
 }
 .deck-playmat-picker { display:inline-flex; align-items:center; margin-inline-start:8px; gap:4px; font-size:11px; }
 .deck-playmat-picker select { max-width:min(170px,45vw); }
+
+/* Stadium effects sit above the card art and never intercept board input. */
+.fx-stadium {
+  --stadium-color:#f3ce80; --stadium-shape:circle(45%); --stadium-particle:9px;
+  position:absolute; width:clamp(48px,8vw,94px); height:clamp(62px,11vw,126px);
+  translate:-50% -50%; color:var(--stadium-color); border-radius:9px;
+}
+.fx-stadium b {
+  position:absolute; inset:0; border:2px solid currentColor; border-radius:inherit;
+  box-shadow:0 0 14px currentColor, inset 0 0 12px currentColor;
+  animation:stadium-outline var(--fx-duration) ease-out both;
+}
+.fx-stadium.entrance { opacity:0; animation:stadium-arrival var(--fx-duration) linear both; }
+.fx-stadium.entrance b { animation:none; }
+.fx-stadium i {
+  position:absolute; left:50%; top:50%; width:var(--stadium-particle); aspect-ratio:1;
+  --stadium-angle:calc(var(--i) * 60deg + 15deg);
+  background:currentColor; clip-path:var(--stadium-shape);
+  animation:stadium-particle var(--fx-duration) ease-out both;
+}
+.fx-stadium[data-theme=electric] { --stadium-color:#a3efff; --stadium-particle:17px; --stadium-shape:polygon(55% 0,100% 0,63% 39%,89% 39%,19% 100%,36% 52%,0 52%); }
+.fx-stadium[data-theme=bog] { --stadium-color:#c0af63; --stadium-particle:21px; --stadium-shape:polygon(0 100%,24% 35%,44% 76%,66% 0,100% 100%); }
+.fx-stadium[data-theme=bog] i { top:85%; animation-name:stadium-spikes; }
+.fx-stadium[data-theme=garden] { --stadium-color:#d4a2ff; --stadium-particle:13px; }
+.fx-stadium[data-theme=road] { --stadium-color:#c0d7ee; --stadium-shape:polygon(0 39%,100% 39%,100% 62%,0 62%); --stadium-particle:25px; }
+.fx-stadium[data-theme=magma] { --stadium-color:#ff8d43; --stadium-shape:polygon(50% 0,85% 37%,100% 66%,77% 95%,24% 100%,0 71%,15% 39%); }
+.fx-stadium[data-theme=petals] { --stadium-color:#ffaed5; --stadium-particle:12px; --stadium-shape:ellipse(48% 28%); }
+.fx-stadium[data-theme=shield] { --stadium-color:#81e7f6; --stadium-shape:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
+.fx-stadium[data-theme=shield] b { border-radius:31% 31% 40% 40%; }
+.fx-stadium[data-theme=fog] { --stadium-color:#b2abd9; --stadium-particle:33px; --stadium-shape:ellipse(50% 15%); }
+.fx-stadium[data-theme=forest] { --stadium-color:#a8e67b; --stadium-particle:17px; --stadium-shape:polygon(48% 100%,3% 34%,4% 12%,42% 33%,56% 60%,71% 22%,100% 0,84% 48%); }
+.fx-stadium[data-theme=sand] { --stadium-color:#f7d99e; --stadium-particle:5px; }
+.fx-stadium[data-theme=watchtower] { --stadium-color:#ff7578; --stadium-particle:29px; --stadium-shape:polygon(0 48%,100% 26%,100% 74%); }
+.fx-stadium[data-theme=gravity] { --stadium-color:#c7b29c; --stadium-particle:14px; --stadium-shape:polygon(23% 5%,70% 0,100% 39%,76% 92%,34% 100%,0 59%); }
+.fx-stadium[data-theme=factory] { --stadium-color:#ffa647; --stadium-shape:polygon(26% 18%,100% 18%,74% 82%,0 82%); }
+.fx-stadium[data-theme=arena] { --stadium-color:#ffe8af; --stadium-particle:26px; --stadium-shape:polygon(0 32%,100% 0,100% 100%,0 68%); }
+.fx-stadium[data-theme=surf] { --stadium-color:#6bd9ff; --stadium-particle:23px; --stadium-shape:polygon(0 58%,30% 39%,57% 47%,78% 22%,100% 33%,82% 65%,53% 75%,23% 60%,0 82%); }
+.fx-stadium[data-theme=moon] { --stadium-color:#e8d4ff; --stadium-particle:18px; --stadium-shape:polygon(76% 0,44% 27%,40% 62%,69% 86%,98% 71%,78% 97%,42% 100%,12% 77%,0 47%,18% 19%,47% 3%); }
+.fx-stadium[data-theme=castle] { --stadium-color:#a4dcb8; --stadium-particle:15px; --stadium-shape:polygon(0 0,22% 0,22% 25%,42% 25%,42% 0,62% 0,62% 25%,80% 25%,80% 0,100% 0,100% 100%,0 100%); }
+.reduced-motion .fx-stadium, .reduced-motion .fx-stadium b { opacity:1; animation:none; box-shadow:none; }
+@keyframes stadium-outline {
+  0% { opacity:0; scale:.88; }
+  35% { opacity:.8; }
+  100% { opacity:0; scale:1.12; }
+}
+@keyframes stadium-arrival {
+  0%, 55% { opacity:0; }
+  74% { opacity:.85; }
+  100% { opacity:0; }
+}
+@keyframes stadium-particle {
+  0% { opacity:0; transform:rotate(var(--stadium-angle)) translateX(17px) scale(.45); }
+  58% { opacity:.95; }
+  100% { opacity:0; transform:rotate(var(--stadium-angle)) translateX(clamp(32px,7vw,62px)) scale(1.1); }
+}
+@keyframes stadium-spikes {
+  0% { opacity:0; transform:translate(calc((var(--i) - 3) * 9px),8px) scaleY(.25); }
+  48% { opacity:1; transform:translate(calc((var(--i) - 3) * 9px),-10px) scaleY(1); }
+  100% { opacity:0; transform:translate(calc((var(--i) - 3) * 9px),-12px) scaleY(.7); }
+}
+
+.fx-stadium:is([data-theme=road],[data-theme=fog],[data-theme=sand],[data-theme=watchtower],[data-theme=surf]) i {
+  top:calc(20% + var(--i) * 12%); animation-name:stadium-sweep;
+}
+.fx-stadium[data-theme=gravity] i { left:calc(10% + var(--i) * 16%); animation-name:stadium-fall; }
+.fx-stadium[data-theme=magma] i { left:calc(18% + var(--i) * 13%); animation-name:stadium-rise; }
+@keyframes stadium-sweep {
+  from { opacity:0; transform:translateX(-40px); }
+  70% { opacity:.85; }
+  to { opacity:0; transform:translateX(48px); }
+}
+@keyframes stadium-fall {
+  from { opacity:0; transform:translateY(-40px) rotate(-30deg); }
+  77% { opacity:.9; }
+  to { opacity:0; transform:translateY(38px) rotate(25deg); }
+}
+@keyframes stadium-rise {
+  from { opacity:0; transform:translateY(30px) scale(.5); }
+  65% { opacity:.95; }
+  to { opacity:0; transform:translateY(-42px) scale(.8); }
+}

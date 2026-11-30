@@ -478,3 +478,21 @@ test('Yami’s Boss’s Orders previews its Bench target before the switch anima
   assert.ok(r.document.getElementById('youActiveZone').innerHTML.includes(r.context.escapeHtml(incoming.id)));
   assert.equal(r.api.visualState().active.destination,'bench');
 });
+
+test('a played Stadium gets its theme and reduced motion retains only the outline',()=>{
+  const {r,p,g}=ready();
+  const stadium={id:'visual-stadium',name:'Levincia',setCode:'JTG',cardNumber:'150',language:'en',
+    meta:{category:'Trainer',trainerType:'Stadium',effect:"Once during each player's turn, that player may put up to 2 Basic {L} Energy cards from their discard pile into their hand."}};
+  r.document.getElementById('stadiumSlot').getBoundingClientRect=()=>({left:270,top:260,width:65,height:90});
+  p.hand.push(stadium);
+  r.api.placeStadium('you',stadium.id);
+  assert.equal(g.stadium.card.id,stadium.id);
+  const active=r.api.visualState().active;
+  assert.equal(active.destination,'stadium');
+  assert.match(r.document.getElementById('playmatEffects').innerHTML,/data-theme="electric"/);
+  const reduced=r.context.stadiumVisualMarkup(active,true);
+  assert.match(reduced,/data-theme="electric"/);
+  assert.doesNotMatch(reduced,/<i/);
+  assert.equal(r.context.stadiumVisualTheme({name:'Team Rocket’s Factory'}),'factory');
+  assert.equal(r.context.stadiumVisualTheme({name:'Another Stadium'}),'default');
+});

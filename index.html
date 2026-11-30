@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="playmat.css?v=hub31">
+  <link rel="stylesheet" href="playmat.css?v=hub32">
 </head>
 <body>
   <div class="playmat-effects" id="playmatEffects" aria-hidden="true"></div>
@@ -11218,7 +11218,9 @@
       logEvent(`${p.name} placed ${openingCardIsHidden(controlSide) ? 'a face-down Pokémon' : card.name} in the ${target === 'stadium' ? 'Stadium' : target === 'active' ? 'Active Spot' : 'Bench'}.`);
       const bog=stadiumEffectRuleFor(game.stadium?.card)?.effect;
       if(game.phase==='play' && target==='bench' && basicPokemon(card) && bog?.type==='damage_hand_bench'){
-        card.damage=Number(card.damage || 0)+bog.amount;logEvent(game.stadium.card.name+' placed '+bog.amount+' damage on '+card.name+'.');
+        card.damage=Number(card.damage || 0)+bog.amount;
+        queueStadiumCue(controlSide,[card]);
+        logEvent(game.stadium.card.name+' placed '+bog.amount+' damage on '+card.name+'.');
         if(card.damage>=effectivePokemonHp(card))resolveBenchKnockout(oppositeSide(controlSide),controlSide,card.id);
       }
       selected = null; render();
@@ -11972,7 +11974,10 @@
     function battleColosseumBlocks(targetSide, target, source, log = true) {
       const blocked = player(targetSide)?.bench.includes(target) &&
         stadiumEffectRuleFor(game?.stadium?.card)?.effect?.type==='prevent_opposing_bench_counters';
-      if (blocked && log) logEvent('Battle Colosseum prevented damage counters from ' + source + ' on ' + target.name + '.');
+      if (blocked && log) {
+        queueStadiumCue(targetSide,[target]);
+        logEvent('Battle Colosseum prevented damage counters from ' + source + ' on ' + target.name + '.');
+      }
       return blocked;
     }
     function damagedBenchCandidates(p, effect) {
@@ -13148,13 +13153,16 @@
         clearGrowlForPokemon(previous.id);
         (game.stadiumUsage ||= {})[side] = game.turnNumber;
         queuePokemonPositionSwitch(side,previous,target,index);
+        queueStadiumCue(side,[target]);
         logEvent(card.name + ' switched ' + target.name + ' into the Active Spot.');
         await resolveBenchEntryAbility(side,target);
         return true;
       }
       if (effect.type==='rocket_factory') {
         (game.stadiumUsage ||= {})[side]=game.turnNumber;
-        logEvent(card.name + ': ' + p.name + ' drew ' + drawCards(side,effect.count) + ' cards.');
+        const drawn = drawCards(side,effect.count);
+        if (drawn) queueStadiumCue(side);
+        logEvent(card.name + ': ' + p.name + ' drew ' + drawn + ' cards.');
         return true;
       }
       if (effect.type === 'discard_energy_draw_to_board') {
@@ -13164,6 +13172,7 @@
         const limit = [p.active,...p.bench].filter(item=>pokemonHasType(item,effect.pokemonType)).length;
         const drawn = drawCards(side,Math.max(0,limit-p.hand.length));
         game.stadiumUsage ||= {}; game.stadiumUsage[side] = game.turnNumber;
+        if (drawn) queueStadiumCue(side);
         logEvent(p.name + ' used ' + card.name + ': discarded ' + energy.name + ' and drew ' + drawn + ' cards.');
         return true;
       }
@@ -13177,7 +13186,9 @@
         const energy = await pickEffectCard(side,`${card.name}: discard a Basic Psychic Energy.`,p.hand.filter(item=>basicEnergyHasType(item,'psychic')));
         if (!energy || !p.hand.includes(energy) || !basicEnergyHasType(energy,'psychic') || game.stadium?.card !== card || !canUseActiveStadium(side)) return false;
         p.discard.push(removeCardFromHand(p,energy.id));
-        for (const pokemon of [p.active,...p.bench].filter(Boolean)) pokemon.damage = Math.max(0,Number(pokemon.damage || 0)-effect.amount);
+        const healed = [p.active,...p.bench].filter(pokemon=>pokemon?.damage > 0);
+        for (const pokemon of healed) pokemon.damage = Math.max(0,pokemon.damage-effect.amount);
+        if (healed.length) queueStadiumCue(side,healed);
         game.stadiumUsage ||= {}; game.stadiumUsage[side] = game.turnNumber;
         logEvent(`${p.name} discarded ${energy.name} with ${card.name} and healed up to ${effect.amount} damage from each of their Pokémon.`);
         return true;
@@ -13191,14 +13202,16 @@
         if (!target || game.stadium?.card!==card || !canUseActiveStadium(side) || !p.discard.includes(energy) || !basicEnergyHasType(energy,'fire') || !p.bench.includes(target) || !pokemonHasType(target,'fire')) return false;
         p.discard.splice(p.discard.indexOf(energy),1);target.energy.push(energy);target.damage=Number(target.damage || 0)+effect.amount;
         game.stadiumUsage ||= {};game.stadiumUsage[side]=game.turnNumber;recordMatchActivity('energy',side,energy);
-        queueCardMovement(side,energy,'pokemon',target,'discard',card.name+' · '+target.name);queuePokemonVisualEffect('damage',side,target,effect.amount);
+        queueCardMovement(side,energy,'pokemon',target,'discard',card.name+' · '+target.name);
+        queueStadiumCue(side,[target]);
+        queuePokemonVisualEffect('damage',side,target,effect.amount);
         logEvent(p.name+' used '+card.name+': attached '+energy.name+' to '+target.name+' and placed 2 damage counters on it.');
         if(target.damage>=effectivePokemonHp(target))resolveBenchKnockout(oppositeSide(side),side,target.id);return true;
       }
       if (effect.type === 'discard_basic_energy_draw') {
         const energy = await pickEffectCard(side,`${card.name}: choose a Basic Energy from your hand to discard.`,p.hand.filter(card=>card.meta?.category === 'Energy' && isBasicEnergy(card.name)));
         if (!energy || game.stadium?.card !== card || !canUseActiveStadium(side) || !p.hand.includes(energy) || energy.meta?.category !== 'Energy' || !isBasicEnergy(energy.name)) return false;
-        p.hand.splice(p.hand.indexOf(energy),1); p.discard.push(energy); drawCards(side,effect.count); game.stadiumUsage ||= {}; game.stadiumUsage[side]=game.turnNumber;
+        p.hand.splice(p.hand.indexOf(energy),1); p.discard.push(energy); if (drawCards(side,effect.count)) queueStadiumCue(side); game.stadiumUsage ||= {}; game.stadiumUsage[side]=game.turnNumber;
         logEvent(`${p.name} used ${card.name}: discarded ${energy.name} and drew a card.`); return true;
       }
       const energies = p.discard.filter(isBasicLightningEnergy);
@@ -13208,6 +13221,7 @@
       p.discard = p.discard.filter(item => !ids.has(item.id)); p.hand.push(...chosen);
       game.stadiumUsage ||= {}; game.stadiumUsage[side] = game.turnNumber;
       chosen.forEach(item => recordDeckCardStat(side, item, 'drawn'));
+      if (chosen.length) queueStadiumCue(side,[],['discard','hand']);
       logEvent(chosen.length ? `${p.name} used ${card.name} to return ${chosen.map(item => item.name).join(', ')} from the Trash to hand.` : `${p.name} used ${card.name} and returned no Energy to hand.`);
       return true;
     }
@@ -14185,6 +14199,45 @@
         if (!defer && !activePlaymatEffect) showNextPlaymatEffect();
       } catch { /* Visual failures cannot change card resolution or randomness. */ }
     }
+    const stadiumVisualThemes = Object.freeze({
+      'levincia':'electric', 'gapejaw bog':'bog', 'mystery garden':'garden',
+      'cycling road':'road', 'magma basin':'magma', 'artazon':'petals',
+      'neutralization zone':'shield', 'neutral center':'shield',
+      'old cemetery':'fog', 'ancient cemetery':'fog', 'forest of vitality':'forest',
+      'beach court':'sand', 'team rocket s watchtower':'watchtower',
+      'gravity mountain':'gravity', 'team rocket s factory':'factory',
+      'battle colosseum':'arena', 'surfing beach':'surf',
+      'moonlit hill':'moon', 'moonlight hill':'moon', 'n s castle':'castle'
+    });
+    function stadiumVisualTheme(card) {
+      const key = cleanCardKey(card?.name);
+      return Object.hasOwn(stadiumVisualThemes,key) ? stadiumVisualThemes[key] : 'default';
+    }
+    function queueStadiumCue(side, targets = [], path = null) {
+      try {
+        const card = game.stadium?.card;
+        if (!card) return;
+        const points = targets.map(target=>playmatPointFor(side,target)).filter(Boolean);
+        const from = path && cardMovementPoint(side,path[0]);
+        const to = path && cardMovementPoint(side,path[1]);
+        queuePlaymatEffect({kind:'stadium-cue',theme:stadiumVisualTheme(card),points,
+          point:cardMovementPoint(side,'stadium'),from,to});
+      } catch { /* Stadium decorations do not participate in resolution. */ }
+    }
+    function stadiumVisualMarkup(effect, reduced) {
+      const entrance = effect.destination === 'stadium' || effect.toZone === 'stadium';
+      if (!entrance && effect.kind !== 'stadium-cue') return '';
+      const theme = entrance ? stadiumVisualTheme(effect) : effect.theme;
+      const points = effect.points?.length ? effect.points : [effect.point];
+      const particles = reduced ? '' : Array.from({length:6},(_,index)=>'<i style="--i:'+index+'"></i>').join('');
+      const rings = points.filter(Boolean).map(point=>'<div class="fx-stadium'+(entrance ? ' entrance' : '')+
+        '" data-theme="'+theme+'" style="left:'+point.x+'px;top:'+point.y+'px"><b></b>' + particles +'</div>').join('');
+      if (reduced || !effect.from || !effect.to || entrance) return rings;
+      const {from,to} = effect;
+      const x = to.x-from.x, y = to.y-from.y;
+      return rings + '<i class="fx-lightning-path" style="--fx-color:#96efff;left:'+from.x+'px;top:'+from.y+
+        'px;--bolt-length:'+Math.hypot(x,y)+'px;--bolt-angle:'+Math.atan2(y,x)+'rad"></i>';
+    }
     function playmatPointFor(side, pokemon) {
       const card = boardCardElements(side).find(element => element.dataset.card === pokemon?.id);
       const owner = player(side), benchIndex = owner?.bench.findIndex(item=>item.id === pokemon?.id);
@@ -14729,7 +14782,7 @@
         root.classList.toggle('fast-motion', fastPlaymatEffects);
         const duration = playmatEffectDuration(effect, reduced);
         root.style.setProperty('--fx-duration', `${duration}ms`);
-        root.innerHTML = playmatEffectMarkup(effect, reduced);
+        root.innerHTML = (effect.kind === 'stadium-cue' ? '' : playmatEffectMarkup(effect, reduced)) + stadiumVisualMarkup(effect, reduced);
         if (effect.kind==='attack' && !reduced) {
           setTimeout(()=>{ if (activePlaymatEffect===effect) animateAttackLunge(effect,duration); },duration*.28);
           const damage = playmatEffectQueue[0];
@@ -14764,7 +14817,7 @@
             {duration:180,easing:'ease-out'});
         }
         if (Number.isFinite(previousHealth)) animateDamageHealth(effect,previousHealth,duration);
-        $('playmatEffectAnnouncement').textContent = playmatActionAnnouncement(effect) || (effect.kind === 'attack-feedback' ? [effect.label,effect.detail].filter(Boolean).join('. ') : effect.kind === 'coin' ? `Coin flip: ${effect.heads ? 'heads' : 'tails'}.` : effect.kind === 'attack' ? `${effect.name} used ${effect.attack}.` : effect.kind === 'damage' ? `${effect.name} took ${effect.amount} damage.` : effect.kind === 'knockout' ? `${effect.name} was Knocked Out.` : effect.kind === 'card-move' ? `${PLAYER_NAMES[effect.side]} played ${effect.name}. ${effect.detail || ''}` : effect.kind === 'zone-move' ? `${PLAYER_NAMES[effect.side]}: ${effect.faceDown?`${effect.count} cards`:effect.name}, ${effect.fromZone} to ${effect.toZone}.` : effect.kind === 'promotion' ? `${effect.name} moved to the Active Spot.` : effect.kind === 'prize' ? `${effect.side === 'you' ? 'You' : 'Yami'} took ${effect.count} Prize cards.` : effect.winner === 'you' ? 'Victory! You won the match.' : effect.winner ? 'Yami won the match.' : 'The match is a draw.');
+        $('playmatEffectAnnouncement').textContent = effect.kind === 'stadium-cue' ? '' : playmatActionAnnouncement(effect) || (effect.kind === 'attack-feedback' ? [effect.label,effect.detail].filter(Boolean).join('. ') : effect.kind === 'coin' ? `Coin flip: ${effect.heads ? 'heads' : 'tails'}.` : effect.kind === 'attack' ? `${effect.name} used ${effect.attack}.` : effect.kind === 'damage' ? `${effect.name} took ${effect.amount} damage.` : effect.kind === 'knockout' ? `${effect.name} was Knocked Out.` : effect.kind === 'card-move' ? `${PLAYER_NAMES[effect.side]} played ${effect.name}. ${effect.detail || ''}` : effect.kind === 'zone-move' ? `${PLAYER_NAMES[effect.side]}: ${effect.faceDown?`${effect.count} cards`:effect.name}, ${effect.fromZone} to ${effect.toZone}.` : effect.kind === 'promotion' ? `${effect.name} moved to the Active Spot.` : effect.kind === 'prize' ? `${effect.side === 'you' ? 'You' : 'Yami'} took ${effect.count} Prize cards.` : effect.winner === 'you' ? 'Victory! You won the match.' : effect.winner ? 'Yami won the match.' : 'The match is a draw.');
         if (effect.kind === 'victory' && !reduced) {
           const resultHold = fastPlaymatEffects ? 270 : 400;
           root.style.setProperty('--fx-result-hold', `${resultHold}ms`);
@@ -15805,7 +15858,11 @@
       if (applied === 0 && typeof queueAttackFeedback === 'function') {
         queueAttackFeedback(defenderSide,target,'Damage blocked',reductions[0] || '');
       }
-      if(result.prevented){logEvent(reductions[0]+' prevented '+damage+' attack damage to '+target.name+'.');return {applied:0};}
+      if(result.prevented){
+        if (reductions[0] === 'Neutralization Zone') queueStadiumCue(defenderSide,[target]);
+        logEvent(reductions[0]+' prevented '+damage+' attack damage to '+target.name+'.');
+        return {applied:0};
+      }
       if(result.growlApplied)game.growlReduction=null;
       target.damage = Number(target.damage || 0) + applied;
       if (applied > 0 && typeof queuePokemonVisualEffect === 'function') queuePokemonVisualEffect('damage', defenderSide, target, applied);
@@ -20476,6 +20533,7 @@
         () => [p.active,...p.bench].includes(target) && target.energy.includes(energy) && isTelepathicPsychicEnergy(energy));
       if (trigger === 'old_cemetery') {
         target.damage = Number(target.damage || 0) + 20;
+        queueStadiumCue(side,[target]);
         queuePokemonVisualEffect('damage',side,target,20);
         logEvent(`${game.stadium.card.name} placed 2 damage counters on ${target.name}.`);
         if (effectivePokemonHp(target) <= target.damage) {
