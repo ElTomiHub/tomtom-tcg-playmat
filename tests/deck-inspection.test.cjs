@@ -104,11 +104,13 @@ test('deck-choice peek preserves selection, scroll and the required effect',asyn
   r.api.setCardChoiceIds([energy.id]);
   el('cardChoiceGrid').scrollTop=180;
   await el('cardChoicePeekBtn').click();
-  assert.equal(el('cardChoiceOverlay').classList.contains('hidden'),true);
+  assert.equal(el('cardChoiceOverlay').dataset.retracted,'true');
+  assert.equal(el('cardChoiceTray').inert,true);
   assert.equal(el('cardChoiceReturnBtn').hidden,false);
   assert.equal(engine(r,'Boolean(activeCardChoiceResolver)'),true);
   await el('cardChoiceReturnBtn').click();
-  assert.equal(el('cardChoiceOverlay').classList.contains('hidden'),false);
+  assert.equal(el('cardChoiceOverlay').dataset.retracted,'false');
+  assert.equal(el('cardChoiceTray').inert,false);
   assert.equal(el('cardChoiceGrid').scrollTop,180);
   await el('cardChoiceConfirmBtn').click();
   await playing;

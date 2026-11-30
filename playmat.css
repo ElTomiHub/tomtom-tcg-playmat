@@ -3439,11 +3439,27 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
   #matchLayout .revealed-hand-card { flex-basis:42px; }
 }
 .choice-header-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; }
-#cardChoicePeekBtn { white-space:nowrap; }
+#cardChoicePeekBtn:not([hidden]) { min-width:36px; min-height:36px; font-size:22px; line-height:1; }
+#cardChoiceOverlay[data-deck-search="true"] { overflow:hidden; }
+#cardChoiceOverlay[data-deck-search="true"] .card-choice-panel {
+  animation:none;
+  transition:translate .22s ease, visibility .22s;
+}
+#cardChoiceOverlay[data-retracted="true"] { background:transparent; pointer-events:none; }
+#cardChoiceOverlay[data-retracted="true"] .card-choice-panel { translate:100vw 0; visibility:hidden; }
 .card-choice-return {
-  position:fixed; z-index:31; right:max(12px,env(safe-area-inset-right));
-  bottom:max(12px,env(safe-area-inset-bottom)); box-shadow:0 4px 16px #000a;
+  position:fixed; z-index:31; right:env(safe-area-inset-right, 0px); top:50%; transform:translateY(-50%);
+  min-height:44px; padding:6px 8px; border-radius:10px 0 0 10px;
+  border-color:#d0ac58; color:#ffe3a0; background:#102945; box-shadow:0 4px 16px #000a;
 }
 .card-choice-return[hidden] { display:none; }
+@media (max-width:600px) and (orientation:portrait) {
+  #cardChoicePeekBtn:not([hidden]) { min-width:44px; min-height:44px; }
+  #cardChoicePeekBtn { rotate:90deg; }
+  #cardChoiceOverlay[data-retracted="true"] .card-choice-panel { translate:0 100%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #cardChoiceOverlay[data-deck-search="true"] .card-choice-panel { transition:none; }
+}
 .deck-playmat-picker { display:inline-flex; align-items:center; margin-inline-start:8px; gap:4px; font-size:11px; }
 .deck-playmat-picker select { max-width:min(170px,45vw); }

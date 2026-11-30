@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="playmat.css?v=hub30">
+  <link rel="stylesheet" href="playmat.css?v=hub31">
 </head>
 <body>
   <div class="playmat-effects" id="playmatEffects" aria-hidden="true"></div>
@@ -500,9 +500,9 @@
   <div class="turn-done-banner" id="turnDoneBanner" aria-hidden="true"></div>
   <div class="board-target-prompt" id="boardTargetPrompt" hidden><strong id="boardTargetPromptText" role="status"></strong><div class="board-target-actions"><button class="btn small primary" id="finishBoardTargetBtn" type="button" hidden>Finish selection</button><button class="btn small" id="cancelBoardTargetBtn" type="button">Cancel</button></div></div>
   <div class="card-choice-overlay hidden" id="cardChoiceOverlay" role="dialog" aria-modal="true" aria-labelledby="cardChoiceTitle">
-    <section class="card-choice-panel"><header class="card-choice-head"><div><h2 id="cardChoiceTitle">Choose a card</h2><p id="cardChoiceDescription">Select a card to continue.</p></div><div class="choice-header-actions"><button class="btn small" id="cardChoicePeekBtn" type="button" hidden>View playmat</button><button class="btn small" id="cardChoiceCloseBtn" type="button" aria-label="Cancel selection">✕</button></div></header><div class="card-choice-grid" id="cardChoiceGrid"></div><div class="card-choice-picks" id="cardChoicePicks" role="group" aria-label="Selected cards" hidden></div><footer class="card-choice-foot"><span class="card-choice-count" id="cardChoiceCount" aria-live="polite"></span><div class="card-choice-actions"><button class="btn small" id="cardChoiceCancelBtn" type="button">Cancel</button><button class="btn small primary" id="cardChoiceConfirmBtn" type="button" disabled>Confirm selection</button></div></footer></section>
+    <section class="card-choice-panel" id="cardChoiceTray"><header class="card-choice-head"><div><h2 id="cardChoiceTitle">Choose a card</h2><p id="cardChoiceDescription">Select a card to continue.</p></div><div class="choice-header-actions"><button class="btn small" id="cardChoicePeekBtn" type="button" aria-controls="cardChoiceTray" aria-label="Retract card selection to view playmat" title="View playmat" hidden>›</button><button class="btn small" id="cardChoiceCloseBtn" type="button" aria-label="Cancel selection">✕</button></div></header><div class="card-choice-grid" id="cardChoiceGrid"></div><div class="card-choice-picks" id="cardChoicePicks" role="group" aria-label="Selected cards" hidden></div><footer class="card-choice-foot"><span class="card-choice-count" id="cardChoiceCount" aria-live="polite"></span><div class="card-choice-actions"><button class="btn small" id="cardChoiceCancelBtn" type="button">Cancel</button><button class="btn small primary" id="cardChoiceConfirmBtn" type="button" disabled>Confirm selection</button></div></footer></section>
   </div>
-  <button class="btn primary card-choice-return" id="cardChoiceReturnBtn" type="button" aria-controls="cardChoiceOverlay" hidden>Return to selection</button>
+  <button class="btn card-choice-return" id="cardChoiceReturnBtn" type="button" aria-controls="cardChoiceTray" aria-expanded="false" aria-label="Reopen card selection" hidden><span aria-hidden="true">‹</span> Choices</button>
   <dialog id="matchCardZoom" aria-labelledby="matchCardZoomTitle">
     <header><h2 id="matchCardZoomTitle"></h2><form method="dialog"><button class="btn small" autofocus>Close</button></form></header>
     <div id="matchCardZoomBody"></div>
@@ -10805,7 +10805,8 @@
       const grid = $('cardChoiceGrid');
       const returnButton = $('cardChoiceReturnBtn');
       if (peeking) activeCardChoice.peekScroll = grid.scrollTop;
-      overlay.classList.toggle('hidden',peeking);
+      overlay.dataset.retracted=String(peeking);
+      $('cardChoiceTray').inert=peeking;
       returnButton.hidden=!peeking;
       if (peeking) returnButton.focus({preventScroll:true});
       else {
@@ -10935,6 +10936,8 @@
       const overlay = $('cardChoiceOverlay');
       overlay.dataset.docked = 'true';
       overlay.dataset.deckSearch = String(inspectingDeck);
+      overlay.dataset.retracted = 'false';
+      $('cardChoiceTray').inert=false;
       $('cardChoicePeekBtn').hidden=!inspectingDeck;
       $('cardChoiceReturnBtn').hidden=true;
       const deckPile = inspectingDeck && $(side+'Row').querySelector('.deck-pile-card');
