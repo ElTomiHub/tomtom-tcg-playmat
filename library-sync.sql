@@ -50,7 +50,8 @@ begin
     or jsonb_typeof(library_data -> 'deckOrder') is distinct from 'array'
     or jsonb_typeof(library_data -> 'deletedDeckIds') is distinct from 'array'
     or jsonb_typeof(library_data -> 'deletedCardIds') is distinct from 'array'
-    or (library_data - array['schemaVersion','decks','cards','deckOrder','deletedDeckIds','deletedCardIds']) <> '{}'::jsonb then
+    or (library_data ? 'playmats' and (jsonb_typeof(library_data -> 'playmats') is distinct from 'array' or octet_length((library_data -> 'playmats')::text)>2097400))
+    or (library_data - array['schemaVersion','decks','cards','deckOrder','deletedDeckIds','deletedCardIds','playmats']) <> '{}'::jsonb then
     raise invalid_parameter_value using message = 'Invalid library snapshot';
   end if;
   update playmat_private.library

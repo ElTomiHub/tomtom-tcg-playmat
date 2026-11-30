@@ -91,3 +91,27 @@ test('Master Yami uses strategic keep values within the inspection scope instead
   game.yamiDifficulty='casual';
   assert.deepEqual(ids(await engine(r,"chooseUpToEffectCards('codex','Search',player('codex').deck,1)")),['low']);
 });
+
+test('deck-choice peek preserves selection, scroll and the required effect',async()=>{
+  const {r,game,owner}=setup();
+  const card=putEnergySearchInHand(game,owner);
+  const energy=owner.deck.find(item=>item.meta?.category==='Energy');
+  r.api.setChoices(r.random,undefined);
+  const el=id=>r.document.getElementById(id);
+  const playing=r.api.playCard('you',card.id);
+  assert.equal(el('cardChoicePeekBtn').hidden,false);
+  assert.equal(el('cardChoiceCancelBtn').disabled,true);
+  r.api.setCardChoiceIds([energy.id]);
+  el('cardChoiceGrid').scrollTop=180;
+  await el('cardChoicePeekBtn').click();
+  assert.equal(el('cardChoiceOverlay').classList.contains('hidden'),true);
+  assert.equal(el('cardChoiceReturnBtn').hidden,false);
+  assert.equal(engine(r,'Boolean(activeCardChoiceResolver)'),true);
+  await el('cardChoiceReturnBtn').click();
+  assert.equal(el('cardChoiceOverlay').classList.contains('hidden'),false);
+  assert.equal(el('cardChoiceGrid').scrollTop,180);
+  await el('cardChoiceConfirmBtn').click();
+  await playing;
+  assert.ok(owner.hand.includes(energy));
+  assert.equal(el('cardChoiceReturnBtn').hidden,true);
+});

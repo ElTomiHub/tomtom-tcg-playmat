@@ -97,3 +97,24 @@ test('unsupported uploads and storage failures leave images and the match intact
   await r.context.uploadPlaymat({name:'another.png'});
   assert.match(r.document.getElementById('playmatLibraryStatus').textContent,/storage is full/);assert.equal(r.api.backup().data.playmats.length,1);assert.equal(JSON.stringify(r.api.state()),before);
 });
+
+test('custom playmat and per-deck assignment survive private library sync',async()=>{
+  const {runInContext}=require('node:vm');
+  const r=runner();add(r);
+  const deckId=fixture.decks.human.id;
+  const select={value:photo.id,dataset:{deckPlaymat:deckId}};
+  await r.document.getElementById('deckLibraryGrid').dispatchEvent({
+    type:'change',target:{closest:selector=>selector==='[data-deck-playmat]' ? select : null}
+  });
+  const snapshot=runInContext('librarySyncSnapshot()',r.context);
+  assert.equal(snapshot.playmats[0].image,photo.image);
+  assert.equal(snapshot.decks.find(deck=>deck.id===deckId).playmatId,photo.id);
+
+  const fresh=createEngineRunner(fixture,52);
+  fresh.context.online=snapshot;
+  runInContext("for(const id of ['setupModal','deckManagerModal','cardLibraryModal']) $(id).classList.add('hidden');applySyncedLibrary(validateSyncedLibrary(online))",fresh.context);
+  runInContext("populateDeckSelectors(); $('youRegisteredDeck').value=online.decks.find(deck=>deck.playmatId).id; renderPlaymatChoices(true)",fresh.context);
+  assert.equal(fresh.document.getElementById('setupPlaymatSelect').value,photo.id);
+  assert.match(fresh.document.getElementById('setupPlaymatPreview').innerHTML,/data:image\/png/);
+  assert.throws(()=>runInContext("validateSyncedLibrary({...online,playmats:[{...online.playmats[0],image:'https://example.com'}]})",fresh.context));
+});

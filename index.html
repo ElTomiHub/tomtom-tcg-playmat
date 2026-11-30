@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="playmat.css?v=hub29">
+  <link rel="stylesheet" href="playmat.css?v=hub30">
 </head>
 <body>
   <div class="playmat-effects" id="playmatEffects" aria-hidden="true"></div>
@@ -500,8 +500,9 @@
   <div class="turn-done-banner" id="turnDoneBanner" aria-hidden="true"></div>
   <div class="board-target-prompt" id="boardTargetPrompt" hidden><strong id="boardTargetPromptText" role="status"></strong><div class="board-target-actions"><button class="btn small primary" id="finishBoardTargetBtn" type="button" hidden>Finish selection</button><button class="btn small" id="cancelBoardTargetBtn" type="button">Cancel</button></div></div>
   <div class="card-choice-overlay hidden" id="cardChoiceOverlay" role="dialog" aria-modal="true" aria-labelledby="cardChoiceTitle">
-    <section class="card-choice-panel"><header class="card-choice-head"><div><h2 id="cardChoiceTitle">Choose a card</h2><p id="cardChoiceDescription">Select a card to continue.</p></div><button class="btn small" id="cardChoiceCloseBtn" type="button" aria-label="Cancel selection">✕</button></header><div class="card-choice-grid" id="cardChoiceGrid"></div><div class="card-choice-picks" id="cardChoicePicks" role="group" aria-label="Selected cards" hidden></div><footer class="card-choice-foot"><span class="card-choice-count" id="cardChoiceCount" aria-live="polite"></span><div class="card-choice-actions"><button class="btn small" id="cardChoiceCancelBtn" type="button">Cancel</button><button class="btn small primary" id="cardChoiceConfirmBtn" type="button" disabled>Confirm selection</button></div></footer></section>
+    <section class="card-choice-panel"><header class="card-choice-head"><div><h2 id="cardChoiceTitle">Choose a card</h2><p id="cardChoiceDescription">Select a card to continue.</p></div><div class="choice-header-actions"><button class="btn small" id="cardChoicePeekBtn" type="button" hidden>View playmat</button><button class="btn small" id="cardChoiceCloseBtn" type="button" aria-label="Cancel selection">✕</button></div></header><div class="card-choice-grid" id="cardChoiceGrid"></div><div class="card-choice-picks" id="cardChoicePicks" role="group" aria-label="Selected cards" hidden></div><footer class="card-choice-foot"><span class="card-choice-count" id="cardChoiceCount" aria-live="polite"></span><div class="card-choice-actions"><button class="btn small" id="cardChoiceCancelBtn" type="button">Cancel</button><button class="btn small primary" id="cardChoiceConfirmBtn" type="button" disabled>Confirm selection</button></div></footer></section>
   </div>
+  <button class="btn primary card-choice-return" id="cardChoiceReturnBtn" type="button" aria-controls="cardChoiceOverlay" hidden>Return to selection</button>
   <dialog id="matchCardZoom" aria-labelledby="matchCardZoomTitle">
     <header><h2 id="matchCardZoomTitle"></h2><form method="dialog"><button class="btn small" autofocus>Close</button></form></header>
     <div id="matchCardZoomBody"></div>
@@ -6838,7 +6839,7 @@
         const customDecks = registeredDecks.filter(deck => !deck.builtIn);
         const builtInOverrides = registeredDecks.filter(deck => deck.builtIn).filter(deck => {
           const baseline = defaultRegisteredDecks().find(item => item.id === deck.id);
-          return baseline && (deck.name !== baseline.name || deck.decklist !== baseline.decklist || deck.coverCardId !== baseline.coverCardId || deck.coverImage !== baseline.coverImage || deck.category !== baseline.category || deck.strategyBaseline !== baseline.strategyBaseline);
+          return baseline && (deck.name !== baseline.name || deck.decklist !== baseline.decklist || deck.coverCardId !== baseline.coverCardId || deck.coverImage !== baseline.coverImage || deck.category !== baseline.category || deck.strategyBaseline !== baseline.strategyBaseline || deck.playmatId !== baseline.playmatId);
         }).map(deck => ({ ...deck, builtIn: true }));
         localStorage.setItem(DECK_STORAGE_KEY, JSON.stringify([...customDecks, ...builtInOverrides]));
         localStorage.setItem(DELETED_DECKS_STORAGE_KEY, JSON.stringify([...deletedDeckIds]));
@@ -8287,7 +8288,7 @@
         const pWidth = Math.round(counts.pokemon / denom * 100), tWidth = Math.round(counts.trainer / denom * 100), eWidth = Math.max(0, 100 - pWidth - tWidth);
         const playLabel = readiness.playable ? 'Play deck' : readiness.canStart ? 'Play with warning' : 'Verify card data to play';
         return `<article class="deck-library-card">
-          <div class="deck-library-card-head"><div class="deck-cover-thumb">${deck.coverImage ? `<img src="${escapeHtml(deck.coverImage)}" alt="${escapeHtml(deck.name)} deck cover">` : coverCard?.meta?.image ? `<img src="${escapeHtml(coverCard.meta.image)}" alt="${escapeHtml(coverCard.name)} deck cover">` : `<span>${escapeHtml((coverCard?.name || deck.name).slice(0, 2).toUpperCase())}</span>`}</div><div class="deck-library-title"><h3>${escapeHtml(deckDisplayName(deck))}</h3>${campaignDeckBadge(deck.id)}<small>${parsed.total} cards · ${unique.size} unique${deck.builtIn ? ' · starter deck' : ''}${deck.coverImage ? ' · Custom picture' : coverCard ? ` · Cover: ${escapeHtml(coverCard.name)}` : ''}</small><span class="deck-readiness ${readiness.playable ? 'ready' : readiness.canStart ? 'manual' : 'incomplete'}">${readiness.playable ? 'Playable' : readiness.canStart ? 'Manual effects' : 'Incomplete'}</span>${deckStrategyBadge(deck,parsed)}${deckCategoryPicker(deck)}</div><div class="deck-library-actions"><button class="btn" type="button" data-move-deck="${escapeHtml(deck.id)}" data-direction="-1">↑ Up</button><button class="btn" type="button" data-move-deck="${escapeHtml(deck.id)}" data-direction="1">↓ Down</button><button class="btn primary" data-play-deck="${escapeHtml(deck.id)}" ${readiness.canStart ? '' : 'disabled'} title="${readiness.canStart ? 'Choose this deck and open game setup.' : escapeHtml(readinessText)}">${escapeHtml(playLabel)}</button><button class="btn" data-deck-history="${escapeHtml(deck.id)}">Match history</button><button class="btn" data-cover-deck="${escapeHtml(deck.id)}">Change cover</button><button class="btn" data-edit-deck="${escapeHtml(deck.id)}">Edit deck</button><button class="btn" data-implement-deck="${escapeHtml(deck.id)}" ${readiness.playable ? 'hidden' : ''}>Update card data</button><button class="btn danger" data-delete-deck="${escapeHtml(deck.id)}" title="Delete this deck from the local library">Delete deck</button></div></div>
+          <div class="deck-library-card-head"><div class="deck-cover-thumb">${deck.coverImage ? `<img src="${escapeHtml(deck.coverImage)}" alt="${escapeHtml(deck.name)} deck cover">` : coverCard?.meta?.image ? `<img src="${escapeHtml(coverCard.meta.image)}" alt="${escapeHtml(coverCard.name)} deck cover">` : `<span>${escapeHtml((coverCard?.name || deck.name).slice(0, 2).toUpperCase())}</span>`}</div><div class="deck-library-title"><h3>${escapeHtml(deckDisplayName(deck))}</h3>${campaignDeckBadge(deck.id)}<small>${parsed.total} cards · ${unique.size} unique${deck.builtIn ? ' · starter deck' : ''}${deck.coverImage ? ' · Custom picture' : coverCard ? ` · Cover: ${escapeHtml(coverCard.name)}` : ''}</small><span class="deck-readiness ${readiness.playable ? 'ready' : readiness.canStart ? 'manual' : 'incomplete'}">${readiness.playable ? 'Playable' : readiness.canStart ? 'Manual effects' : 'Incomplete'}</span>${deckStrategyBadge(deck,parsed)}${deckCategoryPicker(deck)}${deckPlaymatPicker(deck)}</div><div class="deck-library-actions"><button class="btn" type="button" data-move-deck="${escapeHtml(deck.id)}" data-direction="-1">↑ Up</button><button class="btn" type="button" data-move-deck="${escapeHtml(deck.id)}" data-direction="1">↓ Down</button><button class="btn primary" data-play-deck="${escapeHtml(deck.id)}" ${readiness.canStart ? '' : 'disabled'} title="${readiness.canStart ? 'Choose this deck and open game setup.' : escapeHtml(readinessText)}">${escapeHtml(playLabel)}</button><button class="btn" data-deck-history="${escapeHtml(deck.id)}">Match history</button><button class="btn" data-cover-deck="${escapeHtml(deck.id)}">Change cover</button><button class="btn" data-edit-deck="${escapeHtml(deck.id)}">Edit deck</button><button class="btn" data-implement-deck="${escapeHtml(deck.id)}" ${readiness.playable ? 'hidden' : ''}>Update card data</button><button class="btn danger" data-delete-deck="${escapeHtml(deck.id)}" title="Delete this deck from the local library">Delete deck</button></div></div>
           <details class="deck-library-details" data-deck-details="${escapeHtml(deck.id)}"><summary>Deck details &amp; performance</summary><div class="deck-library-body"><div class="deck-library-overview">
           <div class="deck-preview-grid">${preview}</div>
           <div class="deck-readiness-note">${escapeHtml(readinessText)}</div>
@@ -8712,7 +8713,7 @@
         'Pick your decks. Flip the coin. Let the battle begin.';
       for (const id of ['youRegisteredDeck','codexRegisteredDeck','yamiStyleSelect','yamiDifficultySelect']) $(id).disabled = !!campaignRound;
       $('yamiStyleSelect').closest('.matchup-yami-settings')?.classList.toggle('hidden',!!campaignRound);
-      renderPlaymatChoices();
+      renderPlaymatChoices(true);
       clearCoinDecision();
       showValidation('you'); showValidation('codex');
       $('matchupYamiSettings').open = false;
@@ -9033,6 +9034,7 @@
       const deck = registeredDecks.find(item => item.id === $(`${side}RegisteredDeck`).value);
       if (!deck || !deckReadiness(deck).canStart) { $(`${side}RegisteredDeck`).value = ''; deckInputs[side].value = ''; updateDeckSelectionWarning(); showValidation(side); return; }
       deckInputs[side].value = deck.decklist;
+      if (side==='you') renderPlaymatChoices(true);
       renderSetupDeckRecords();
       clearCoinDecision();
     }
@@ -9154,14 +9156,25 @@
       localStorage.setItem(PLAYMATS_STORAGE_KEY,JSON.stringify(checked));
       savedPlaymats = checked;
       renderPlaymatLibrary(); renderPlaymatChoices();
+      librarySync?.changed();
     }
     function renderPlaymatLibrary() {
       $('playmatLibraryGrid').innerHTML = '<article class="playmat-library-card"><div class="playmat-library-preview default-playmat-preview" aria-label="Default blue playmat"></div><div class="playmat-library-card-copy"><strong>Default blue playmat</strong><small>Always available</small></div></article>' +
         savedPlaymats.map(item => `<article class="playmat-library-card"><div class="playmat-library-preview"><img src="${item.image}" alt="${escapeHtml(item.name)}" loading="lazy"></div><div class="playmat-library-card-copy"><strong>${escapeHtml(item.name)}</strong><small>${item.width} × ${item.height}</small><button class="btn small danger" type="button" data-delete-playmat="${item.id}" aria-label="Remove ${escapeHtml(item.name)} playmat">Remove</button></div></article>`).join('');
     }
-    function renderPlaymatChoices() {
-      const select = $('setupPlaymatSelect'), previous = select.value;
-      select.innerHTML = '<option value="">Default · blue playmat</option>' + savedPlaymats.map(item => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join('');
+    function playmatOptions(chosen = '') {
+      return '<option value="">Default · blue playmat</option>'+savedPlaymats.map(item=>
+        '<option value="'+escapeHtml(item.id)+'"'+(item.id===chosen?' selected':'')+'>'+escapeHtml(item.name)+'</option>').join('');
+    }
+    function deckPlaymatPicker(deck) {
+      return '<label class="deck-playmat-picker">Playmat <select class="btn small" data-deck-playmat="'+
+        escapeHtml(deck.id)+'">'+playmatOptions(deck.playmatId)+'</select></label>';
+    }
+    function renderPlaymatChoices(useDeckDefault = false) {
+      const select = $('setupPlaymatSelect');
+      const deck = registeredDecks.find(item=>item.id===$('youRegisteredDeck').value);
+      const previous = useDeckDefault ? deck?.playmatId : select.value;
+      select.innerHTML = playmatOptions(previous);
       select.value = savedPlaymats.some(item => item.id === previous) ? previous : '';
       renderSetupPlaymatPreview();
     }
@@ -10593,7 +10606,7 @@
         stadium: null, stadiumPlayedThisTurn: false, stadiumUsage: {}, vstarPowerUsed: {you:false,codex:false}, phase: 'setup', turn: approvedCoin.first, firstPlayer: approvedCoin.first,
         turnNumber: 1, firstTurn: true, attackKnockoutTurns: {}, attackKnockoutTrackingStartedTurn: 1, log: [], openingCoin: approvedCoin, pendingPromotion: null, pendingPromotionAfter: null, pendingCheckup: null, winner: null,
         matchHistory: typeof newMatchHistory === 'function' ? newMatchHistory() : null, lastPlayedCards: {},
-        playmat: jsonSnapshot(savedPlaymats.find(item => item.id === $('setupPlaymatSelect').value) || null)
+        playmat: jsonSnapshot(savedPlaymats.find(item => item.id === (round ? youDeck?.playmatId : $('setupPlaymatSelect').value)) || null)
       };
       lastUndoSnapshot = null; activeBoardChoice = null; activeBoardChoiceResolver = null;
       game.deckIds = { ...resolvedDecks.deckIds };
@@ -10786,6 +10799,22 @@
       if(side==='codex' && localAiEnabled)return;
       resolutionInformationRevealed=true;lastUndoSnapshot=null;$('undoBtn').disabled=true;
     }
+    function setDeckChoicePeek(peeking) {
+      if (!activeCardChoiceResolver || !activeCardChoice?.inspectingDeck) return;
+      const overlay = $('cardChoiceOverlay');
+      const grid = $('cardChoiceGrid');
+      const returnButton = $('cardChoiceReturnBtn');
+      if (peeking) activeCardChoice.peekScroll = grid.scrollTop;
+      overlay.classList.toggle('hidden',peeking);
+      returnButton.hidden=!peeking;
+      if (peeking) returnButton.focus({preventScroll:true});
+      else {
+        const panel=overlay.querySelector('.card-choice-panel');
+        if (panel) positionPlaymatChoice(panel);
+        grid.scrollTop=activeCardChoice.peekScroll;
+        $('cardChoicePeekBtn').focus({preventScroll:true});
+      }
+    }
     function finishCardChoice(value) {
       if (!activeCardChoiceResolver) return;
       if (value === null && activeCardChoice?.required) { showToast('Finish this required choice before continuing.'); return; }
@@ -10793,6 +10822,7 @@
       const resolve = activeCardChoiceResolver;
       activeCardChoiceResolver = null; activeCardChoice = null;
       $('cardChoiceOverlay').classList.add('hidden');
+      $('cardChoiceReturnBtn').hidden=true;
       resolve(value);
     }
     function finishBoardChoice(target) {
@@ -10901,10 +10931,12 @@
       if (!maxCount) $('cardChoiceDescription').textContent = 'Review the cards and confirm to continue.';
       if (visibleCards.length > cards.length) $('cardChoiceDescription').textContent += ' Eligible cards are highlighted; the others are view only.';
       if(resolutionInformationRevealed)$('cardChoiceDescription').textContent+=' Hidden cards have been revealed; finish this effect.';
-      activeCardChoice = { side, cards, visibleCards, min: minCount, max: maxCount, selected: new Set(), required, onePerCategory };
+      activeCardChoice = { side, cards, visibleCards, min: minCount, max: maxCount, selected: new Set(), required, onePerCategory, inspectingDeck };
       const overlay = $('cardChoiceOverlay');
       overlay.dataset.docked = 'true';
       overlay.dataset.deckSearch = String(inspectingDeck);
+      $('cardChoicePeekBtn').hidden=!inspectingDeck;
+      $('cardChoiceReturnBtn').hidden=true;
       const deckPile = inspectingDeck && $(side+'Row').querySelector('.deck-pile-card');
       if (deckPile && typeof prefersReducedPlaymatMotion === 'function' && playmatEffectsEnabled && !prefersReducedPlaymatMotion()) {
         deckPile.animate?.([{transform:'translateY(0)'}, {transform:'translateY(-5px) rotate(-6deg)'}, {transform:'translateY(0)'}],
@@ -22398,9 +22430,11 @@
         if (!Array.isArray(value)) throw new Error('This browser’s library could not be read.');
         data[field] = value;
       }
+      const savedImages=localStorage.getItem(PLAYMATS_STORAGE_KEY);
+      if (savedImages!==null) data.playmats=validatedPlaymatLibrary(JSON.parse(savedImages));
       validateSyncedLibrary(data);
-      data.decks = data.decks.map(({id,name,decklist,category,coverCardId,coverImage,strategyBaseline})=>
-        ({id,name,decklist,category,coverCardId,coverImage,strategyBaseline}));
+      data.decks = data.decks.map(({id,name,decklist,category,coverCardId,coverImage,strategyBaseline,playmatId})=>
+        ({id,name,decklist,category,coverCardId,coverImage,strategyBaseline,playmatId}));
       data.cards = data.cards.map(({id,name,setCode,cardNumber,language,category,categoryHint,tcgdexId,limitlessId,meta})=>
         ({id,name,setCode,cardNumber,language,category,categoryHint,tcgdexId,limitlessId,meta}));
       return jsonSnapshot(data);
@@ -22408,15 +22442,16 @@
     function validateSyncedLibrary(library) {
       const fields = Object.keys(librarySyncStorageKeys());
       if (library?.schemaVersion!==1 || !fields.every(field=>Array.isArray(library[field])) ||
-          Object.keys(library).some(field=>field!=='schemaVersion' && !fields.includes(field))) {
+          Object.keys(library).some(field=>field!=='schemaVersion' && field!=='playmats' && !fields.includes(field))) {
         throw new Error('The online library is not compatible with this app.');
       }
       const data = Object.fromEntries(fields.map(field=>[field,library[field]]));
       const checked = validateLibraryBackup({
         kind:'pokemon-tcg-playmat-backup',schemaVersion:1,createdAt:new Date().toISOString(),
-        data:{...data,deckStats:{},fontSizes:{...FONT_AREA_DEFAULT},playmats:[]}
+        data:{...data,deckStats:{},fontSizes:{...FONT_AREA_DEFAULT},playmats:Object.hasOwn(library,'playmats') ? validatedPlaymatLibrary(library.playmats) : []}
       }).data;
-      return {schemaVersion:1,...Object.fromEntries(fields.map(field=>[field,checked[field]]))};
+      return {schemaVersion:1,...Object.fromEntries(fields.map(field=>[field,checked[field]])),
+        ...(Object.hasOwn(library,'playmats') ? {playmats:checked.playmats} : {})};
     }
     function canApplyLibrarySync() {
       return !dataTransferBusy() && (game?.phase!=='play' && game?.phase!=='setup' ||
@@ -22427,6 +22462,7 @@
     function applySyncedLibrary(library) {
       if (!canApplyLibrarySync()) throw new Error('Close the current deck edit or finish the match before applying sync.');
       const keys = librarySyncStorageKeys();
+      if (Object.hasOwn(library,'playmats')) keys.playmats=PLAYMATS_STORAGE_KEY;
       const previous = Object.fromEntries(Object.entries(keys).map(([field,key])=>[field,localStorage.getItem(key)]));
       try {
         for (const [field,key] of Object.entries(keys)) localStorage.setItem(key,JSON.stringify(library[field]));
@@ -22439,6 +22475,9 @@
       deletedCardIds = readDeletedIds(DELETED_CARDS_STORAGE_KEY);
       registeredDecks = loadRegisteredDecks();
       registeredCards = loadRegisteredCards();
+      savedPlaymats = loadPlaymatLibrary();
+      renderPlaymatLibrary();
+      renderPlaymatChoices();
       selectedLibraryCard = null;
       refreshDeckReadinessUi();
       populateRegisteredCardDeckFilter();
@@ -22488,6 +22527,7 @@
           if (quantity) { const count = Number(quantity[1]); total += count; if (count > 300 || total > 600) throw new Error('A deck list contains too many cards to restore safely.'); }
         }
         if (deck.coverImage != null && !text(deck.coverImage, MAX_BACKUP_BYTES)) throw new Error('A deck cover image is invalid.');
+        if (deck.playmatId != null && (typeof deck.playmatId !== 'string' || !/^playmat-[a-z0-9-]{1,90}$/.test(deck.playmatId))) throw new Error('A deck playmat reference is invalid.');
         if (deck.strategyBaseline != null && !text(deck.strategyBaseline, 32000)) throw new Error('A deck strategy record is invalid.');
       }
       for (const card of data.cards) {
@@ -23131,6 +23171,20 @@
       else if (history) openDeckMatchHistory(history.dataset.deckHistory);
     });
     $('deckLibraryGrid').addEventListener('change', event => {
+      const playmat = event.target.closest('[data-deck-playmat]');
+      if (playmat) {
+        const deck=registeredDecks.find(item=>item.id===playmat.dataset.deckPlaymat);
+        if (!deck || playmat.value && !savedPlaymats.some(item=>item.id===playmat.value)) return;
+        const previous=deck.playmatId;
+        if (playmat.value) deck.playmatId=playmat.value;
+        else delete deck.playmatId;
+        if (!persistSavedDecks()) {
+          if (previous) deck.playmatId=previous; else delete deck.playmatId;
+          playmat.value=previous || '';
+          showToast('Could not save the deck playmat.');
+        }
+        return;
+      }
       const select = event.target.closest('[data-deck-category]');
       const deck = select && registeredDecks.find(item=>item.id===select.dataset.deckCategory);
       if (!deck || select.value && !DECK_CATEGORIES.includes(select.value)) return;
@@ -23237,6 +23291,17 @@
     $('lineStamp').addEventListener('click',()=>captureLinePoint(true));
     $('leavePractice').addEventListener('click',()=>leavePracticeLine());
     $('undoBtn').addEventListener('click', undoLastAction);
+    document.addEventListener('click',event=>{
+      const returnButton=$('cardChoiceReturnBtn');
+      if (returnButton.hidden || returnButton.contains(event.target)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },true);
+    $('cardChoiceReturnBtn').addEventListener('keydown',event=>{
+      if (event.key==='Tab') event.preventDefault();
+    });
+    $('cardChoicePeekBtn').addEventListener('click',()=>setDeckChoicePeek(true));
+    $('cardChoiceReturnBtn').addEventListener('click',()=>setDeckChoicePeek(false));
     $('cardChoiceCancelBtn').addEventListener('click', () => finishCardChoice(null));
     $('cardChoiceCloseBtn').addEventListener('click', () => finishCardChoice(null));
     $('cardChoiceOverlay').addEventListener('keydown',event=>{
@@ -23636,7 +23701,10 @@
         else if (!$('backupToolsModal').classList.contains('hidden')) { resetRestorePreview(); $('backupToolsModal').classList.add('hidden'); }
         else if (!$('matchReplayModal').classList.contains('hidden')) closeMatchReplay();
         else if (!$('matchHistoryModal').classList.contains('hidden')) $('matchHistoryModal').classList.add('hidden');
-        else if (activeCardChoiceResolver) finishCardChoice(null);
+        else if (activeCardChoiceResolver) {
+          if (!$('cardChoiceReturnBtn').hidden) setDeckChoicePeek(false);
+          else finishCardChoice(null);
+        }
         else if (activeBoardChoiceResolver) finishBoardChoice(null);
         else if (!$('discardViewer').classList.contains('hidden')) $('discardViewer').classList.add('hidden');
         else if (!$('cardLibraryModal').classList.contains('hidden')) setView('menu');
