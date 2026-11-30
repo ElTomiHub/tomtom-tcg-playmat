@@ -2568,8 +2568,8 @@
   }
   #matchLayout :is(.row-head,.mat-layout) { display: contents; }
   #matchLayout :is(.row-stats,.opponent-hand-display,.prize-grid,.prize-total small,.bench-zone > .zone-title,.discard-top-name,.discard-empty-pile) { display: none; }
-  #matchLayout:has(#matchSummaryCard:not([hidden])) .opponent-hand-display:has([data-revealed-hand-card]) {
-    display: flex; grid-area: auto; grid-column: 1 / -1; width: 100%; min-width: 0; margin: 0;
+  #matchLayout .opponent-hand-display.revealed-hand {
+    display: flex; grid-area: revealed; width: 100%; min-width: 0; margin: 0;
   }
   #matchLayout .player-name { grid-area: name; width: 100%; max-width: none; gap: 3px; font-size: 10px; }
   #matchLayout .player-name .avatar { width: 18px; height: 18px; flex: 0 0 18px; font-size: 9px; }
@@ -3428,3 +3428,10 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
 }
 .slot-card .effect-badge[data-marker="doom-curse"] { background:#703453; color:#fff2cb; border-color:#f2a5cb; }
 .slot-card .condition-chip[data-potent="true"] { background:#662b80; color:#fff2fb; border:1px solid #e4a6f3; }
+@media (max-width: 600px) and (orientation: portrait) {
+  #matchLayout .player-row:has(.revealed-hand) {
+    grid-template: "name piles prizes" auto "revealed revealed revealed" auto "bench bench bench" auto / minmax(0,1fr) auto auto;
+  }
+  #matchLayout .player-row:has(.revealed-hand) .mobile-yami-hand { display:none; }
+  #matchLayout .revealed-hand-card { flex-basis:42px; }
+}

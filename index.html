@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="playmat.css?v=hub27">
+  <link rel="stylesheet" href="playmat.css?v=hub28">
 </head>
 <body>
   <div class="playmat-effects" id="playmatEffects" aria-hidden="true"></div>
@@ -293,7 +293,7 @@
           </div>
           <div class="lower-controls">
             <div class="turn-action-status" id="turnActionStatus" role="status" hidden></div>
-            <div class="action-buttons"><button class="btn small" id="lineStamp" type="button" aria-pressed="false" hidden>☆ Stamp</button><button class="btn small" id="leavePractice" type="button" hidden>Exit practice</button><button class="btn small undo-button" id="undoBtn" type="button" disabled>↶ Undo</button><button class="btn small primary" id="finishSetupBtn" hidden>Finish Pokémon setup</button><div class="end-turn-group"><button class="btn small primary" id="endTurnBtn" disabled>End turn ↗</button></div></div>
+            <div class="action-buttons"><button class="btn small" id="lineStamp" type="button" aria-pressed="false" hidden>☆ Stamp</button><button class="btn small" id="leavePractice" type="button" hidden>Exit practice</button><button class="btn small undo-button" id="undoBtn" type="button" disabled>↶ Undo</button><button class="btn small primary" id="openingMulliganBtn" type="button" hidden>Reshuffle and draw 7</button><button class="btn small primary" id="finishSetupBtn" hidden>Finish Pokémon setup</button><div class="end-turn-group"><button class="btn small primary" id="endTurnBtn" disabled>End turn ↗</button></div></div>
           </div>
         </section>
         <section class="hand-panel">
@@ -8453,8 +8453,10 @@
       return best >= 3 || stats?.campaignChampion === true ? campaignChampionBadge(best) : '';
     }
     function playableCampaignDecks() {
-      return decksInManagerDisplayOrder().filter(deck => deckReadiness(deck).playable &&
-        deckStrategyStatus(deck,parseDeck(deck.decklist,{allocateIds:false}))==='active');
+      return decksInManagerDisplayOrder().filter(deck => deckReadiness(deck).playable);
+    }
+    function campaignStrategyOpponents(pool) {
+      return pool.filter(deck=>deckStrategyStatus(deck,parseDeck(deck.decklist,{allocateIds:false}))==='active');
     }
     function campaignPathRecord(stats, path) {
       const record = stats?.byPath?.[path];
@@ -8511,9 +8513,9 @@
     function newCampaign(deckId,pool,path='final') {
       if (!Object.hasOwn(campaignPaths,path)) return null;
       let bag=[],styles=[];
-      const rounds=[];
+      const rounds=[], opponents=campaignStrategyOpponents(pool);
       for (let i=0;i<CAMPAIGN_LEVELS.length;i++) {
-        const eligible=campaignRivals(pool,deckId,path,i);
+        const eligible=campaignRivals(opponents,deckId,path,i);
         if (!eligible.length) return null;
         if (!bag.length || !eligible.includes(bag[bag.length-1])) bag=shuffled(eligible);
         if (!styles.length) styles=shuffled(Object.keys(YAMI_STYLE_LABELS));
@@ -8589,12 +8591,13 @@
       }).join('')+'</ol>'+(won ? '<div class="campaign-trophy'+(celebration?' campaign-trophy-reveal':'')+'">'+campaignPathBadge(run.path || 'final',wins)+'</div>' : '');
       const index=choosingDeck ? 0 : run.results.length, face=choosingDeck ? null : run.rounds[index].face;
       renderCampaignArena(choosingDeck ? null : run,index);
-      const unavailable=choosingDeck && (![0,4].every(i=>campaignRivals(pool,select.value,path,i).length) || !select.value);
+      const opponents=campaignStrategyOpponents(pool);
+      const unavailable=choosingDeck && (![0,4].every(i=>campaignRivals(opponents,select.value,path,i).length) || !select.value);
       $('campaignActionBtn').disabled=unavailable;
       $('campaignCoin').src=face==='TAILS' ? COIN_TAILS_IMAGE : COIN_HEAD_DESIGNS[0].image;
       const ongoing=!choosingDeck && game?.phase!=='finished' && game?.campaign?.id===run.id && game.campaign.round===index;
       $('campaignCoinLabel').textContent=ongoing ? 'Resume round '+(index+1) : face ? 'Start round '+(index+1) : campaignChoosingNewRun ? 'Replace run and flip' : 'Flip for round '+(index+1);
-      $('campaignActionStatus').textContent=unavailable ? 'Choose a playable deck with a Strategy badge and a path with eligible opponents in the required categories.' :
+      $('campaignActionStatus').textContent=unavailable ? 'Choose a playable deck and a path with eligible opponents that have the Strategy badge.' :
         face ? (face==='HEADS'?'Heads · Toma':'Tails · Yami')+' plays first.' : campaignChoosingNewRun ? 'Flipping replaces the unfinished run.' : '';
       $('campaignNewRunBtn').hidden=!run || finished || campaignChoosingNewRun;
       if ($('campaignModal').classList.contains('hidden')) setView('campaign');
@@ -8620,14 +8623,15 @@
       }
       if (!run || run.cancelled || run.results.length === CAMPAIGN_LEVELS.length || campaignChoosingNewRun) {
         const deckId = $('campaignDeckSelect').value, pool = playableCampaignDecks();
-        if (!pool.some(deck=>deck.id===deckId)) { status('Choose a playable deck with a Strategy badge to start.'); return; }
+        if (!pool.some(deck=>deck.id===deckId)) { status('Choose a playable deck to start.'); return; }
         run = newCampaign(deckId,pool,selectedCampaignPath);
         if (!run) { status('Choose a deck with eligible Strategy opponents for this path.'); return; }
       }
       const index = run.results.length, round = run.rounds[index];
       const playable = playableCampaignDecks();
-      const eligible=run.path ? campaignRivals(playable,run.deckId,run.path,index) :
-        playable.filter(deck=>deck.id!==run.deckId && (index!==4 || deck.category==='Master'));
+      const opponents=campaignStrategyOpponents(playable);
+      const eligible=run.path ? campaignRivals(opponents,run.deckId,run.path,index) :
+        opponents.filter(deck=>deck.id!==run.deckId && (index!==4 || deck.category==='Master'));
       if (!eligible.some(deck=>deck.id===round.deckId)) {
         if (!eligible.length) {status('No eligible opponent has a confirmed Strategy for this round. Choose another path or restore an eligible deck.');return;}
         const replacement=shuffled(eligible).pop();
@@ -8636,7 +8640,7 @@
         delete round.face;
       }
       if (![run.deckId,round.deckId].every(id=>playable.some(deck=>deck.id===id))) {
-        status('Your campaign deck needs to be playable and have a Strategy badge. Restore its eligible card list or choose a new run.');
+        status('Your campaign deck needs to be playable. Restore its card list or choose a new run.');
         return;
       }
       if (!round.face) {
@@ -10394,46 +10398,59 @@
       for (let i = 0; i < 7; i++) hand.push(deck.pop());
       return { name, deckName, deck, hand, prizes: [], active: null, bench: [], discard: [], lost: [], mulligans: 0, bonusDraws: 0, openingBasicIds: [], energyAttachedThisTurn: false, supporterPlayedThisTurn: false, retreatedThisTurn: false, attackedThisTurn: false, turnsTaken: 0 };
     }
-    function drawSevenAfterMulligan(p, side) {
+    function drawSevenAfterMulligan(p, side, animate) {
+      if (animate) queueHiddenCardMovement(side,'hand','deck',p.hand.length,[],true);
       p.deck = shuffled([...p.deck, ...p.hand],p);
       p.hand = [];
       for (let i = 0; i < 7; i++) p.hand.push(p.deck.pop());
       p.hand.forEach(card => recordDeckCardStat(side, card, 'drawn'));
+      if (animate) {
+        queuePlaymatEffect({kind:'shuffle',side,point:cardMovementPoint(side,'deck')});
+        queueHiddenCardMovement(side,'deck','hand',p.hand.length,p.hand,true);
+      }
     }
-    function resolveOpeningMulligans() {
+    function resolveOpeningMulligans(interactive = false, confirmed = false) {
       const you = player('you'), codex = player('codex');
       let guard = 0;
       while ((!you.hand.some(openingPokemon) || !codex.hand.some(openingPokemon)) && guard++ < 500) {
+        if (interactive && (!confirmed || guard>1)) { game.openingMulliganPending=true; return false; }
         const youMissing = !you.hand.some(openingPokemon), codexMissing = !codex.hand.some(openingPokemon);
         if (youMissing && codexMissing) {
           you.mulligans++; codex.mulligans++;
           logEvent(`Both players revealed hands with no Basic Pokémon (${you.hand.map(c => c.name).join(', ')} / ${codex.hand.map(c => c.name).join(', ')}). Both shuffled and redrew 7.`);
-          drawSevenAfterMulligan(you, 'you'); drawSevenAfterMulligan(codex, 'codex');
+          drawSevenAfterMulligan(you, 'you',interactive); drawSevenAfterMulligan(codex, 'codex',interactive);
         } else if (youMissing) {
           you.mulligans++;
           if (!codexMissing) codex.bonusDraws++;
           logEvent(`${you.name} revealed ${you.hand.map(c => c.name).join(', ')} and took mulligan ${you.mulligans} (no Basic Pokémon).`);
-          drawSevenAfterMulligan(you, 'you');
+          drawSevenAfterMulligan(you, 'you',interactive);
         } else {
           codex.mulligans++;
           if (!youMissing) you.bonusDraws++;
           logEvent(`${codex.name} revealed ${codex.hand.map(c => c.name).join(', ')} and took mulligan ${codex.mulligans} (no Basic Pokémon).`);
-          drawSevenAfterMulligan(codex, 'codex');
+          drawSevenAfterMulligan(codex, 'codex',interactive);
         }
       }
       if (!you.hand.some(openingPokemon) || !codex.hand.some(openingPokemon)) throw new Error('Opening hands could not find a Basic Pokémon.');
+      delete game.openingMulliganPending;
       for (const side of ['you', 'codex']) {
         const p = player(side);
         p.openingBasicIds = p.hand.filter(openingPokemon).map(c => c.id);
         p.bonusOpeningIds = [];
-        for (let i = 0; i < p.bonusDraws && p.deck.length; i++) {
+        const bonus = Math.min(p.bonusDraws,p.deck.length,side==='codex' ? Math.max(0,9-p.hand.length) : Infinity);
+        for (let i = 0; i < bonus; i++) {
           const card = p.deck.pop();
           p.bonusOpeningIds.push(card.id);
           p.hand.push(card);
           recordDeckCardStat(side, card, 'drawn');
         }
-        if (p.bonusDraws) logEvent(`${p.name} drew ${p.bonusDraws} bonus card${p.bonusDraws === 1 ? '' : 's'} for the opponent’s extra mulligans.`);
+        if (bonus) {
+          logEvent(`${p.name} drew ${bonus} bonus card${bonus===1?'':'s'} for the opponent’s extra mulligans.`);
+          if (interactive) queueHiddenCardMovement(side,'deck','hand',bonus,p.hand.slice(-bonus),true);
+        }
+        if (side==='codex' && p.bonusDraws>bonus) logEvent('Yami declined the remaining optional mulligan cards.');
       }
+      return true;
     }
     function flipCoin({startOnResult = false} = {}) {
       if (typeof clearPlaymatEffects === 'function') clearPlaymatEffects();
@@ -10592,8 +10609,17 @@
       selected = null; controlSide = 'you'; pendingEvolutionId = null;
       $('setupModal').classList.add('hidden');
       logEvent(approvedCoin.method === 'chosen' ? `${PLAYER_NAMES[approvedCoin.first]} was chosen to start first.` : `${approvedCoin.face} assigned first turn to ${PLAYER_NAMES[approvedCoin.first]}.`);
-      try { resolveOpeningMulligans(); }
-      catch (error) { game = null; setView('setup'); setSetupStatus(error.message, true); return; }
+      prepareOpeningPokemon(false);
+    }
+    function prepareOpeningPokemon(confirmed) {
+      const interactive=window.__POKEMON_TCG_TEST__!==true || engineTestHooks?.interactiveMulligans===true;
+      try {
+        if (!resolveOpeningMulligans(interactive,confirmed)) {
+          setView('match');
+          render();
+          return;
+        }
+      } catch (error) { game = null; setView('setup'); setSetupStatus(error.message, true); return; }
       const codex = player('codex');
       const openingCandidates = codex.hand.filter(card => codex.openingBasicIds.includes(card.id));
       if (hasIonoFanStrategy()) {
@@ -14206,9 +14232,9 @@
       if (cards.length && stagedKnockoutsEnabled()) stagedHandArrivals.set(effect, cards.map(card => card.id));
       queuePlaymatEffect(effect);
     }
-    function queueHiddenCardMovement(side, fromZone, toZone, count, arrivals = []) {
+    function queueHiddenCardMovement(side, fromZone, toZone, count, arrivals = [], opening = false) {
       try {
-        if (!['play','finished'].includes(game?.phase) || count <= 0) return;
+        if (!(opening && game?.phase==='setup') && !['play','finished'].includes(game?.phase) || count <= 0) return;
         const effect = {kind:'zone-move',side,fromZone,toZone,count,faceDown:true,
           from:cardMovementPoint(side,fromZone),point:cardMovementPoint(side,toZone)};
         queueHandArrival(effect, arrivals.filter(Boolean));
@@ -21168,7 +21194,7 @@
       return attachedToolStackMarkup(card,side,zone,pokemonButton);
     }
     function opponentHandMarkup(count) {
-      if (game.phase === 'finished' && !visualTransitionBusy()) {
+      if (game.phase === 'finished' && !matchFinishPresentationBusy()) {
         const cards = player('codex').hand;
         return `<div class="opponent-hand-display revealed-hand" aria-label="Yami’s revealed hand"><div class="opponent-hand-count"><strong>${cards.length}</strong><small>YAMI’S HAND</small></div>
           <div class="revealed-hand-cards">${cards.map(card => {
@@ -21871,6 +21897,9 @@
       if (visualBusy) {
         title = 'Knockout · changing Active Pokémon';
         detail = 'Wait for the Knockout, Prizes, and Active Pokémon movement.';
+      } else if (game?.openingMulliganPending) {
+        title='Opening mulligan';
+        detail=!player('you').hand.some(openingPokemon) ? 'No Basic Pokémon. Review your hand, then reshuffle.' : 'Yami has no Basic Pokémon and must redraw.';
       } else if (game?.phase === 'setup') {
         title = 'Opening setup · ' + (game.firstPlayer === 'you' ? 'You start first' : 'Yami starts first');
         detail = player('you').active ? 'Bench any other Basics, then finish setup.' : 'Select a Basic Pokémon and set it as Active.';
@@ -22135,7 +22164,11 @@
       $('attachBtn').hidden = !(selectedHand && current.meta?.category === 'Energy');
       $('attachBtn').disabled = !ownsTurn || !energyTargets.length || p?.energyAttachedThisTurn;
       $('evolveBtn').disabled = !ownsTurn;
-      $('finishSetupBtn').hidden = !active || game.phase !== 'setup';
+      const mulligan = !!game?.openingMulliganPending && game.phase==='setup';
+      $('openingMulliganBtn').hidden=!mulligan;
+      $('openingMulliganBtn').disabled=!mulligan || gameplayEffectsBusy();
+      $('openingMulliganBtn').textContent=mulligan && player('you').hand.some(openingPokemon) ? 'Yami redraws' : 'Reshuffle and draw 7';
+      $('finishSetupBtn').hidden = !active || game.phase !== 'setup' || mulligan;
       $('finishSetupBtn').disabled = !active || game.phase !== 'setup' || gameplayEffectsBusy() || !basicPokemon(player('you').active) || !player('you').openingBasicIds.includes(player('you').active.id);
       if (active) renderLog();
       renderMatchSummaryCard();
@@ -22873,6 +22906,12 @@
     $('randomYamiDeckBtn').addEventListener('click', randomizeYamiDeck);
     $('yamiStyleSelect').addEventListener('change', () => renderYamiStyle());
     $('yamiDifficultySelect').addEventListener('change', () => renderYamiStyle());
+    $('openingMulliganBtn').addEventListener('click',()=>{
+      if (game?.phase==='setup' && game.openingMulliganPending && !gameplayEffectsBusy()) {
+        selected=null;
+        prepareOpeningPokemon(true);
+      }
+    });
     $('finishSetupBtn').addEventListener('click', finishPokemonSetup);
     $('matchLogBtn').addEventListener('click',()=>mobileMatchLayout() ? toggleMobileMatchPanel('log') : setHistoryPanelVisible(!panelLayoutSettings.historyVisible));
     $('mobileInspectorBtn').addEventListener('click',()=>toggleMobileMatchPanel('inspector'));
@@ -23255,7 +23294,8 @@
       const revealed = event.target.closest('[data-revealed-hand-card]');
       if (revealed && game?.phase === 'finished' && !visualTransitionBusy()) {
         selected = { side: 'codex', zone: 'revealed-hand', id: revealed.dataset.revealedHandCard };
-        renderInspector(findSelected());
+        if (mobileMatchLayout()) openMatchCardZoom(findSelected());
+        else renderInspector(findSelected());
         return;
       }
       const tool=event.target.closest('[data-attached-tool]');if(tool){inspectAttachedTool(tool.dataset.side,tool.dataset.toolHost,tool.dataset.attachedTool);return;}

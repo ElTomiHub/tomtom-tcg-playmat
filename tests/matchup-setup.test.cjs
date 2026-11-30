@@ -109,6 +109,7 @@ test('Random is unavailable when fewer than two decks have loaded card data',asy
 
 test('new campaigns reserve a playable Master rival for the final round',()=>{
   const {r}=ready();
+  vm.runInContext('campaignStrategyOpponents=pool=>pool',r.context);
   const plan=vm.runInContext(`newCampaign('toma', [
     {id:'toma',category:'Toma'},{id:'friend-a',category:'A'},
     {id:'friend-r',category:'R'},{id:'boss',category:'Master'}])`,r.context);
@@ -235,7 +236,8 @@ test('Statistics, Campaign and both matchup selectors follow the visible Deck Ma
   await el('menuCampaign').click();
   assert.deepEqual(optionIds('campaignDeckSelect'),expected);
   vm.runInContext("registeredDecks.find(deck=>deck.id==='alpha').strategyBaseline='older list';openCampaign();",r.context);
-  assert.deepEqual(optionIds('campaignDeckSelect'),expected.filter(id=>id!=='alpha'));
+  assert.deepEqual(optionIds('campaignDeckSelect'),expected);
+  assert.deepEqual(Array.from(vm.runInContext('campaignStrategyOpponents(playableCampaignDecks()).map(deck=>deck.id)',r.context)),expected.filter(id=>id!=='alpha'));
   const rowNames=sort=>Array.from(vm.runInContext('matchupStatisticsMarkup("alpha",'+JSON.stringify({sort})+')',r.context)
     .matchAll(/<th scope="row">.*?<span>([^<]+)<\/span><\/div><\/th>/g),m=>m[1]);
   assert.deepEqual(rowNames(''),['[T] Alpha','[T] Zulu','[M] Boss','Untagged']);

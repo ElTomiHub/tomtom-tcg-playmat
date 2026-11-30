@@ -304,3 +304,24 @@ test('Reorder groups evolution lines, duplicate prints, Trainer subtypes and Ene
   await r.document.getElementById('groupHandBtn').click();
   assert.deepEqual(Array.from(p.hand),[basic,duplicate,evolution,supporter,item,energy]);
 });
+
+test('interactive opening waits for the playmat redraw and animates Yami’s optional draw',async()=>{
+  const {r,g,p,foe,make}=ready();
+  g.phase='setup'; p.active=null; foe.active=null;
+  p.hand=Array.from({length:7},(_,i)=>make('Great Ball','opening-'+i));
+  const basic=make('Dratini','replacement-basic');
+  p.deck=[basic,...Array.from({length:6},(_,i)=>make('Great Ball','replacement-'+i))];
+  foe.hand=[make('Dratini','yami-basic')]; foe.deck=[make('Great Ball','bonus')]; foe.bonusDraws=0;
+  r.context.shuffled=cards=>[...cards.slice(7),...cards.slice(0,7)];
+  vm.runInContext('engineTestHooks.interactiveMulligans=true;prepareOpeningPokemon(false)',r.context);
+  assert.equal(p.mulligans,0);
+  const button=r.document.getElementById('openingMulliganBtn');
+  assert.equal(button.hidden,false);
+  assert.match(r.document.getElementById('handCards').innerHTML,/opening-0/);
+  await button.click();
+  assert.equal(p.mulligans,1);
+  assert.ok(p.openingBasicIds.includes(basic.id));
+  assert.ok(foe.hand.some(card=>card.id==='bonus'));
+  assert.ok(g.log.some(entry=>entry.message.includes('Yami drew 1 bonus card')));
+  assert.equal(button.hidden,true);
+});
