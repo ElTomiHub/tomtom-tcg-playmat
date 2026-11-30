@@ -3501,3 +3501,7 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
   65% { opacity:.95; }
   to { opacity:0; transform:translateY(-42px) scale(.8); }
 }
+
+.log-item:has(.yami-why) { display:block; }
+.yami-why summary { width:fit-content; cursor:pointer; color:#ffd474; padding:4px 0; }
+.yami-why p { margin:0 0 6px; line-height:1.45; }

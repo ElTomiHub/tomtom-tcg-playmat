@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="playmat.css?v=hub34">
+  <link rel="stylesheet" href="playmat.css?v=hub35">
 </head>
 <body>
   <div class="playmat-effects" id="playmatEffects" aria-hidden="true"></div>
@@ -262,7 +262,7 @@
 
       <div id="inspectorPanelDivider" class="panel-divider" role="separator" tabindex="0" aria-label="Resize card inspector" aria-orientation="vertical" aria-controls="cardInspectorPanel" title="Drag to resize Inspector. Use arrow keys for small steps, Shift for larger steps; double-click to reset."></div>
       <section id="playmatPanel" class="table-column">
-        <div class="match-heading"><span class="autosave-status" id="matchSaveStatus" role="status"></span><h1 class="effect-announcement">Tomtom TCG Hub</h1><div class="arena-header"><div class="playmat-turn-status" id="playmatTurnStatus" role="status" aria-live="polite" aria-atomic="true"><strong>No match started</strong></div><div class="arena-ribbon" id="arenaRibbon" hidden><span id="arenaMessage"></span><div class="arena-ko" id="arenaKo" hidden><strong>KO</strong><span id="arenaKoDetail"></span></div></div></div></div>
+        <div class="match-heading"><span class="autosave-status" id="matchSaveStatus" role="status"></span><h1 class="effect-announcement">Tomtom TCG Hub</h1><div class="arena-header"><div class="playmat-turn-status" id="playmatTurnStatus" role="status" aria-live="polite" aria-atomic="true"><strong>No match started</strong></div><div class="arena-ribbon" id="arenaRibbon" hidden><span id="arenaMessage"></span><div class="arena-ko" id="arenaKo" hidden><strong>KO</strong><span id="arenaKoDetail"><strong id="arenaKoName"></strong><small id="arenaKoScore"></small></span></div></div></div></div>
         <section class="board-wrap" aria-label="Pokémon TCG playmat">
           <div class="board-toolbar" id="matchBoardToolbar">
             <div class="match-end-controls" role="group" aria-label="End match">
@@ -6354,6 +6354,7 @@
     let game = null;
     let renderedLogEntries = [];
     let renderedLogMatchId = null;
+    const openMoveReasons = new WeakSet();
     const logTurnOpenChoices = new Map();
     let attackResolutionPending = false;
     let selected = null;
@@ -10595,13 +10596,13 @@
       showToast(`${starter.name} to play first.`);
       scheduleLocalAiTurn(3000);
     }
-    function logEvent(message, includeInHistory = true, reference = null, logTurn = null, outcome = null) {
+    function logEvent(message, includeInHistory = true, reference = null, logTurn = null, outcome = null, reason = null) {
       if (!game) return;
       const turn = Math.max(1, Number(game.turnNumber || 1) - Number(!!game.pendingCheckup));
       game.log.unshift({ time: new Date(), message, turn: logTurn ?? (game.phase === 'setup' ? 0 : game.phase === 'finished' ? game.finishedTurn || turn : turn),
-        ...(reference ? { reference } : {}), ...(outcome ? { outcome } : {}) });
+        ...(reason ? { reason } : {}), ...(reference ? { reference } : {}), ...(outcome ? { outcome } : {}) });
       if (includeInHistory && game.matchHistory) {
-        game.matchHistory.timeline.push({ turn, message: String(message) });
+        game.matchHistory.timeline.push({ turn, message: String(message), ...(reason ? {reason} : {}) });
         if (game.matchHistory.timeline.length > 300) game.matchHistory.timeline.shift();
       }
       if (typeof recordDiagnostic === 'function') recordDiagnostic('move', message);
@@ -11045,7 +11046,7 @@
       const index = p.hand.findIndex(c => c.id === id);
       return index < 0 ? null : p.hand.splice(index, 1)[0];
     }
-    function placeSelected(target, skipBenchAbility = false, resolvingStadium = false) {
+    function placeSelected(target, skipBenchAbility = false, resolvingStadium = false, reason = null) {
       if (coinPresentationPending) return;
       if (game?.phase === 'setup' && !selected && ['active', 'bench'].includes(target) && typeof engineTestHooks?.choose === 'function') {
         const p = player(controlSide);
@@ -11076,7 +11077,7 @@
         if (p.bench.length >= 5) { showToast('Your Bench is full.'); return; }
       }
       if (target==='stadium' && !resolvingStadium && stadiumEffectRuleFor(card)?.effect?.type==='lower_stage_two_hp')
-        return playGravityMountain(controlSide,card);
+        return playGravityMountain(controlSide,card,reason);
       const benchAbility = (card.meta?.abilities || []).find(ability=>['search_supporter_on_bench','counter_on_bench'].includes(abilityEffectRuleFor(card,ability)?.effect?.type));
       if (target === 'bench' && game.phase === 'play' && benchAbility && !skipBenchAbility) return playHandPokemonWithBenchAbility(controlSide,card,benchAbility);
       if (controlSide !== 'codex' || !localAiEnabled) captureUndoSnapshot();
@@ -11092,7 +11093,7 @@
         game.stadium = { card, owner: controlSide };
         game.stadiumUsage = {};
         game.stadiumPlayedThisTurn = true;
-        logEvent(`${p.name} played ${card.name} to the Stadium.`);
+        logEvent(`${p.name} played ${card.name} to the Stadium.`,true,null,null,null,reason);
       } else if (target === 'active') {
         p.active = card;
       } else {
@@ -11112,12 +11113,12 @@
       }
       selected = null; render();
     }
-    async function playGravityMountain(side,card) {
+    async function playGravityMountain(side,card,reason) {
       if (window.effectResolutionPending) return false;
       window.effectResolutionPending = true;
       try {
         return await runEffectTransaction(async () => {
-          placeSelected('stadium',false,true);
+          placeSelected('stadium',false,true,reason);
           if (game.stadium?.card!==card) return false;
           for (const owner of [oppositeSide(side),side]) {
             const p = player(owner);
@@ -19767,6 +19768,7 @@
       } finally { game = live; }
       if (!best || ((peter || gen || chien || ethan || stageTwo || djinn || skeleridge) && best.score <= 0)) return null;
       const action = best.action;
+      if (['retreat','attach'].includes(action.type)) action.reason = 'This move sets up the attack sequence I rated highest for taking Prizes.';
       if (action.target) action.target = [own.active, ...own.bench].find(card => card.id === action.target.id);
       if (action.pokemon) action.pokemon = [own.active, ...own.bench].find(card => card.id === action.pokemon.id);
       if ((stageTwo || djinn || skeleridge) && best.score>=9500) action.matchWinning = true;
@@ -19932,7 +19934,7 @@
           energyUnitsForPokemon(card,target).length && energyAttachmentTargets(card,'codex').includes(target));
         const ready = candidates.map(card => ({card, score:aiBestAttackScore({...target,energy:[...target.energy,card]})}))
           .sort((a,b)=>b.score-a.score)[0];
-        if (ready?.score > 0) return {type:'attach',card:ready.card,target};
+        if (ready?.score > 0) return {type:'attach',card:ready.card,target,reason:'This Energy lets my Active attack this turn.'};
       }
 
       if (gen && !prizeLine) {
@@ -20024,7 +20026,7 @@
           board.some(pokemon=>livePokemonAbilities(pokemon).some(ability=>abilityEffectRuleFor(pokemon,ability)?.effect?.type==='move_basic_energy_type'));
         if (!transfer && !codex.energyAttachedThisTurn && grass.length===1 && !aiHasDamagingAttack(codex.active) &&
             cleanCardKey(codex.active.name)!=='teal mask ogerpon ex' && aiEnergyPlacementScore(grass[0],codex.active)>65)
-          return {type:'attach',card:grass[0],target:codex.active};
+          return {type:'attach',card:grass[0],target:codex.active,reason:'I need my last Grass Energy on my Active to build toward its attack.'};
         tealDance = codex.deck.length>1 && abilityActions.filter(action=>action.effectType==='attach_basic_to_self_draw')
           .sort((a,b)=>aiEnergyPlacementScore(grass[0],b.pokemon)-aiEnergyPlacementScore(grass[0],a.pokemon))[0];
       }
@@ -20087,7 +20089,7 @@
         const choices = hand.filter(djinn ? card=>card.meta?.category==='Energy' : peter || gen || chien || skeleridge ? isBasicEnergyCard : isBasicLightningEnergy)
           .flatMap(card => energyAttachmentTargets(card,'codex').map(target=>({card,target,score:aiEnergyPlacementScore(card,target)})));
         const plan = choices.sort((a,b)=>b.score-a.score)[0];
-        if (plan?.score > 0) return {type:'attach',card:plan.card,target:plan.target};
+        if (plan?.score > 0) return {type:'attach',card:plan.card,target:plan.target,reason:'Attaching now uses the Energy before a Supporter replaces my hand.'};
       }
       if (!codex.supporterPlayedThisTurn) {
         const foe = player('you');
@@ -20242,7 +20244,7 @@
       if (item) return { type: 'trainer', card: item };
       if (!codex.energyAttachedThisTurn) {
         const placements=hand.filter(card=>card.meta?.category==='Energy').flatMap(card=>board.map(target=>({card,target,score:aiEnergyPlacementScore(card,target)}))).filter(item=>item.score>0).sort((a,b)=>b.score-a.score);
-        if (placements.length) return {type:'attach',card:placements[0].card,target:placements[0].target};
+        if (placements.length) return {type:'attach',card:placements[0].card,target:placements[0].target,reason:'I compared the legal attachments and rated this Energy on this Pokémon highest for my board.'};
       }
       if (djinn && prizeLine?.type!=='attack') {
         const pivot = djinnPivotAction();
@@ -20256,7 +20258,7 @@
           sideAttackOptions('codex').some(option=>option.pokemon!==codex.active)) && canRetreatPokemon(codex.active,'codex')) {
         const current=aiBestAttackScore(codex.active), payment=retreatPaymentCards(codex.active) || [], remaining=effectivePokemonHp(codex.active)-Number(codex.active.damage || 0);
         const candidate=codex.bench.map(target=>({target,score:aiBestAttackScore(target)-payment.length*12})).sort((a,b)=>b.score-a.score)[0];
-        if (candidate && current<1000 && (candidate.score>current+35 || current===0 && remaining<=effectivePokemonHp(codex.active)*.4 && aiRetreatImprovesSurvival(codex.active,candidate.target,payment))) return {type:'retreat',target:candidate.target};
+        if (candidate && current<1000 && (candidate.score>current+35 || current===0 && remaining<=effectivePokemonHp(codex.active)*.4 && aiRetreatImprovesSurvival(codex.active,candidate.target,payment))) return {type:'retreat',target:candidate.target,reason:candidate.score>current+35 ? 'The new Active gives me a stronger attack even after paying the retreat cost.' : 'My Active is low on HP and the switch improves its chance of surviving.'};
       }
       if (prizeLine?.type === 'attack') return prizeLine;
       const attacks = typeof sideAttackOptions === 'function' ? sideAttackOptions('codex') : playableAttacks('codex');
@@ -20277,7 +20279,7 @@
           const healthier = codex.bench.map((target, index) => ({ target, index, remaining: Number(target.meta?.hp || 0) - Number(target.damage || 0) }))
             .filter(item => item.remaining > activeRemaining + 20).sort((a, b) => b.remaining - a.remaining)[0];
           if (healthier && aiRetreatImprovesSurvival(codex.active,healthier.target,retreatPaymentCards(codex.active) || []))
-            return { type: 'retreat', target: healthier.target };
+            return { type: 'retreat', target: healthier.target, reason:'My Active is low on HP. The incoming Pokémon can better survive the next turn.' };
         }
       }
       return { type: 'end_turn' };
@@ -20322,6 +20324,24 @@
       }
       render();
       if (localAiEnabled) scheduleLocalAiTurn(3000);
+    }
+    function yamiDecisionReason(action) {
+      if (action.reason) return action.reason;
+      if (action.type === 'retreat') return `My deck strategy rated ${action.target.name} as the better Active for this board.`;
+      if (action.type !== 'play_stadium') return null;
+      const goals = {
+        recover_basic_lightning:'I can recover Lightning Energy from the discard pile.',
+        damage_hand_bench:stageTwoAiProfile()==='free_hisui' && !player('codex').bench.some(mon=>mon.damage>0) && player('codex').bench.length<5 && player('codex').hand.some(basicPokemon)
+          ? 'Benching a Basic under Gapejaw Bog gives me the damaged Bench that Hisuian Arcanine needs.' : 'Gapejaw Bog puts damage counters on Basics played from hand to the Bench.',
+        attach_discard_fire_damage:'Magma Basin helps me power up a Benched Fire Pokémon.',
+        heal_board_with_psychic:'Moonlit Hill lets me trade Psychic Energy for healing across my board.',
+        search_bench_without_rulebox:'Artazon helps me set up my Bench.',
+        neutralization_zone:'I want protection against attacks from Pokémon ex and Pokémon V.',
+        discard_energy_draw_to_board:'My Psychic Pokémon can help refill my hand.',
+        rocket_factory:'Playing a Team Rocket Supporter can give me two extra cards.'
+      };
+      const effect = stadiumEffectRuleFor(action.card);
+      return goals[effect?.effect.type] || effect?.effectTextExact || null;
     }
     function runCodexTurnNow() {
       if (!localAiEnabled || !game || game.phase !== 'play' || game.turn !== 'codex' || game.pendingPromotion) return;
@@ -20395,6 +20415,7 @@
         controlSide = 'codex'; await endTurn(); return;
       }
       const action = chooseLocalAiAction();
+      const reason = yamiDecisionReason(action);
       if(action.type==='recover_grant'){await recoverGrant('codex',action.card);scheduleLocalAiTurn();return;}
       if (action.type === 'end_turn') {
         $('localAiStatus').textContent = 'Yami ended its turn.';
@@ -20418,7 +20439,7 @@
         $('localAiStatus').textContent = `Yami used ${action.abilityName}.`;
       } else if (action.type === 'play_stadium') {
         selected = {side:'codex',zone:'hand',id:action.card.id};
-        await placeSelected('stadium');
+        await placeSelected('stadium',false,false,reason);
       } else if (action.type === 'stadium') {
         await useActiveStadiumAbility('codex');
         $('localAiStatus').textContent = `Yami used ${game.stadium.card.name}.`;
@@ -20428,7 +20449,7 @@
         $('localAiStatus').textContent = `Yami played ${action.card.name} to the Bench.`;
       } else if (action.type === 'attach') {
         selected = { side: 'codex', zone: 'hand', id: action.card.id };
-        await attachSelected(action.target.id);
+        await attachSelected(action.target.id,reason);
         $('localAiStatus').textContent = `Yami attached ${action.card.name} to ${action.target.name}.`;
       } else if (action.type === 'evolve') {
         pendingEvolutionId = action.card.id;
@@ -20444,7 +20465,7 @@
         $('localAiStatus').textContent = `Yami played ${action.card.name}.`;
       } else if (action.type === 'retreat') {
         await runEffectTransaction(async () => {
-          if (!completeRetreat('codex', action.target)) return false;
+          if (!completeRetreat('codex', action.target, reason)) return false;
           await resolveBenchEntryAbility('codex', player('codex').active);
           return true;
         }, {label:'Retreat'});
@@ -20492,7 +20513,7 @@
       }
       return true;
     }
-    function attachSelected(targetId) {
+    function attachSelected(targetId,reason = null) {
       if (typeof coinPresentationPending !== 'undefined' && coinPresentationPending) return;
       if (!game || game.phase !== 'play' || controlSide !== game.turn || !selected || selected.side !== controlSide || selected.zone !== 'hand') return;
       if (player(controlSide).energyAttachedThisTurn) { showToast('You have already attached Energy this turn.'); return; }
@@ -20514,7 +20535,7 @@
         p.energyAttachedThisTurn = true;
         if (typeof recordPlayedCard === 'function') recordPlayedCard(side,energy,'Energy attached',target,'pokemon');
         if (typeof recordMatchActivity === 'function') recordMatchActivity('energy', side, energy);
-        logEvent(`${p.name} attached ${energy.name} to ${target.name}.`);
+        logEvent(`${p.name} attached ${energy.name} to ${target.name}.`,true,null,null,null,reason);
         selected = null;
         return true;
       };
@@ -20974,7 +20995,7 @@
       } finally { window.effectResolutionPending = false; }
       render();
     }
-    function completeRetreat(side, target) {
+    function completeRetreat(side, target, reason = null) {
       const p = player(side), active = p?.active, index = p?.bench.findIndex(card => card.id === target?.id) ?? -1;
       if (!canRetreatPokemon(active, side) || index < 0) return false;
       const cost = retreatCostForPokemon(active), paid = retreatPaymentCards(active, cost);
@@ -20988,7 +21009,7 @@
       clearPokemonConditions(active); clearPokemonConditions(next);
       p.bench.push(active); p.active = next; p.retreatedThisTurn = true;
       if (typeof queuePokemonPositionSwitch === 'function') queuePokemonPositionSwitch(side,active,next,index,'Retreat');
-      logEvent(`${p.name} retreated ${active.name}${cost ? `, discarding ${paid.map(card => card.name).join(', ')} to pay ${cost} Retreat Energy` : ' for free'} and promoted ${next.name}.`);
+      logEvent(`${p.name} retreated ${active.name}${cost ? `, discarding ${paid.map(card => card.name).join(', ')} to pay ${cost} Retreat Energy` : ' for free'} and promoted ${next.name}.`,true,null,null,null,reason);
       selected = null;
       return true;
     }
@@ -21659,7 +21680,7 @@
           (side === turnSide ? 'Took ' : PLAYER_NAMES[side] + ' took ') + count + (count === 1 ? ' Prize' : ' Prizes'));
         if (!results.length && knockouts) results.push(knockouts + (knockouts === 1 ? ' Knock Out' : ' Knock Outs'));
         const open = logTurnOpenChoices.get(key) ?? index === 0;
-        const list = moves.map(item => `<div class="log-item"><span>${escapeHtml(item.message)}${item.reference?.card ? `<br><button type="button" class="btn small log-inspect" data-history-index="${indexes.get(item)}">Inspect ${escapeHtml(item.reference.card.name)}</button>` : ''}</span></div>`).join('');
+        const list = moves.map(item => `<div class="log-item"><span>${escapeHtml(item.message)}${item.reference?.card ? `<br><button type="button" class="btn small log-inspect" data-history-index="${indexes.get(item)}">Inspect ${escapeHtml(item.reference.card.name)}</button>` : ''}</span>${item.reason ? `<details class="yami-why" ${openMoveReasons.has(item) ? 'open' : ''}><summary data-reason-index="${indexes.get(item)}">Why?</summary><p>${escapeHtml(item.reason)}</p></details>` : ''}</div>`).join('');
         return `<details class="log-turn" data-log-turn-group="${key}"${open ? ' open' : ''}><summary data-log-turn="${key}"><strong>${escapeHtml(title)}${results.length ? ` <span class="log-turn-outcome">· ${escapeHtml(results.join(' · '))}</span>` : ''}</strong><small>${moves.length} ${moves.length === 1 ? 'move' : 'moves'}</small></summary><div class="log-turn-moves">${list}</div></details>`;
       }).join('') : '<div class="empty-log">Moves will be recorded here.</div>';
       const nextAnchor = anchor && [...log.querySelectorAll('[data-log-turn-group]')].find(group => group.dataset.logTurnGroup === anchor.dataset.logTurnGroup);
@@ -22040,13 +22061,8 @@
     function showArenaKnockout(effect) {
       const banner=$('arenaKo');
       const [toma,yami]=effect.prizeScore || ['you','codex'].map(side=>player(side).prizes.length);
-      const detail=$('arenaKoDetail');
-      detail.replaceChildren();
-      const name=document.createElement('strong');
-      name.textContent=effect.name;
-      const score=document.createElement('small');
-      score.textContent='Prizes left · Toma '+toma+' · Yami '+yami;
-      detail.append(name,score);
+      $('arenaKoName').textContent=effect.name;
+      $('arenaKoScore').textContent='Prizes left · Toma '+toma+' · Yami '+yami;
       banner.hidden=false;
       clearTimeout(arenaKoTimer);
       arenaKoTimer=setTimeout(()=>{banner.hidden=true;},3300);
@@ -23368,6 +23384,14 @@
     $('attackOptions').addEventListener('click', attackFromPlaymat);
     document.querySelectorAll('[data-font-area]').forEach(button => button.addEventListener('click', () => changeFontSize(button.dataset.fontArea, Number(button.dataset.fontStep))));
     $('moveLog').addEventListener('click', event => {
+      const why = event.target.closest('[data-reason-index]');
+      if (why?.dataset.reasonIndex !== undefined) {
+        const item = game?.log[Number(why.dataset.reasonIndex)];
+        if (item) {
+          if (why.parentElement.open) openMoveReasons.delete(item); else openMoveReasons.add(item);
+        }
+        return;
+      }
       const summary = event.target.closest('[data-log-turn]');
       if (summary?.dataset.logTurn !== undefined) {
         logTurnOpenChoices.set(summary.dataset.logTurn, !summary.parentElement.open);
