@@ -227,3 +227,20 @@ test('Free Hisui recognizes its three cores and changes opening and curse priori
   g.turnNumber++;
   assert.doesNotMatch(run("effectReminderMarkup(player('you').active,'you',true)"),/No attack damage/);
 });
+
+test('Yami replaces a rival Stadium for Levincia recovery or Hisui bench damage',()=>{
+  const {g,foe,make,run}=setup();
+  g.turn='codex';
+  const lightning={name:'Lightning Energy',meta:{category:'Energy',energyType:'Lightning'}};
+  require('../assets/starter-library.js');
+  const levincia=structuredClone(globalThis.PLAYMAT_STARTER_LIBRARY.cards.find(c=>c.name==='Levincia'));
+  const bog=make('Gapejaw Bog');
+  g.stadium={owner:'you',card:bog};
+  foe.hand=[levincia];foe.discard=[lightning,lightning];
+  assert.equal(run("aiStadiumReplacement(player('codex'),null)?.card.id"),levincia.id);
+  g.stadium={owner:'you',card:levincia};
+  foe.hand=[bog,make('Hisuian Qwilfish')];foe.discard=[];
+  assert.equal(run("aiStadiumReplacement(player('codex'),'free_hisui')?.card.id"),bog.id);
+  g.stadiumPlayedThisTurn=true;
+  assert.equal(run("aiStadiumReplacement(player('codex'),'free_hisui')"),null);
+});

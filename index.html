@@ -14027,6 +14027,7 @@
         if (effect?.type === 'opponent_energy_to_top') return !!player(oppositeSide(side))?.active?.energy?.length;
         return true;
       }
+      if (type === 'stadium') return !game.stadiumPlayedThisTurn && cleanCardKey(game.stadium?.card?.name)!==cleanCardKey(card.name);
       if (type !== 'item' || p.itemLockTurn === game.turnNumber) return false;
       const effect = itemEffectRuleFor(card)?.effect;
       if (!effect) return true;
@@ -19928,6 +19929,65 @@
         .sort((a,b) => b.value-a.value)[0];
       return plan ? {attackGain:plan.attackGain,action:{type:'trainer',card:candy,targetId:{pokemonId:plan.target.id,evolutionId:plan.card.id}}} : null;
     }
+    function aiStadiumValue(card, p, foe, profile) {
+      const type = stadiumEffectRuleFor(card)?.effect?.type;
+      const board = [p.active,...p.bench].filter(Boolean);
+      const opposing = [foe.active,...foe.bench].filter(Boolean);
+      const count = (cards,test)=>cards.filter(test).length;
+      const typed = type=>pokemon=>pokemonHasType(pokemon,type);
+      switch (type) {
+        case 'recover_basic_lightning':
+          return Math.min(2,count(p.discard,isBasicLightningEnergy))*3 - Math.min(2,count(foe.discard,isBasicLightningEnergy));
+        case 'damage_hand_bench':
+          if (profile==='free_hisui' && !p.bench.some(mon=>mon.damage>0) && p.bench.length<5 && p.hand.some(basicPokemon)) return 6;
+          return foe.bench.length<4 && (profile==='free_hisui' || p.bench.length>=4) ? 2 : 0;
+        case 'free_retreat_named': return p.bench.length && isNsPokemon(p.active) ? 3 : 0;
+        case 'basic_retreat_reduction': return p.bench.length && basicPokemon(p.active) && Number(p.active.meta?.retreat)>0 ? 2 : 0;
+        case 'discard_basic_energy_draw': return p.deck.length>2 && count(p.hand,isBasicEnergyCard)>1 ? 2 : 0;
+        case 'attach_discard_fire_damage': return p.discard.some(c=>basicEnergyHasType(c,'fire')) && p.bench.some(c=>pokemonHasType(c,'fire') && effectivePokemonHp(c)-(c.damage||0)>20) ? 4 : 0;
+        case 'old_cemetery': return count(board,typed('psychic'))===board.length && opposing.some(c=>!pokemonHasType(c,'psychic')) ? 3 : 0;
+        case 'search_bench_without_rulebox': return p.bench.length<3 && p.deck.some(basicWithoutRuleBox) ? 3 : 0;
+        case 'suppress_colorless_abilities': {
+          const affected = c=>pokemonHasType(c,'colorless') && c.meta?.abilities?.length;
+          return 3*(count(opposing,affected)-count(board,affected));
+        }
+        case 'lower_stage_two_hp': {
+          const stageTwo = c=>normalizePokemonStage(c.meta?.stage)==='stage 2';
+          return 2*(count(opposing,stageTwo)-count(board,stageTwo));
+        }
+        case 'rocket_factory': return p.deck.length>2 && (p.rocketSupporterTurn===game.turnNumber || p.hand.some(isRocketSupporter)) ? 4 : 0;
+        case 'heal_board_with_psychic': return p.hand.some(c=>basicEnergyHasType(c,'psychic')) && board.some(c=>c.damage>=30) ? 3 : 0;
+        case 'discard_energy_draw_to_board': return p.deck.length>3 && p.hand.some(c=>c.meta?.category==='Energy') && count(board,typed('psychic'))>=p.hand.length ? 3 : 0;
+        case 'neutralization_zone': return withoutRuleBox(p.active) && (isPokemonEx(foe.active) || /\sV(?:MAX|STAR)?$/i.test(foe.active?.name)) ? 5 : 0;
+        case 'switch_matching_type': return profile==='stellar_snow' && stellarAiSurfTarget() ? 3 : 0;
+        case 'grass_evolution': return p.turnsTaken>0 && p.hand.some(evo=>pokemonHasType(evo,'grass') && board.some(base=>base.enteredTurn===game.turnNumber && pokemonCanEvolveFrom(evo,base,'codex'))) ? 4 : 0;
+        case 'prevent_opposing_bench_counters': return p.bench.length && opposing.some(mon=>mon.meta?.attacks?.some(move=>/damage counters?.*bench/i.test(move.effect||''))) ? 3 : 0;
+        default: return 0;
+      }
+    }
+    // These profiles already decide when to hold or play these particular Stadiums.
+    const specialistStadiumRules = {
+      skeleridge:['attach_discard_fire_damage'], ethan:['neutralization_zone','search_bench_without_rulebox'],
+      stellar_snow:['switch_matching_type','prevent_opposing_bench_counters'],
+      future_princess:['discard_energy_draw_to_board','heal_board_with_psychic'],
+      rocketo_dan:['rocket_factory'], mega_leaves:['grass_evolution'],
+      mega_lucario:['lower_stage_two_hp','suppress_colorless_abilities'],
+      dragapult_blaziken:['lower_stage_two_hp','suppress_colorless_abilities'],
+      rafa_psy_zoo:['old_cemetery']
+    };
+    function aiStadiumReplacement(p,profile) {
+      if (game.stadiumPlayedThisTurn) return null;
+      const foe = player('you'), current = game.stadium?.card;
+      let best = current ? aiStadiumValue(current,p,foe,profile) : 0;
+      let chosen = null;
+      for (const card of p.hand) {
+        if (card.meta?.trainerType?.toLowerCase()!=='stadium' || !canPlayTrainerEffect(card,'codex')) continue;
+        if (specialistStadiumRules[profile]?.includes(stadiumEffectRuleFor(card)?.effect?.type)) continue;
+        const value = aiStadiumValue(card,p,foe,profile);
+        if (value>best) { best=value; chosen=card; }
+      }
+      return chosen ? {type:'play_stadium',card:chosen} : null;
+    }
     function chooseLocalAiAction() {
       const codex = player('codex'), hand = codex.hand;
       if (!codex.active) return { type: 'end_turn' };
@@ -19971,6 +20031,8 @@
         const target = codex.bench.slice().sort((a,b) => aiBestAttackScore(b)-aiBestAttackScore(a))[0];
         if (aiBestAttackScore(target)>0 || codex.deck.length<=3) return {type:'discard_doll',target};
       }
+      const stadiumPlan = !prizeLine?.matchWinning && aiStadiumReplacement(codex,skeleridge ? 'skeleridge' : ethan ? 'ethan' : stageTwo);
+      if (stadiumPlan) return stadiumPlan;
       if (style === 'aggro' && prizeLine) return prizeLine;
       if ((ionoFan || peter || gen || djinn) && style === 'aggro' && game.yamiDifficulty === 'casual') {
         const knockout = playableAttacks('codex').find(({attack}) => {
