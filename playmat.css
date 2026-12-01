@@ -2421,14 +2421,7 @@
 #librarySyncConflict .btn { margin-bottom: 6px; }
 
 /* Phone playmat */
-.mobile-match-button, .mobile-log-label, .mobile-yami-hand, #phonePortraitNotice { display: none; }
-@media (orientation: landscape) and (max-height: 570px) and (pointer: coarse) {
-  body:has(#matchLayout:not(.app-hidden), #setupModal:not(.hidden)) :is(.app-shell,#setupModal) { visibility: hidden; }
-  body:has(#matchLayout:not(.app-hidden), #setupModal:not(.hidden)) #phonePortraitNotice {
-    display: grid; position: fixed; inset: 0; z-index: 220; place-items: center;
-    margin: 0; padding: 20px; background: #0b213b; color: #f9df9d; text-align: center; font-weight: 700;
-  }
-}
+.mobile-match-button, .mobile-log-label, .mobile-yami-hand { display: none; }
 .matchup-records > summary { cursor: pointer; color: #e1f4ed; }
 .matchup-records > summary .eyebrow { display: block; margin-bottom: 5px; }
 .matchup-records > summary strong { display: block; margin-bottom: 8px; font-size: 16px; }
@@ -2457,7 +2450,7 @@
 }
 .touch-card-ghost img { width: 100%; height: 100%; object-fit: contain; }
 
-@media (max-width: 600px) and (orientation: portrait) {
+@media (max-width: 600px) and (orientation: portrait), (orientation: landscape) and (max-height: 570px) and (pointer: coarse) {
   .app-shell:has(#matchLayout:not(.app-hidden)) {
     display: grid; height: auto; min-height: 100dvh; grid-template-rows: auto minmax(0,1fr);
     padding: env(safe-area-inset-top) max(5px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
@@ -3390,7 +3383,7 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
 }
 .slot-card .effect-badge[data-marker="doom-curse"] { background:#703453; color:#fff2cb; border-color:#f2a5cb; }
 .slot-card .condition-chip[data-potent="true"] { background:#662b80; color:#fff2fb; border:1px solid #e4a6f3; }
-@media (max-width: 600px) and (orientation: portrait) {
+@media (max-width: 600px) and (orientation: portrait), (orientation: landscape) and (max-height: 570px) and (pointer: coarse) {
   #matchLayout .player-row:has(.revealed-hand) {
     grid-template: "name piles prizes" auto "revealed revealed revealed" auto "bench bench bench" auto / minmax(0,1fr) auto auto;
   }
@@ -3505,3 +3498,52 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
 .log-item:has(.yami-why) { display:block; }
 .yami-why summary { width:fit-content; cursor:pointer; color:#ffd474; padding:4px 0; }
 .yami-why p { margin:0 0 6px; line-height:1.45; }
+
+/* A side hand uses the extra width of a rotated phone. */
+@media (orientation: landscape) and (max-height: 570px) and (pointer: coarse) {
+  .app-shell:has(#matchLayout:not(.app-hidden)) { height: 100dvh; min-height: 0; overflow: hidden; }
+  #matchLayout #playmatPanel {
+    --phone-bench-width: clamp(28px, min(11dvh, 7vw), 66px);
+    --phone-active-width: clamp(45px, 19dvh, 88px);
+    height: 100%;
+    grid-template: "heading heading" auto "board controls" auto "board hand" minmax(0,1fr) / minmax(0,1fr) clamp(140px, 24vw, 205px);
+  }
+  #matchLayout .arena-header:has(.arena-ribbon:not([hidden])) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  #matchLayout .match-heading :is(#playmatTurnStatus,.arena-ribbon) { height: 35px; min-height: 35px; }
+  #matchLayout .match-heading #playmatTurnStatus { grid-template-rows: 13px 11px; padding-block: 2px; }
+  #matchLayout .field {
+    overflow: auto;
+    grid-template-rows: auto minmax(calc(var(--phone-active-height) + 21px),1fr) auto;
+  }
+  #matchLayout .field .player-row {
+    --phone-pile-width: 36px; --phone-pile-height: 28px;
+    grid-template: "name bench piles prizes" auto / minmax(0,1fr) auto auto auto;
+    align-items: center;
+  }
+  #matchLayout .field .player-row:has(.revealed-hand) {
+    grid-template-areas: "revealed revealed revealed revealed" "name bench piles prizes";
+  }
+  #matchLayout .mobile-yami-hand { justify-self: start; margin: 0; }
+  #matchLayout .battle-center { padding-block: 2px; }
+  #matchLayout .battle-stadium .stadium-slot,
+  #matchLayout .battle-stadium .stadium-slot :is(.slot-card,.empty-slot) {
+    width: clamp(34px, 12dvh, 52px); height: clamp(47px, 16.8dvh, 73px);
+  }
+  #matchLayout .turn-action-status { display: none; }
+  #matchLayout .lower-controls { display: block; }
+  #matchLayout .lower-controls > .action-buttons { flex-wrap: wrap; justify-content: flex-end; gap: 3px; }
+  #matchLayout .lower-controls .btn { padding-inline: 5px; }
+  #matchLayout .hand-panel { min-height: 0; }
+  #matchLayout .hand-head { flex-wrap: wrap; flex-basis: auto; }
+  #matchLayout .hand-cards {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-content: start;
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  }
+  #matchLayout .hand-card { --hand-card-width: 100%; width: 100%; height: clamp(48px, 16dvh, 70px); }
+  #matchLayout .hand-card .card-art { width: 100%; height: auto; aspect-ratio: 5 / 7; }
+  #matchLayout .hand-cards .hand-card.hand-stack-copy { margin-inline-start: 0; }
+  #matchLayout #playmatPanel[data-hand-expanded="true"] .hand-card { height: auto; aspect-ratio: 5 / 7; }
+  #matchLayout .side-prizes.prizes-revealed { width: auto; height: auto; }
+  #matchLayout .prizes-revealed .prize-grid { display: grid; grid-template: repeat(2,24px) / repeat(3,18px); gap: 2px; }
+  #matchLayout .prizes-revealed .prize-slot { width: 18px; height: 24px; margin: 0; translate: none; }
+}
