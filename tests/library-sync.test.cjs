@@ -29,7 +29,7 @@ test('owner sign-in remembers a refreshable session and sends conditional writes
     storage,clock:()=>now,fetcher:async(url,options)=>{
       const body = options.body ? JSON.parse(options.body) : undefined;
       requests.push({url,headers:options.headers,body});
-      if (url.includes('/token?')) return response(200,{access_token:body.refresh_token ? 'refreshed' : 'initial',
+      if (url.endsWith('/username-login') || url.includes('/token?')) return response(200,{access_token:body.refresh_token ? 'refreshed' : 'initial',
         refresh_token:'refresh',expires_in:120,user:{id:'owner'}});
       if (url.endsWith('playmat_library_read')) return ownerAllowed ?
         response(200,{revision:1,library:{schemaVersion:1}}) : response(403,{});
@@ -37,7 +37,9 @@ test('owner sign-in remembers a refreshable session and sends conditional writes
       return response(204,null);
     }};
   const client = createLibrarySyncClient(config);
-  await client.signIn('owner@example.test','test-password');
+  await client.signIn('Toma','test-password');
+  assert.equal(requests[0].url,'https://sample.supabase.co/functions/v1/username-login');
+  assert.deepEqual(requests[0].body,{username:'Toma',password:'test-password'});
   assert.equal(client.getSession().userId,'owner');
   assert.ok(!JSON.stringify(Array.from(entries)).includes('test-password'));
   now += 100000;
@@ -49,7 +51,7 @@ test('owner sign-in remembers a refreshable session and sends conditional writes
   await client.signOut();
   assert.equal(client.getSession(),null);
   ownerAllowed = false;
-  await assert.rejects(client.signIn('other@example.test','test-password'),{status:403});
+  await assert.rejects(client.signIn('Other','test-password'),{status:403});
   assert.equal(client.getSession(),null);
   assert.throws(()=>createLibrarySyncClient({...config,publishableKey:'sb_secret_example'}));
   assert.throws(()=>createLibrarySyncClient({...config,projectUrl:'https://fake.test/supabase.co'}));

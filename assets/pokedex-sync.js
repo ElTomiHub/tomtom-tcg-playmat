@@ -283,7 +283,7 @@ function mountPokedexSync({store, refresh}) {
     controls.hidden = !signedIn;
     el('collectionSyncNow').disabled = running;
     el('collectionSignIn').disabled = signingIn;
-    if (!signedIn) show('Sign in','Use your Playmat email and password to sync this collection.');
+    if (!signedIn) show('Sign in','Use your Playmat username and password to sync this collection.');
   }
 
   function schedule(delay) {
@@ -327,10 +327,10 @@ function mountPokedexSync({store, refresh}) {
     show('Signing in','Connecting to your Playmat account…');
     const password = el('collectionSyncPassword');
     try {
-      await client.signIn(el('collectionSyncEmail').value.trim(),password.value);
+      await client.signIn(el('collectionSyncUsername').value.trim(),password.value);
       schedule(0);
     } catch {
-      show('Sign in','Sign-in failed. Check your Playmat email and password and try again.');
+      show('Sign in','Sign-in failed. Check your Playmat username and password and try again.');
     } finally {
       password.value = '';
       signingIn = false;

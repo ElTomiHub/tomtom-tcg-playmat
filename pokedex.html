@@ -13,8 +13,8 @@
   <script defer src="assets/starter-library.js"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
   <script defer src="assets/pokedex-evolutions.js?v=1"></script>
-  <script defer src="assets/library-sync.js?v=7"></script>
-  <script defer src="assets/pokedex-sync.js?v=5"></script>
+  <script defer src="assets/library-sync.js?v=8"></script>
+  <script defer src="assets/pokedex-sync.js?v=6"></script>
   <script defer src="assets/pokedex-scan.js?v=10"></script>
   <script defer src="assets/pokedex-imported-prices.js?v=1"></script>
   <script defer src="assets/pokedex-prices.js?v=3"></script>
@@ -46,7 +46,7 @@
           <p id="collectionSyncStatus" role="status" aria-live="polite"></p>
           <form id="collectionSyncForm" hidden>
             <div class="inputs">
-              <label>Email <input type="email" id="collectionSyncEmail" autocomplete="username" required></label>
+              <label>Username <input type="text" autocapitalize="none" spellcheck="false" id="collectionSyncUsername" autocomplete="username" required></label>
               <label>Password <input type="password" id="collectionSyncPassword" autocomplete="current-password" required></label>
             </div>
             <button type="submit" class="primary" id="collectionSignIn">Sign in</button>

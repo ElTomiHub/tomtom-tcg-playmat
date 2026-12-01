@@ -52,7 +52,8 @@ function createLibrarySyncClient({projectUrl,publishableKey,storage,fetcher,cloc
     return response.status === 204 ? null : response.json();
   }
   async function getToken(grant, credentials) {
-    const data = await request('/auth/v1/token?grant_type='+grant,{body:credentials});
+    const path = grant === 'password' ? '/functions/v1/username-login' : '/auth/v1/token?grant_type='+grant;
+    const data = await request(path,{body:credentials});
     if (!data?.access_token || !data.refresh_token || !data.user?.id) throw new Error('Sign-in did not return a valid session.');
     const session = {userId:data.user.id,access_token:data.access_token,refresh_token:data.refresh_token,
       expires_at:data.expires_at || Math.floor(clock()/1000)+data.expires_in};
@@ -91,8 +92,8 @@ function createLibrarySyncClient({projectUrl,publishableKey,storage,fetcher,cloc
   return {
     getSession, sessionKey,
     baselineKey: userId=>'codexPokemonPlaymat.syncBaseline.v1.'+url.hostname+'.'+userId,
-    async signIn(email,password) {
-      await getToken('password',{email,password});
+    async signIn(username,password) {
+      await getToken('password',{username,password});
       try { await rpc('playmat_library_read',{}); }
       catch (error) { resetSession(); throw error; }
     },
@@ -231,12 +232,12 @@ function mountPlaymatLibrarySync({projectUrl,publishableKey,snapshot,apply,valid
     refreshUi();
     const password = byId('librarySyncPassword');
     try {
-      await client.signIn(byId('librarySyncEmail').value.trim(),password.value);
+      await client.signIn(byId('librarySyncUsername').value.trim(),password.value);
       status.textContent = 'Signed in. Checking your library…';
       progressSync?.changed();
     } catch (error) {
       status.textContent = error.status===403 ? 'This account is not the configured library owner.' :
-        'Sign-in failed. Check your email, password, and site setup.';
+        'Sign-in failed. Check your username, password, and site setup.';
     } finally {
       password.value = '';
       running = false;

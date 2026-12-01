@@ -436,7 +436,7 @@
         <h3 id="librarySyncHeading">Private library sync</h3>
         <p class="data-tools-note">Use the same account on both devices to sync your cards, decks, completed results, badges, and campaign progress.</p>
         <form id="librarySyncForm" hidden>
-          <label>Email <input type="email" id="librarySyncEmail" autocomplete="username" required></label>
+          <label>Username <input type="text" autocapitalize="none" spellcheck="false" id="librarySyncUsername" autocomplete="username" required></label>
           <label>Password <input type="password" id="librarySyncPassword" autocomplete="current-password" required></label>
           <button class="btn primary" id="librarySyncSignIn" type="submit">Sign in</button>
         </form>
@@ -510,7 +510,7 @@
   <div class="toast" id="toast" role="status"></div>
 
   <script src="assets/starter-library.js"></script>
-  <script src="assets/library-sync.js?v=7"></script>
+  <script src="assets/library-sync.js?v=8"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const deckInputs = { you: $('youDeck'), codex: $('codexDeck') };
@@ -24077,7 +24077,7 @@
     showValidation('you'); showValidation('codex'); render();
     if (window.location?.hash) showAddressedPage();
   </script>
-  <script src="assets/pokedex-sync.js?v=5"></script>
+  <script src="assets/pokedex-sync.js?v=6"></script>
   <script src="assets/hub-collection.js?v=1"></script>
 </body>
 </html>
