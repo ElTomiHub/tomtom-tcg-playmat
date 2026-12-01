@@ -3508,7 +3508,7 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
     height: 100%;
     gap: 5px;
     grid-template: "heading heading" auto "board hand" minmax(0,1fr) "board controls" auto /
-      minmax(0,1fr) clamp(148px,24vw,205px);
+      minmax(0,1fr) clamp(156px,30vw,300px);
   }
   #matchLayout .arena-header:has(.arena-ribbon:not([hidden])) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   #matchLayout .match-heading :is(#playmatTurnStatus,.arena-ribbon) { height: 35px; min-height: 35px; }
@@ -3518,7 +3518,7 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
     grid-template-rows: minmax(min-content,1fr) minmax(calc(var(--phone-active-height) + 21px),2fr) minmax(min-content,1fr);
   }
   #matchLayout .field .player-row {
-    --phone-pile-width: clamp(27px,4vw,38px);
+    --phone-pile-width: clamp(39px,4.6vw,46px);
     --phone-pile-height: 31px;
     grid-template: "prizes bench piles" auto / minmax(0,1fr) auto minmax(0,1fr);
     align-items: center;
@@ -3528,6 +3528,9 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
   }
   #matchLayout .side-prizes { justify-self: start; }
   #matchLayout .side-piles { justify-self: end; gap: 4px; }
+  #matchLayout .field :is(.pile-zone,.side-prizes) .zone-title {
+    font-size: 7px; letter-spacing: .025em; line-height: 1.1; white-space: nowrap;
+  }
   #matchLayout .mobile-yami-hand {
     grid-area: prizes; justify-self: start;
     margin: 0 0 0 calc(var(--phone-pile-width) + 5px);
@@ -3582,4 +3585,8 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
   #matchLayout .opponent .side-prizes { align-self: end; }
   #matchLayout .mobile-yami-hand::before { display: none; }
   #matchLayout .battle-center .zone-title { font-size: 8px; }
+}
+@media (orientation: landscape) and (max-height: 570px) and (max-width: 600px) and (pointer: coarse) {
+  #matchLayout .side-piles { display: grid; gap: 2px; }
+  #matchLayout .side-piles .pile-zone { height: 28px; }
 }
