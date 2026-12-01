@@ -11367,15 +11367,20 @@
     function watchtowerSuppresses(pokemon) {
       return pokemonHasType(pokemon,'colorless') && stadiumEffectRuleFor(game?.stadium?.card)?.effect?.type === 'suppress_colorless_abilities';
     }
+    function lavaCaveSuppresses(pokemon) {
+      return pokemon?.meta?.evolveFrom && stadiumEffectRuleFor(game?.stadium?.card)?.effect?.type==='lava_pair' &&
+        ['you','codex'].some(side=>player(side).active===pokemon || player(side).bench.includes(pokemon));
+    }
     function pokemonAbilitiesSuppressed(pokemon) {
-      if (game?.stadium && stadiumEffectRuleFor(game.stadium.card)?.effect?.type==='lava_pair' && pokemon?.meta?.evolveFrom && ['you','codex'].some(side=>player(side).active===pokemon || player(side).bench.includes(pokemon))) return true;
+      if (game?.stadium && lavaCaveSuppresses(pokemon)) return true;
       if (typeof watchtowerSuppresses==='function' && watchtowerSuppresses(pokemon)) return true;
       const side = ['you','codex'].find(owner => player(owner)?.active === pokemon);
       const opponent = side && player(oppositeSide(side))?.active;
-      return !!opponent?.meta?.abilities?.some(ability => abilityEffectRuleFor(opponent,ability)?.effect?.type === 'suppress_opposing_active_abilities');
+      return !(game?.stadium && lavaCaveSuppresses(opponent)) && !!opponent?.meta?.abilities?.some(ability => abilityEffectRuleFor(opponent,ability)?.effect?.type === 'suppress_opposing_active_abilities');
     }
     function livePokemonAbilities(pokemon) {
       const abilities = pokemon?.meta?.abilities || [];
+      if (game?.stadium && lavaCaveSuppresses(pokemon)) return [];
       return typeof watchtowerSuppresses==='function' && watchtowerSuppresses(pokemon) ? [] : pokemonAbilitiesSuppressed(pokemon) ?
         abilities.filter(ability => abilityEffectRuleFor(pokemon,ability)?.effect?.type === 'suppress_opposing_active_abilities') : abilities;
     }
@@ -15583,7 +15588,7 @@
       }
       if (effect?.type === 'place_bench_damage_counters') {
         const foeSide = oppositeSide(side), foe = player(foeSide), targets = choices.counterTargets;
-        if (targets.some(target => !foe.bench.includes(target) && (!effect.anyZone || foe.active!==target)) || targets.length && targets.length !== effect.count) return false;
+        if (effect.singleTarget && new Set(targets).size>1 || targets.some(target => !foe.bench.includes(target) && (!effect.anyZone || foe.active!==target)) || targets.length && targets.length !== effect.count) return false;
         for (const target of new Set(targets)) {
           if (preventEffectOn(target) || battleColosseumBlocks(foeSide,target,attack.name)) continue;
           const amount = 10 * targets.filter(card=>card === target).length;
@@ -20601,6 +20606,8 @@
       if (action.type === 'retreat') return `My deck strategy rated ${action.target.name} as the better Active for this board.`;
       if (action.type !== 'play_stadium') return null;
       const goals = {
+        lava_pair:'Together the two Cave cards shut off Evolution Abilities in play.',
+        damage_non_dark_bench:'Dangerous Ruins pressures opposing Basics while my Darkness Pokémon can enter safely.',
         recover_basic_lightning:'I can recover Lightning Energy from the discard pile.',
         damage_hand_bench:stageTwoAiProfile()==='free_hisui' && !player('codex').bench.some(mon=>mon.damage>0) && player('codex').bench.length<5 && player('codex').hand.some(basicPokemon)
           ? 'Benching a Basic under Gapejaw Bog gives me the damaged Bench that Hisuian Arcanine needs.' : 'Gapejaw Bog puts damage counters on Basics played from hand to the Bench.',
