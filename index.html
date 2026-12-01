@@ -356,6 +356,7 @@
         <section class="match-summary-card" id="matchSummaryCard" aria-labelledby="matchSummaryTitle" hidden>
           <header class="summary-card-heading"><div><span class="panel-kicker">MATCH RESULT</span><h3 id="matchSummaryTitle">Game summary</h3></div><strong class="summary-result" id="matchSummaryResult"></strong></header>
           <p class="summary-meta" id="matchSummaryMeta"></p>
+          <p class="yami-speech" id="matchSummaryYami" hidden></p>
           <div id="matchSummaryPreview"></div>
           <div class="summary-records" id="matchSummaryDeckRecord"></div>
           <div class="summary-card-actions"><button class="btn small" id="revengeMatchBtn" type="button" hidden>Revenge · Flip coin</button> <button class="btn small primary" id="viewMatchSummaryBtn">View full summary</button> <button class="btn small" id="downloadMatchRecordingBtn" type="button" hidden>Download recording</button> <button class="btn small" id="saveMatchRecordingBtn" type="button" hidden>Save to history</button> <button class="btn small" id="retryMatchSaveBtn" type="button" hidden>Retry saving result</button> <button class="btn small" id="matchCampaignBtn" type="button" hidden>Continue campaign</button></div>
@@ -7652,6 +7653,29 @@
     function summaryOpponentStyle(summary) {
       return summary.yamiStyle ? [YAMI_STYLE_LABELS[summary.yamiStyle], YAMI_DIFFICULTY_LABELS[summary.yamiDifficulty || 'competitor']].filter(Boolean).join(' · ') : '';
     }
+    function yamiPostMatchComment(result, knockouts, coach = []) {
+      if (!result) return "A draw? Good game, Toma. We’ll settle it next time.";
+      let lead = 0, biggestDeficit = 0;
+      const other = oppositeSide(result);
+      const hasPrizeHistory = knockouts.length > 0 && knockouts.every(event => Number.isSafeInteger(event.prizes) && event.creditedTo);
+      if (hasPrizeHistory) {
+        for (const event of knockouts) {
+          lead += event.creditedTo === result ? event.prizes : -event.prizes;
+          biggestDeficit = Math.max(biggestDeficit, -lead);
+        }
+      }
+      if (biggestDeficit >= 3) return result === "you"
+        ? `What a comeback! You were ${biggestDeficit} Prizes behind and still got me.`
+        : `I was ${biggestDeficit} Prizes behind. Admit it, Toma, that was a pretty good comeback.`;
+      if (result === "you") return hasPrizeHistory && Math.abs(lead) <= 1
+        ? "That was close! One more turn and I might’ve had you. Nice game, Toma."
+        : "Well played, Toma. I’m going to need a better plan for the rematch.";
+      const missedKnockouts = coach.filter(moment => moment.kind === "missed-knockout").length;
+      if (missedKnockouts >= 2) return "You let a couple of Knock Outs slip away, Toma. I’ll take those chances every time.";
+      if (hasPrizeHistory && lead >= 4) return `That one felt easy. I finished ${lead} Prizes ahead!`;
+      if (hasPrizeHistory && Math.abs(lead) <= 1) return "Good game. A little luck the other way and you might’ve had me.";
+      return "I’ll take that win! You made me work for it, Toma.";
+    }
     let matchSummaryPreviewMarkup = '', revealedMasteryMatchId;
     function renderMatchSummaryCard() {
       const panel = $('matchSummaryCard'), summary = matchFinishPresentationBusy() ? null : buildMatchSummary();
@@ -7664,6 +7688,10 @@
       const result = summaryResult(summary), stats = summary.players.you, records = matchDeckRecords(summary);
       panel.dataset.result = result.toLowerCase();
       $('matchSummaryResult').textContent = result;
+      const comment = $('matchSummaryYami');
+      comment.hidden = !!summary.cancelled;
+      const speech = summary.cancelled ? '' : 'Yami · ' + yamiPostMatchComment(summary.winner, summary.knockouts, summary.coach);
+      if (comment.textContent !== speech) comment.textContent = speech;
       $('matchSummaryMeta').textContent = [summary.reason, summaryOpponentStyle(summary) && 'Yami: ' + summaryOpponentStyle(summary)].filter(Boolean).join(' · ');
       const metrics = [[summary.turns,'Turns'],[stats.pokemonPlayed,'Pokémon played'],[stats.energyAttached,'Energy attached'],[stats.attacks,'Attacks'],[stats.knockedOut,'Your Pokémon KO’d']];
       const preview = $('matchSummaryPreview');
@@ -8547,6 +8575,7 @@
       $('statisticsPage').classList.toggle('app-hidden', view !== 'statistics');
       $('mainMenu').classList.toggle('app-hidden', view !== 'menu');
       $('matchLayout').classList.toggle('app-hidden', view !== 'match');
+      void syncYamiWakeLock();
       if(view==='match')applyPanelLayout();
       if(view==='menu')updateMenuCounts();
     }
@@ -21905,9 +21934,8 @@
         ? ['victorious','One step closer to my glorious victory!'] : ['surprised','A Prize for you... how inconvenient!'];
       if (game.phase === 'finished' && (effect?.kind === 'victory' || !effect && !playmatEffectQueue.length && !visualTransitionBusy())) {
         if (game.matchCancelled) return ['confident','Until our next match, Toma!'];
-        if (game.winner === 'codex') return ['victorious','Victory! Just as I dramatically predicted!'];
-        if (game.winner === 'you') return ['defeated','You win this time, Toma! A rematch awaits!'];
-        return ['confident','A draw? The sequel will be legendary!'];
+        const expression = game.winner === 'codex' ? 'victorious' : game.winner === 'you' ? 'defeated' : 'confident';
+        return [expression, yamiPostMatchComment(game.winner, game.matchHistory?.knockouts || [], game.matchHistory?.coach)];
       }
       if (coinPresentationPending) return ['thinking','Fate, do your dramatic thing!'];
       if (effect?.kind === 'card-move' && effect.side === 'codex') return ['confident','Another piece of my master plan!'];
@@ -22314,7 +22342,9 @@
         detail = 'The game summary will appear after the final animations.';
       } else if (game?.phase === 'finished') {
         title = game.matchCancelled ? 'Match cancelled' : game.winner === 'you' ? 'Victory — you win!' : game.winner === 'codex' ? 'Match over — Yami wins' : 'Match drawn';
-        detail = game.matchCancelled ? 'No result recorded.' : game.finishReason || '';
+        detail = game.matchCancelled ? 'No result recorded.' : mobileMatchLayout() && !game.practiceLine
+          ? 'Yami · ' + yamiPostMatchComment(game.winner, game.matchHistory?.knockouts || [], game.matchHistory?.coach)
+          : game.finishReason || '';
       } else if (game?.phase === 'play') {
         const owner = game.turn === 'you' ? 'Your turn' : 'Yami’s turn';
         title = game.pendingCheckup ? 'Pokémon Checkup' : `Turn ${game.turnNumber} · ${owner}`;
@@ -22491,7 +22521,33 @@
         (playmatEffectsEnabled && !prefersReducedPlaymatMotion() && !!$('arenaMessage').animate);
       if (newKnockout || changed || motionChanged || (!arenaTimer && !$('arenaMessage').getAnimations?.().length)) showArenaMessage();
     }
+    let yamiWakeLock, wakeLockPending = false, wakeLockAttemptedTurn;
+    function shouldKeepYamiTurnAwake() {
+      return !document.hidden && window.matchMedia('(pointer: coarse)').matches &&
+        !$('matchLayout').classList.contains('app-hidden') && localAiEnabled &&
+        game?.phase === 'play' && game.turn === 'codex';
+    }
+    async function syncYamiWakeLock() {
+      if (!navigator.wakeLock) return;
+      if (!shouldKeepYamiTurnAwake()) {
+        wakeLockAttemptedTurn = undefined;
+        const lock = yamiWakeLock;
+        yamiWakeLock = undefined;
+        await lock?.release().catch(() => {});
+        return;
+      }
+      if (wakeLockPending || yamiWakeLock && !yamiWakeLock.released || wakeLockAttemptedTurn === game.turnNumber) return;
+      wakeLockPending = true;
+      wakeLockAttemptedTurn = game.turnNumber;
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        if (shouldKeepYamiTurnAwake()) yamiWakeLock = lock;
+        else await lock.release();
+      } catch { /* The browser or device can decline a wake lock. */ }
+      finally { wakeLockPending = false; }
+    }
     function render() {
+      void syncYamiWakeLock();
       renderArenaRibbon();
       const active = !!game, side = viewedSide();
       const visualBusy = visualTransitionBusy();
@@ -23287,7 +23343,10 @@
     $('replayPrevious').addEventListener('click',()=>renderMatchReplay(Number($('replayPosition').value)-1));
     $('replayNext').addEventListener('click',()=>renderMatchReplay(Number($('replayPosition').value)+1));
     $('downloadReplayBtn').addEventListener('click',()=>{ if (replayRecord) downloadMatchRecording(replayRecord); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) clearPlaymatEffects(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearPlaymatEffects();
+      void syncYamiWakeLock();
+    });
     window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', () => { clearPlaymatEffects(); updatePlaymatEffectsControl(); });
     updatePlaymatEffectsControl();
     $('reportProblemBtn').addEventListener('click', openProblemReport);
