@@ -9,7 +9,7 @@
   <title>Pokédex · Tomtom TCG Hub</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
-  <link rel="stylesheet" href="assets/pokedex.css?v=26">
+  <link rel="stylesheet" href="assets/pokedex.css?v=27">
   <script defer src="assets/starter-library.js"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
   <script defer src="assets/pokedex-evolutions.js?v=1"></script>
@@ -19,7 +19,7 @@
   <script defer src="assets/pokedex-imported-prices.js?v=1"></script>
   <script defer src="assets/pokedex-prices.js?v=3"></script>
   <script defer src="assets/pokedex-prices-ui.js?v=3"></script>
-  <script defer src="assets/pokedex.js?v=33"></script>
+  <script defer src="assets/pokedex.js?v=35"></script>
 </head>
 <body>
   <main>
@@ -34,7 +34,7 @@
         <button type="button" data-view="value" aria-pressed="false">Value</button>
       </nav>
       <div class="pokedex-tools">
-        <button type="button" id="shareLibrary">Share collection</button>
+        <button type="button" id="shareLibrary" aria-label="Share collection">Share</button>
         <button type="button" data-view="progress" aria-pressed="false">Progress</button>
         <button type="button" data-view="recent" aria-pressed="false">History</button>
       <details id="collectionSync">
@@ -60,25 +60,30 @@
       </details>
       </div>
       <div id="filters">
-        <div class="inputs filter-fields">
-          <label>Search <input id="search" type="search" placeholder="Name (EN, FR, JP), set, or number"></label>
-          <label id="regionField">Region <select id="regionFilter"><option value="">All regions</option></select></label>
-          <label id="wantedCategoryField" hidden>Category <select id="wantedCategoryFilter"><option value="">All categories</option><option>Pokédex</option><option>Special Collection</option><option>Deck</option></select></label>
-          <label id="specialTagField" hidden>Tag <select id="specialTagFilter"></select></label>
-          <label id="variantField">Variant <select id="variantFilter"><option value="">All variants</option></select></label>
+        <div class="filter-search">
+          <input id="search" type="search" aria-label="Search cards" enterkeyhint="search" placeholder="Name, set, or number (EN, FR, JP)">
+          <button id="toggleCollectionFilters" type="button" aria-expanded="false" aria-controls="collectionFilterOptions">Filters</button>
         </div>
-        <div class="filter-actions">
-          <div id="collectionFilter" role="group" aria-label="Collection status">
-            <button type="button" data-collection="all" aria-pressed="true">All</button>
-            <button type="button" data-collection="collected" aria-pressed="false">Collected</button>
-            <button type="button" data-collection="missing" aria-pressed="false">Missing</button>
+        <div id="collectionFilterOptions">
+          <div class="inputs filter-fields">
+            <label id="regionField">Region <select id="regionFilter"><option value="">All regions</option></select></label>
+            <label id="wantedCategoryField" hidden>Category <select id="wantedCategoryFilter"><option value="">All categories</option><option>Pokédex</option><option>Special Collection</option><option>Deck</option></select></label>
+            <label id="specialTagField" hidden>Tag <select id="specialTagFilter"></select></label>
+            <label id="variantField">Variant <select id="variantFilter"><option value="">All variants</option></select></label>
           </div>
-          <div class="collection-progress" id="collectionProgress">
-            <span id="collectionProgressLabel"></span>
-            <progress id="collectionProgressBar" aria-label="Pokédex species collected"></progress>
+          <div class="filter-actions">
+            <div id="collectionFilter" role="group" aria-label="Collection status">
+              <button type="button" data-collection="all" aria-pressed="true">All</button>
+              <button type="button" data-collection="collected" aria-pressed="false">Collected</button>
+              <button type="button" data-collection="missing" aria-pressed="false">Missing</button>
+            </div>
+            <button type="button" id="reorderSpecial" aria-pressed="false" hidden>Reorder</button>
+            <button type="button" id="resetFilters">Reset filters</button>
           </div>
-          <button type="button" id="reorderSpecial" aria-pressed="false" hidden>Reorder</button>
-          <button type="button" id="resetFilters">Reset filters</button>
+        </div>
+        <div class="collection-progress" id="collectionProgress">
+          <span id="collectionProgressLabel"></span>
+          <progress id="collectionProgressBar" aria-label="Pokédex species collected"></progress>
         </div>
       </div>
     </div>

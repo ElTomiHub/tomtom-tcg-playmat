@@ -422,3 +422,50 @@ button:active:not(:disabled) { filter: brightness(.92); }
     to { transform: translateX(75%); opacity: 0; }
   }
 }
+
+/* Collection navigation and search share a compact sticky header. */
+.sticky-top { grid-template-areas: "hero sync" "views views" "filters filters"; row-gap: 6px; padding-block: 6px; margin-bottom: 8px; }
+.sticky-top :is(.hero, nav) { margin: 0; }
+.sticky-top .pokedex-tools { margin: 0; align-self: center; }
+#filters { display: grid; grid-template-columns: minmax(180px,1.1fr) minmax(0,2fr); gap: 6px 8px; align-items: start; }
+.filter-search { display: flex; gap: 5px; align-self: end; padding-bottom: 1px; }
+#toggleCollectionFilters { display: none; }
+#collectionFilterOptions { display: contents; }
+#collectionFilterOptions .filter-fields { margin: 0; gap: 6px; }
+#collectionFilterOptions .filter-actions { grid-column: 1 / -1; }
+#collectionProgress { grid-column: 1 / -1; gap: 2px; }
+#collectionProgress progress { height: 4px; }
+@media (min-width: 1120px) {
+  .sticky-top { grid-template: "hero views sync" "filters filters filters" / auto minmax(0,1fr) auto; align-items: center; }
+  .sticky-top nav { justify-content: center; }
+  .sticky-top h1 { font-size: 22px; }
+  .sticky-top .lobby-logo img { width: 34px; height: 34px; }
+}
+@media (max-width: 710px) {
+  main:has(.sticky-top) { padding: 5px 8px 82px; }
+  .sticky-top { padding: 4px 0; gap: 4px; }
+  .sticky-top .heading { gap: 4px; }
+  .sticky-top .heading p { display: none; }
+  .sticky-top h1 { font-size: clamp(13px,3.7vw,18px); line-height: 1.05; }
+  .sticky-top .lobby-logo img { width: 25px; height: 25px; }
+  .sticky-top nav { flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: thin; }
+  .sticky-top nav button { flex: 1 0 auto; font-size: 12px; white-space: nowrap; padding-inline: 7px; }
+  .sticky-top :is(nav button,.pokedex-tools > button,#collectionSync > summary) { min-height: 32px; }
+  .sticky-top .pokedex-tools { gap: 3px; flex-wrap: nowrap; }
+  .sticky-top .pokedex-tools > button, #collectionSync > summary { font-size: 10px; padding: 3px 5px; gap: 3px; }
+  #collectionSyncBadge { overflow: hidden; text-overflow: ellipsis; max-width: 65px; }
+  #filters { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  #search { min-height: 38px; font-size: 16px; padding-block: 3px; }
+  #toggleCollectionFilters { display: block; min-height: 38px; font-size: 12px; padding-inline: 8px; }
+  #toggleCollectionFilters[aria-expanded="true"] { border-color: #f5c75c; color: #ffe19a; }
+  #collectionFilterOptions { display: none; }
+  .filter-search:has(#toggleCollectionFilters[aria-expanded="true"]) + #collectionFilterOptions {
+    display: grid; gap: 6px; padding-block: 4px;
+  }
+  #collectionFilterOptions .filter-fields > label { flex: 1 1 125px; }
+  #collectionProgress span { font-size: 10px; }
+  .sticky-top:has(#search:focus) { grid-template-areas: "filters filters"; }
+  .sticky-top:has(#search:focus) :is(.hero,nav,.pokedex-tools,#collectionFilterOptions,#collectionProgress) { display: none; }
+  body:has(#search:focus) :is(.collection-actions,.sticky-top ~ section > .toolbar) { display: none; }
+  body:has(#search:focus) #resultCount:not(:empty) { margin: 2px 0 5px; font-size: 12px; }
+}

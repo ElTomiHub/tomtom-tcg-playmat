@@ -915,8 +915,10 @@
     el('search').disabled = reorderingSpecial;
     const region = el('regionFilter').value;
     const wantedCategory = wanted && el('wantedCategoryFilter').value;
-    const filtered = Boolean(search || tag || wantedCategory || (!el('variantField').hidden && variant) || (!el('regionField').hidden && region) ||
+    const filtersActive = Boolean(tag || wantedCategory || (!el('variantField').hidden && variant) || (!el('regionField').hidden && region) ||
       (showCollection && collection !== 'all'));
+    const filtered = Boolean(search || filtersActive);
+    el('toggleCollectionFilters').textContent = filtersActive ? 'Filters on' : 'Filters';
     el('resetFilters').disabled = !filtered;
     const matches = (...values) => !search || values.some(value => normalizeSearch(value).includes(search));
     const matchesSpecies = entry => matches(entry.id,'#'+String(entry.id).padStart(4,'0'),entryName(entry),...(names[entry.id-1] || []));
@@ -1226,6 +1228,14 @@
   el('cancelEdit').addEventListener('click', () => { if (!editorSave.disabled) el('editor').close(); });
   el('editor').addEventListener('cancel',event => { if (editorSave.disabled) event.preventDefault(); });
   el('addCard').addEventListener('click', () => openCardCapture({destination:['binder','wanted'].includes(view) ? view : 'cards'}));
+  const filterToggle = el('toggleCollectionFilters');
+  filterToggle.addEventListener('click', () => {
+    const open = filterToggle.getAttribute('aria-expanded') === 'true';
+    filterToggle.setAttribute('aria-expanded', String(!open));
+  });
+  el('search').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) event.currentTarget.blur();
+  });
   for (const item of document.querySelectorAll('[data-view]')) item.addEventListener('click', () => {
     view = item.dataset.view; speciesFilter = null; speciesReturn = null; collection = 'all'; limit = pageSize;
     for (const other of document.querySelectorAll('[data-view]')) other.setAttribute('aria-pressed',String(other === item));
