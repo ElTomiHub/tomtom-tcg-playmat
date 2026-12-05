@@ -7,13 +7,18 @@ alter table playmat_private.duel_accounts enable row level security;
 revoke all on playmat_private.duel_accounts from public, anon, authenticated;
 create index duel_accounts_registered_at on playmat_private.duel_accounts (registered_at);
 
-create function playmat_private.register_duel_account()
+create or replace function playmat_private.register_duel_account()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
 begin
+  if exists (select 1 from playmat_private.duel_accounts
+      where user_id = new.id and username = (new.raw_app_meta_data ->> 'duel_username')) then
+    return new;
+  end if;
+
   -- Serialize new duel registrations so bursts cannot bypass the hourly cap.
   perform pg_advisory_xact_lock(58063017);
   if (select count(*) from playmat_private.duel_accounts
@@ -28,8 +33,9 @@ end;
 $$;
 revoke all on function playmat_private.register_duel_account() from public, anon, authenticated;
 
-create trigger playmat_register_duel_account
-after insert on auth.users
+-- Auth can write app metadata after the initial insert.
+create or replace trigger playmat_register_duel_account
+after insert or update of raw_app_meta_data on auth.users
 for each row when ((new.raw_app_meta_data ->> 'duel_username') is not null)
 execute function playmat_private.register_duel_account();
 
