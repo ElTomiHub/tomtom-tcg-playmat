@@ -128,3 +128,10 @@ test('an English set abbreviation resolves the exact number and checks the print
   assert.deepEqual(await catalog.lookup({...input,number:'101/132'}),[{card:result,code:'MEG'}]);
   assert.deepEqual(await catalog.lookup({...input,number:'101/165'}),[]);
 });
+
+test('scanner ownership recognizes saved Sneasler prints with a legacy regional key',()=>{
+  const {catalogEntry}=require('../assets/pokedex.js');
+  const card={pokemonId:903,pokemonKey:'903-hisuian',set:'S10D',number:'075',language:'ja',variant:'holo'};
+  const identity={pokemonKey:'903',set:'S10D',number:'75',language:'ja'};
+  assert.deepEqual(checkCollection([card],identity,'holo',[],print=>catalogEntry(print).key).exact,[card]);
+});

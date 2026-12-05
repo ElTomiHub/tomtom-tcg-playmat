@@ -117,9 +117,9 @@
     return [...variants];
   }
 
-  function checkCollection(cards, identity, variant, setAliases = []) {
+  function checkCollection(cards, identity, variant, setAliases = [], speciesKey = card => card.pokemonKey || String(card.pokemonId)) {
     const aliases = new Set([identity.set,...setAliases].map(setKey));
-    const sameSpecies = cards.filter(card => identity.pokemonKey && (card.pokemonKey || String(card.pokemonId)) === identity.pokemonKey);
+    const sameSpecies = cards.filter(card => identity.pokemonKey && speciesKey(card) === identity.pokemonKey);
     const languageOf = card => card.language || /^https:\/\/assets\.tcgdex\.net\/(en|ja|fr)\//i.exec(card.image)?.[1] ||
       ({JP:'ja',EN:'en',FR:'fr'}[/_R_(JP|EN|FR)_/.exec(card.image)?.[1]]);
     const samePrint = sameSpecies.filter(card => aliases.has(setKey(card.set)) &&
@@ -523,7 +523,7 @@
     return {name:title.textContent.trim(),attacks,abilities,effect};
   }
 
-  function mountPokedexScanner({cards, savedPrints, speciesNames, displayVariant, variantOptionLabel, variantBadge, variants, openAdd,
+  function mountPokedexScanner({cards, savedPrints, speciesNames, catalogEntry, displayVariant, variantOptionLabel, variantBadge, variants, openAdd,
     mountNumberField,mountNameSuggestions,mountReferenceNavigation}) {
     const el = id => document.getElementById(id);
     const dialog = el('scanner');
@@ -1013,6 +1013,7 @@
       if (job !== request) return;
       const code = setDetails?.abbreviation?.official || match.code;
       const identity = printIdentity(card,language,code,speciesNames);
+      if (identity.speciesId) identity.pokemonKey = catalogEntry({pokemonId:identity.speciesId,pokemonKey:identity.pokemonKey}).key;
       form.elements.set.value = code;
       collector.set(identity.printedNumber);
       form.elements.name.value = (identity.speciesId && speciesNames[identity.speciesId-1]?.[0]) || card.name || '';
@@ -1081,7 +1082,7 @@
           pokemonId:identity.speciesId,pokemonKey:identity.pokemonKey,destination:destination.value});
       },'primary');
       const refreshOwnership = () => {
-        const found = checkCollection(cards(),identity,variant.value,[card.set?.id]);
+        const found = checkCollection(cards(),identity,variant.value,[card.set?.id],owned=>catalogEntry(owned).key);
         const ownership = !identity.pokemonKey ? 'No Pokédex species is linked to this print.' :
           found.exact.length ? 'In your Pokédex · '+found.exact.length+' exact '+(found.exact.length===1?'copy':'copies') :
           found.unknownLanguage ? 'Matching set, number and finish in your Pokédex. The saved card has no language recorded.' :

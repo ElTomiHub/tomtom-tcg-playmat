@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {inRegion,normalizeSavedVariants,binderNumber,catalogEntry,entryInRegion,tomaPokemonNames,normalizeSearch,featuredCard,chooseFeaturedCard,collectedSpecies,hasOwnedPrint}=require('../assets/pokedex.js');
+const {inRegion,normalizeSavedVariants,binderNumber,catalogEntry,entryInRegion,tomaPokemonNames,normalizeSearch,featuredCard,chooseFeaturedCard,collectedSpecies,hasOwnedPrint,preferredPrintId}=require('../assets/pokedex.js');
 const {evolutionFamily}=require('../assets/pokedex.js');
 require('../assets/pokedex-species-names.js');
 require('../assets/pokedex-evolutions.js');
@@ -110,4 +110,18 @@ test('the Toma marker uses local deck overrides and excludes deleted and non-Tom
   const bundled=[deck('one','Toma','Squirtle'),deck('two','Master','Charizard'),deck('three','Toma','Pikachu')];
   const saved=[deck('one','Toma','Hisuian Arcanine V')];
   assert.deepEqual([...tomaPokemonNames(bundled,saved,new Set(['three']),[])],['hisuian arcanine']);
+});
+
+test('regional print names do not duplicate native Hisui evolutions',()=>{
+  for (const id of [899,900,901,902,903,904,905]) {
+    const legacy = {id:'saved-'+id,pokemonId:id,pokemonKey:id+'-hisuian'};
+    assert.deepEqual(catalogEntry(legacy),catalogEntry({pokemonId:id}));
+    assert.equal(hasOwnedPrint([legacy],String(id)),true);
+    const preference = new Map([['featured:'+legacy.pokemonKey,legacy.id]]);
+    assert.equal(preferredPrintId(preference,String(id),[legacy]),legacy.id);
+    assert.equal(preferredPrintId(preference,String(id),[{...legacy,pokemonKey:String(id)}]),legacy.id);
+  }
+  assert.equal(catalogEntry({pokemonId:215,pokemonKey:'0215-Hisuian'}).key,'215-hisuian');
+  assert.equal(catalogEntry({pokemonId:128,pokemonKey:'128-paldean-blaze'}).key,'128-paldean-blaze');
+  assert.equal(catalogEntry({pokemonId:128,pokemonKey:'128-paldean'}).key,'128-paldean');
 });

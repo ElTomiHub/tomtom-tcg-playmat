@@ -1,4 +1,4 @@
-async function mountSharedCollection({catalog,catalogEntry,entryName,featuredCard,safeImage,normalizeSearch,regions,regionIcons,entryInRegion,variants,variantOptionLabel,normalizeVariant,normalizeSpecialTags,specialTagKey}) {
+async function mountSharedCollection({catalog,catalogEntry,entryName,featuredCard,preferredPrintId,safeImage,normalizeSearch,regions,regionIcons,entryInRegion,variants,variantOptionLabel,normalizeVariant,normalizeSpecialTags,specialTagKey}) {
   const get = id => document.getElementById(id);
   const key = new URLSearchParams(location.hash.slice(1)).get('key') || '';
   const status = get('shareStatus');
@@ -24,6 +24,7 @@ async function mountSharedCollection({catalog,catalogEntry,entryName,featuredCar
     groups.get(key).push(card);
   }
   const prefs = new Map(data.preferences.map(p=>[p.id,p]));
+  const preferredPrints = new Map(data.preferences.map(p=>[p.id,p.cardId]));
   const order = new Map((prefs.get('binder:special-order')?.order || []).map((id,i)=>[id,i]));
   const specials = data.binder.sort((a,b)=>(order.get(a.id)??Infinity)-(order.get(b.id)??Infinity));
   const region=get('galleryRegion'), variant=get('galleryVariant'), tag=get('galleryTag'), search=get('gallerySearch');
@@ -82,7 +83,7 @@ async function mountSharedCollection({catalog,catalogEntry,entryName,featuredCar
       if (ownership==='missing' && cards.length || ownership==='collected' && !cards.length) return false;
       const byName=speciesMatches(r);
       const matching=cards.filter(c=>(!variant.value || normalizeVariant(c.variant)===variant.value) && (byName || matchPrint(c)));
-      if (matching.length) covers.set(r.key,featuredCard(matching,prefs.get('featured:'+r.key)?.cardId));
+      if (matching.length) covers.set(r.key,featuredCard(matching,preferredPrintId(preferredPrints,r.key,cards)));
       return matching.length || (!variant.value && byName);
     });
     const filtered=Boolean(query || (special ? tag.value : region.value || variant.value || ownership!=='all'));

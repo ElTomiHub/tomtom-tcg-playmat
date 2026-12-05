@@ -100,8 +100,29 @@
   }));
   const catalog = [...national,...formEntries].sort((a,b)=>a.id-b.id);
   const entriesByKey = new Map(catalog.map(entry=>[entry.key,entry]));
-  const catalogEntry = card => entriesByKey.get(card.pokemonKey) ||
-    {id:card.pokemonId,key:card.pokemonKey || String(card.pokemonId),sprite:card.pokemonId};
+  function catalogEntry(card) {
+    const savedKey = String(card.pokemonKey || '').trim();
+    const match = /^(\d+)(.*)$/.exec(savedKey);
+    const id = Number(card.pokemonId || match?.[1]);
+    if (!validSpecies(id)) return {id:card.pokemonId,key:savedKey || String(card.pokemonId),sprite:card.pokemonId};
+    const suffix = match?.[2]?.toLowerCase() || '';
+    const known = entriesByKey.get(id + suffix);
+    if (known) return known;
+    // A regional name on a print can describe its origin without naming a separate form.
+    const regional = /^-(alolan|galarian|hisuian|paldean)(-|$)/.exec(suffix)?.[1];
+    if (regional && !formEntries.some(entry => entry.id === id && entry.key.startsWith(id + '-' + regional)))
+      return national[id-1];
+    return {id,key:id+suffix,sprite:id};
+  }
+  function preferredPrintId(preferences, entryKey, copies) {
+    const featured = preferences.get('featured:' + entryKey);
+    if (copies.some(card => card.id === featured)) return featured;
+    if (!copies.length) return undefined;
+    for (const [key,cardId] of preferences) {
+      if (key.startsWith('featured:') && copies.some(card => card.id === cardId) &&
+          catalogEntry({pokemonKey:key.slice('featured:'.length)}).key === entryKey) return cardId;
+    }
+  }
   const binderNumber = id => id<=386 ? 1 : id<=721 ? 2 : 3;
   function evolutionFamily(key, links = globalThis.POKEDEX_EVOLUTION_LINKS || []) {
     if (!entriesByKey.has(key)) return null;
@@ -196,7 +217,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {inRegion,normalizeSavedVariants,binderNumber,catalogEntry,entryInRegion,tomaPokemonNames,normalizeSearch,featuredCard,chooseFeaturedCard,collectedSpecies,hasOwnedPrint,evolutionFamily};
+    module.exports = {inRegion,normalizeSavedVariants,binderNumber,catalogEntry,entryInRegion,tomaPokemonNames,normalizeSearch,featuredCard,chooseFeaturedCard,collectedSpecies,hasOwnedPrint,evolutionFamily,preferredPrintId};
     return;
   }
 
@@ -213,7 +234,7 @@
 
   if (document.getElementById('sharedCollection')) {
     await mountSharedCollection({catalog,catalogEntry,entryName:entry=>[entry.label,globalThis.POKEDEX_SPECIES_NAMES[entry.id-1]?.[0]].filter(Boolean).join(' '),
-      featuredCard,safeImage,normalizeSearch,regions,regionIcons,entryInRegion,variants,variantOptionLabel,normalizeVariant,normalizeSpecialTags,specialTagKey});
+      featuredCard,preferredPrintId,safeImage,normalizeSearch,regions,regionIcons,entryInRegion,variants,variantOptionLabel,normalizeVariant,normalizeSpecialTags,specialTagKey});
     return;
   }
 
@@ -595,7 +616,7 @@
       counts.append(row);
     }
     info.append(counts);
-    if (data.preferences.some(preference => preference.normalOnly && preference.pokemonKey === entry.key))
+    if (data.preferences.some(preference => preference.normalOnly && catalogEntry(preference).key === entry.key))
       info.append(node('small','Normal only'));
     info.append(renderSpeciesRelations(entry));
 
@@ -932,7 +953,7 @@
     }
     const featuredByEntry = new Map(data.preferences.filter(preference => preference.cardId)
       .map(preference => [preference.id,preference.cardId]));
-    const selectedCardId = entry => featuredByEntry.get('featured:' + entry.key);
+    const selectedCardId = entry => preferredPrintId(featuredByEntry,entry.key,copiesByEntry.get(entry.key)?.cards || []);
     if (speciesFilter) {
       renderSpeciesDetails(speciesFilter,copiesByEntry.get(speciesFilter.key)?.cards || [],selectedCardId(speciesFilter));
       return;
@@ -1041,7 +1062,8 @@
     currentPreview.replaceChildren();
     if (offer) {
       const copies = data.cards.filter(card=>catalogEntry(card).key === form.key);
-      const preferred = data.preferences.find(preference=>preference.id === 'featured:' + form.key)?.cardId;
+      const preferences = new Map(data.preferences.map(preference=>[preference.id,preference.cardId]));
+      const preferred = preferredPrintId(preferences,form.key,copies);
       const current = featuredCard(copies,preferred);
       el('editorFeaturedMessage').textContent = 'You already have '+copies.length+' '+
         (copies.length===1?'card':'cards')+' for '+entryName(form)+'. Would you like to feature the new card?';
@@ -1144,7 +1166,7 @@
     el('editorTags').hidden = type !== 'binder';
     editorFields.tags.value = normalizeSpecialTags(values?.tags).join(', ');
     editorFields.name.placeholder = type === 'cards' ? 'Search Pokémon' : '';
-    updateFormChoices(formKey);
+    updateFormChoices(validSpecies(Number(id)) ? catalogEntry({pokemonId:id,pokemonKey:formKey}).key : '');
     updateEditorSpecies();
     updateEditorArtwork();
     updateEditorPrice();
@@ -1360,7 +1382,7 @@
   const openCardCapture = mountPokedexScanner({
     cards:()=>data.cards,
     savedPrints:()=>[...(globalThis.PLAYMAT_STARTER_LIBRARY?.cards || []),...readLocalList('codexPokemonPlaymat.cards.v1')],
-    speciesNames:names,displayVariant,variantOptionLabel,variantBadge,variants,mountNumberField,mountNameSuggestions,mountReferenceNavigation,
+    speciesNames:names,catalogEntry,displayVariant,variantOptionLabel,variantBadge,variants,mountNumberField,mountNameSuggestions,mountReferenceNavigation,
     openAdd:draft=>openEditor(null,null,draft)
   });
   el('addCard').disabled = false;
