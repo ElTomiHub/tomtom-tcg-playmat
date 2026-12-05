@@ -25,34 +25,35 @@ function canonicalLibraryJson(value) {
   return JSON.stringify(value);
 }
 
-function createLibrarySyncClient({projectUrl,publishableKey,storage,fetcher,clock = Date.now}) {
+function createLibrarySyncClient({projectUrl,publishableKey,storage,fetcher,clock = Date.now,sessionScope = "syncSession"}) {
   const url = new URL(projectUrl);
   if (url.protocol !== 'https:' || !/^[a-z0-9]+\.supabase\.co$/.test(url.hostname) ||
       url.pathname !== '/' || url.port || url.username || url.password || url.search || url.hash ||
       !/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)) {
     throw new Error('The private library connection is not configured correctly.');
   }
-  const sessionKey = 'codexPokemonPlaymat.syncSession.v1.' + url.hostname;
+  const sessionKey = 'codexPokemonPlaymat.' + sessionScope + '.v1.' + url.hostname;
   const getSession = () => {
     try { return JSON.parse(storage.getItem(sessionKey) || 'null'); }
     catch { return null; }
   };
   const resetSession = () => storage.removeItem(sessionKey);
-  async function request(path,{body,token} = {}) {
+  async function request(path,{body,token,method = "POST"} = {}) {
     const response = await fetcher(url.origin+path,{
-      method:'POST', cache:'no-store',
+      method, cache:'no-store',
       headers:{apikey:publishableKey,'Content-Type':'application/json',...(token ? {Authorization:'Bearer '+token} : {})},
       ...(body===undefined ? {} : {body:JSON.stringify(body)})
     });
     if (!response.ok) {
       const error = new Error('The private library could not be reached.');
       error.status = response.status;
+      error.details = await response.json().catch(() => null);
       throw error;
     }
     return response.status === 204 ? null : response.json();
   }
   async function getToken(grant, credentials) {
-    const path = grant === 'password' ? '/functions/v1/username-login' : '/auth/v1/token?grant_type='+grant;
+    const path = grant === 'password' && credentials.username ? '/functions/v1/username-login' : '/auth/v1/token?grant_type='+grant;
     const data = await request(path,{body:credentials});
     if (!data?.access_token || !data.refresh_token || !data.user?.id) throw new Error('Sign-in did not return a valid session.');
     const session = {userId:data.user.id,access_token:data.access_token,refresh_token:data.refresh_token,
@@ -97,6 +98,17 @@ function createLibrarySyncClient({projectUrl,publishableKey,storage,fetcher,cloc
       try { await rpc('playmat_library_read',{}); }
       catch (error) { resetSession(); throw error; }
     },
+    signInForDuel(identifier,password) {
+      const value = identifier.trim();
+      return getToken('password',{...(value.includes('@') ? {email:value} : {username:value}),password});
+    },
+    recoverPassword(email, redirectTo) {
+      return request('/auth/v1/recover?redirect_to='+encodeURIComponent(redirectTo),{body:{email}});
+    },
+    updateRecoveredPassword(token,password) {
+      return request('/auth/v1/user',{method:'PUT',token,body:{password}});
+    },
+    duelRoom:(operation,room_code,input)=>rpc('playmat_duel_room',{operation,room_code,input}),
     async signOut() {
       const session = getSession();
       if (!session) return;

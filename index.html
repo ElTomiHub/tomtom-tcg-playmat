@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#082d5f">
   <title>Tomtom TCG Hub</title>
+  <script src="assets/recovery-redirect.js"></script>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
@@ -73,6 +74,7 @@
           <span class="menu-option-copy"><strong>Play</strong><small class="menu-last-match" id="menuLastMatch">Choose a matchup to start training.</small></span>
           <span class="menu-action-label">Start new match <span aria-hidden="true">→</span></span>
         </button>
+        <a class="btn" href="online-duel.html">Online duel setup</a>
         <button class="menu-option menu-destination" id="menuCampaign" type="button">
           <span class="menu-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 21h8m-4-4v4M7 3h10v7a5 5 0 0 1-10 0V3ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/></svg></span>
           <span class="menu-option-copy"><strong>Campaign</strong><small id="menuCampaignStatus">Five matches. One deck.</small><span class="menu-link-label" id="menuCampaignAction">Start a campaign <span aria-hidden="true">→</span></span></span>
@@ -438,6 +440,7 @@
         <form id="librarySyncForm" hidden>
           <label>Username <input type="text" autocapitalize="none" spellcheck="false" id="librarySyncUsername" autocomplete="username" required></label>
           <label>Password <input type="password" id="librarySyncPassword" autocomplete="current-password" required></label>
+            <a href="account-recovery.html">Forgot password?</a>
           <button class="btn primary" id="librarySyncSignIn" type="submit">Sign in</button>
         </form>
         <div id="librarySyncControls" hidden>
@@ -510,7 +513,7 @@
   <div class="toast" id="toast" role="status"></div>
 
   <script src="assets/starter-library.js"></script>
-  <script src="assets/library-sync.js?v=8"></script>
+  <script src="assets/library-sync.js?v=9"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const deckInputs = { you: $('youDeck'), codex: $('codexDeck') };

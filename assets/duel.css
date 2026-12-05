@@ -1,0 +1,13 @@
+.duel-page { width: min(560px,100%); display: grid; gap: 12px; align-content: start; }
+.duel-page .intro, .duel-intro { color: #c5d5e6; }
+.duel-page h1 { font-size: clamp(23px,6vw,30px); }
+.duel-page form { display: grid; gap: 10px; }
+.duel-page a { color: #bce3ff; }
+.duel-page form > button, #duelSignOut { justify-self: start; }
+.duel-page .panel { margin: 0; }
+.duel-page .panel h2 { margin-bottom: 8px; }
+.duel-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#duelPlayers { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 12px; }
+#duelPlayers dd { margin: 0; overflow-wrap: anywhere; }
+#duelClose { margin-top: 12px; }
+#recoveryReturn { display: inline-block; margin-top: 8px; }

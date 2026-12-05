@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Online duel setup · Tomtom TCG Hub</title>
+  <link rel="stylesheet" href="assets/pokedex.css?v=27">
+  <link rel="stylesheet" href="assets/duel.css">
+  <script defer src="assets/library-sync.js?v=9"></script>
+  <script defer src="assets/online-duel.js"></script>
+</head>
+<body>
+<main class="duel-page">
+  <header class="heading"><a class="lobby-logo" href="./" aria-label="Tomtom TCG Hub"><img src="logo.png" alt="" width="40" height="40"></a><h1>Online duel setup</h1></header>
+  <p class="duel-intro">Create a private room, invite a friend, and decide who goes first. This preview ends after the starting player is chosen.</p>
+  <section id="duelAuth" class="panel">
+    <h2>Sign in</h2>
+    <form id="duelLogin">
+      <label>Username or account email <input name="identifier" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <div class="duel-actions"><button class="primary">Sign in</button><a href="account-recovery.html">Forgot password?</a></div>
+    </form>
+  </section>
+  <section id="duelLobby" class="panel" hidden>
+    <form id="duelEnter">
+      <label>Display name <input name="displayName" autocomplete="nickname" maxlength="32" required></label>
+      <button class="primary" id="duelEnterButton">Create private room</button>
+    </form>
+  </section>
+  <section id="duelRoom" class="panel" hidden>
+    <h2>Private room</h2>
+    <dl id="duelPlayers"></dl>
+    <button type="button" id="duelInvite">Copy invite link</button>
+    <p id="duelCoinState" role="status"></p>
+    <div id="duelChoices" class="duel-actions"></div>
+    <button type="button" id="duelClose">Close room</button>
+  </section>
+  <button type="button" id="duelSignOut" hidden>Sign out of online duels</button>
+  <p id="duelStatus" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>

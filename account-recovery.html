@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Reset password · Tomtom TCG Hub</title>
+  <link rel="stylesheet" href="assets/pokedex.css?v=27">
+  <link rel="stylesheet" href="assets/duel.css">
+  <script defer src="assets/library-sync.js?v=9"></script>
+  <script defer src="assets/account-recovery.js"></script>
+</head>
+<body>
+<main class="duel-page">
+  <header class="heading"><a class="lobby-logo" href="./" aria-label="Tomtom TCG Hub"><img src="logo.png" alt="" width="40" height="40"></a><h1>Reset password</h1></header>
+  <section class="panel">
+    <form id="requestRecovery">
+      <label>Account email <input name="email" type="email" autocomplete="email" required></label>
+      <button class="primary">Send reset link</button>
+    </form>
+    <form id="finishRecovery" hidden>
+      <label>New password <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Confirm new password <input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="primary">Save new password</button>
+    </form>
+    <p id="recoveryStatus" role="status" aria-live="polite"></p>
+    <a id="recoveryReturn" href="online-duel.html" hidden>Return to online duel sign-in</a>
+  </section>
+</main>
+</body>
+</html>
