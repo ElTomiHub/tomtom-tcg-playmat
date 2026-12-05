@@ -89,18 +89,84 @@
   }
 
   const signIn = el('duelLogin');
-  signIn.addEventListener('submit',async event => {
+  const register = el('duelRegister');
+  const authToggle = el('duelAuthToggle');
+  const showPassword = el('duelShowPassword');
+  const newPassword = register.elements.password;
+  const authErrors = {
+    credentials: 'Could not sign in. Check your username and password.',
+    invalid_username: 'Use 3–24 letters, numbers, or underscores for your username.',
+    username_taken: 'That username is taken. Choose another one.',
+    invalid_email: 'Enter a valid recovery email.',
+    invalid_password: 'Use at least 8 characters. If you used a long password, try a shorter one.',
+    account_details: 'Could not create the account. Check your details or try signing in.',
+    account_created: 'Your account was created. Sign in with your username and password.',
+    try_later: 'Too many attempts. Wait a moment and try again.'
+  };
+
+  function setPasswordVisible(visible) {
+    newPassword.type = visible ? 'text' : 'password';
+    showPassword.textContent = visible ? 'Hide password' : 'Show password';
+  }
+
+  function showAuthForm(registering) {
+    const previous = registering ? signIn : register;
+    const next = registering ? register : signIn;
+    if (previous.elements.username.value) next.elements.username.value = previous.elements.username.value;
+    previous.elements.password.value = '';
+    setPasswordVisible(false);
+    signIn.hidden = registering;
+    register.hidden = !registering;
+    el('duelAuthHeading').textContent = registering ? 'Create an account' : 'Sign in';
+    authToggle.textContent = registering ? 'Back to sign in' : 'Create an account';
+  }
+
+  showAuthForm(new URLSearchParams(location.search).get('account') === 'create');
+  authToggle.addEventListener('click', () => {
+    showAuthForm(register.hidden);
+    status.textContent = '';
+    (register.hidden ? signIn : register).elements.username.focus();
+  });
+  showPassword.addEventListener('click', () => setPasswordVisible(newPassword.type === 'password'));
+
+  async function submitAuth(event) {
     event.preventDefault();
-    const submit = signIn.querySelector('button');
-    submit.disabled = true;
+    if (authToggle.disabled) return;
+    const form = event.currentTarget;
+    const creating = form === register;
+    const {username, email, password} = form.elements;
+    const name = username.value.trim();
+    const submit = event.submitter || form.querySelector('button.primary');
+    submit.disabled = authToggle.disabled = true;
+    showPassword.disabled = creating;
+    status.textContent = creating ? 'Creating your account…' : 'Signing in…';
     try {
-      await client.signInForDuel(signIn.elements.identifier.value,signIn.elements.password.value);
-      status.textContent = '';
+      if (creating) await client.registerForDuel(name,email.value.trim(),password.value);
+      else await client.signInForDuel(name,password.value);
+      if (creating) register.reset();
+      showAuthForm(false);
+      el('duelEnter').elements.displayName.value = name;
+      status.textContent = creating ? 'Account created. You’re signed in.' : '';
       render();
       if (rememberedRoom() && (!invite || invite === rememberedRoom())) await send('read',rememberedRoom());
-    } catch { status.textContent = 'Could not sign in. Check your account and password.'; }
-    finally { signIn.elements.password.value = ''; submit.disabled = false; }
-  });
+      if (!room) el('duelEnter').elements.displayName.focus();
+    } catch (error) {
+      const code = error.details?.code;
+      if (code === 'account_created') {
+        showAuthForm(false);
+        register.reset();
+        signIn.elements.password.focus();
+      }
+      status.textContent = authErrors[code] || 'Could not reach the account service. Try again.';
+    } finally {
+      password.value = '';
+      setPasswordVisible(false);
+      submit.disabled = authToggle.disabled = showPassword.disabled = false;
+    }
+  }
+
+  signIn.addEventListener('submit',submitAuth);
+  register.addEventListener('submit',submitAuth);
   el('duelEnter').addEventListener('submit',event=>{
     event.preventDefault();
     void send(invite ? 'join' : 'create',invite,event.currentTarget.elements.displayName.value);

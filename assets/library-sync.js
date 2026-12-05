@@ -52,8 +52,8 @@ function createLibrarySyncClient({projectUrl,publishableKey,storage,fetcher,cloc
     }
     return response.status === 204 ? null : response.json();
   }
-  async function getToken(grant, credentials) {
-    const path = grant === 'password' && credentials.username ? '/functions/v1/username-login' : '/auth/v1/token?grant_type='+grant;
+  async function getToken(grant, credentials, endpoint) {
+    const path = endpoint || (grant === 'password' && credentials.username ? '/functions/v1/username-login' : '/auth/v1/token?grant_type='+grant);
     const data = await request(path,{body:credentials});
     if (!data?.access_token || !data.refresh_token || !data.user?.id) throw new Error('Sign-in did not return a valid session.');
     const session = {userId:data.user.id,access_token:data.access_token,refresh_token:data.refresh_token,
@@ -98,9 +98,11 @@ function createLibrarySyncClient({projectUrl,publishableKey,storage,fetcher,cloc
       try { await rpc('playmat_library_read',{}); }
       catch (error) { resetSession(); throw error; }
     },
-    signInForDuel(identifier,password) {
-      const value = identifier.trim();
-      return getToken('password',{...(value.includes('@') ? {email:value} : {username:value}),password});
+    signInForDuel(username,password) {
+      return getToken('password',{action:'sign_in',username,password},'/functions/v1/duel-account');
+    },
+    registerForDuel(username,email,password) {
+      return getToken('password',{action:'register',username,email,password},'/functions/v1/duel-account');
     },
     recoverPassword(email, redirectTo) {
       return request('/auth/v1/recover?redirect_to='+encodeURIComponent(redirectTo),{body:{email}});

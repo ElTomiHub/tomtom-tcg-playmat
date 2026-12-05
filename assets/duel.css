@@ -11,3 +11,8 @@
 #duelPlayers dd { margin: 0; overflow-wrap: anywhere; }
 #duelClose { margin-top: 12px; }
 #recoveryReturn { display: inline-block; margin-top: 8px; }
+.duel-page form[hidden] { display: none; }
+.duel-page form small { color: #c5d5e6; font-size: .85rem; }
+.duel-password { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.duel-password input { flex: 1 1 160px; min-width: 0; }
+#duelAuthToggle { margin-top: 14px; }

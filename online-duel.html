@@ -6,21 +6,39 @@
   <meta name="referrer" content="no-referrer">
   <title>Online duel setup · Tomtom TCG Hub</title>
   <link rel="stylesheet" href="assets/pokedex.css?v=27">
-  <link rel="stylesheet" href="assets/duel.css">
-  <script defer src="assets/library-sync.js?v=9"></script>
-  <script defer src="assets/online-duel.js"></script>
+  <link rel="stylesheet" href="assets/duel.css?v=2">
+  <script defer src="assets/library-sync.js?v=10"></script>
+  <script defer src="assets/online-duel.js?v=2"></script>
 </head>
 <body>
 <main class="duel-page">
   <header class="heading"><a class="lobby-logo" href="./" aria-label="Tomtom TCG Hub"><img src="logo.png" alt="" width="40" height="40"></a><h1>Online duel setup</h1></header>
   <p class="duel-intro">Create a private room, invite a friend, and decide who goes first. This preview ends after the starting player is chosen.</p>
   <section id="duelAuth" class="panel">
-    <h2>Sign in</h2>
-    <form id="duelLogin">
-      <label>Username or account email <input name="identifier" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <h2 id="duelAuthHeading">Sign in</h2>
+    <form id="duelLogin" aria-labelledby="duelAuthHeading">
+      <label>Username <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
       <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
       <div class="duel-actions"><button class="primary">Sign in</button><a href="account-recovery.html">Forgot password?</a></div>
     </form>
+    <form id="duelRegister" aria-labelledby="duelAuthHeading" hidden>
+      <label>Username
+        <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" pattern="[A-Za-z0-9_]{3,24}" maxlength="24" aria-describedby="duelUsernameHint" required>
+        <small id="duelUsernameHint">3–24 letters, numbers, or underscores.</small>
+      </label>
+      <label>Recovery email
+        <input name="email" type="email" autocomplete="email" maxlength="254" aria-describedby="duelEmailHint" required>
+        <small id="duelEmailHint">Used only to reset your password.</small>
+      </label>
+      <label for="duelNewPassword">Password</label>
+      <div class="duel-password">
+        <input id="duelNewPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" aria-describedby="duelPasswordHint" required>
+        <button id="duelShowPassword" type="button" aria-controls="duelNewPassword">Show password</button>
+      </div>
+      <small id="duelPasswordHint">Use at least 8 characters.</small>
+      <button class="primary">Create account</button>
+    </form>
+    <button type="button" id="duelAuthToggle">Create an account</button>
   </section>
   <section id="duelLobby" class="panel" hidden>
     <form id="duelEnter">

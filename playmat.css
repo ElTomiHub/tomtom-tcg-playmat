@@ -553,6 +553,7 @@
     .menu-intro { margin: 0 auto 22px; text-align: left; }
     .menu-intro h1 { margin: 0 0 5px; color: #f8f3e6; font-size: calc(clamp(28px, 3vw, 36px) * var(--ui-font-scale)); letter-spacing: -.04em; }
     .menu-intro p { margin: 0; color: #afbed1; font-size: 14px; }
+    .menu-online-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .menu-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1.1fr)) repeat(2, minmax(0, 1fr)); grid-template-areas: "play play pokedex pokedex" "play play statistics statistics" "campaign campaign decks library"; grid-template-rows: minmax(158px,auto) minmax(150px,auto) minmax(166px,auto); gap: 16px; }
     .menu-option { min-width: 0; min-height: 104px; position: relative; display: flex; align-items: center; gap: 16px; border: 1px solid #d7b65d78; border-radius: 16px; padding: 22px; color: #f7f3e8; background: linear-gradient(145deg, #11345d, #0b2341); text-align: left; cursor: pointer; transition: transform .18s ease, border-color .18s ease, background .18s ease; box-shadow: 0 12px 30px #00122735, inset 0 1px #ffffff09; }
     #menuPokedex { grid-area: pokedex; --menu-accent: #f1cc77; text-decoration: none; }

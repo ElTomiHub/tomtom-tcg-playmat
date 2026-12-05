@@ -207,7 +207,7 @@ test('each campaign flip syncs and an equal-progress stale snapshot preserves th
   ]);
   assert.deepEqual(merged.campaign,revealed);
 });
-test('duel login uses its own session and password recovery updates only the recovery token',async()=>{
+test('duel registration and username sign-in keep credentials and sessions separate from library sync',async()=>{
   const entries = new Map(), requests = [];
   const storage = {getItem:key=>entries.get(key),setItem:(key,value)=>entries.set(key,value),removeItem:key=>entries.delete(key)};
   const config = {projectUrl:'https://sample.supabase.co',publishableKey:'sb_publishable_example',storage,
@@ -217,18 +217,25 @@ test('duel login uses its own session and password recovery updates only the rec
     }};
   const privateSync = createLibrarySyncClient(config);
   const duel = createLibrarySyncClient({...config,sessionScope:'duelSession'});
-  await duel.signInForDuel('guest@example.test','existing password');
+  await duel.registerForDuel('Guest','guest@example.test','new password');
+  assert.match(requests[0].url,/\/functions\/v1\/duel-account$/);
+  assert.deepEqual(JSON.parse(requests[0].options.body),{action:'register',username:'Guest',email:'guest@example.test',password:'new password'});
   assert.equal(privateSync.getSession(),null);
   assert.equal(duel.getSession().userId,'guest');
-  assert.match(requests[0].url,/auth\/v1\/token\?grant_type=password$/);
-  assert.deepEqual(JSON.parse(requests[0].options.body),{email:'guest@example.test',password:'existing password'});
+  assert.equal(entries.get(duel.sessionKey).includes('new password'),false);
+  assert.equal(entries.get(duel.sessionKey).includes('guest@example.test'),false);
+
+  await duel.signInForDuel('Guest','new password');
+  assert.match(requests[1].url,/\/functions\/v1\/duel-account$/);
+  assert.deepEqual(JSON.parse(requests[1].options.body),{action:'sign_in',username:'Guest',password:'new password'});
   await duel.duelRoom('read','room-id',null);
-  assert.equal(requests[1].options.headers.Authorization,'Bearer guest-token');
+  assert.equal(requests[2].options.headers.Authorization,'Bearer guest-token');
+
   await privateSync.recoverPassword('guest@example.test','https://hub.test/account-recovery.html');
-  assert.equal(new URL(requests[2].url).searchParams.get('redirect_to'),'https://hub.test/account-recovery.html');
-  await privateSync.updateRecoveredPassword('link-token','new password');
-  assert.equal(requests[3].options.method,'PUT');
-  assert.equal(requests[3].options.headers.Authorization,'Bearer link-token');
+  assert.equal(new URL(requests[3].url).searchParams.get('redirect_to'),'https://hub.test/account-recovery.html');
+  await privateSync.updateRecoveredPassword('link-token','replacement password');
+  assert.equal(requests[4].options.method,'PUT');
+  assert.equal(requests[4].options.headers.Authorization,'Bearer link-token');
   assert.equal(privateSync.getSession(),null);
   assert.equal(duel.getSession().userId,'guest');
 });
