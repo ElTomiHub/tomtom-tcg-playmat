@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <link rel="stylesheet" href="playmat.css?v=hub39">
+  <link rel="stylesheet" href="playmat.css?v=hub40">
 </head>
 <body>
   <div class="playmat-effects" id="playmatEffects" aria-hidden="true"></div>
@@ -256,6 +256,7 @@
       </div></details>
       <div class="statistics-table-wrap" id="statisticsResults" role="region" aria-label="Deck matchup results" tabindex="0"></div>
     </section>
+    <section class="panel online-duel-loading" id="onlineDuelLoading" hidden><p role="status">Connecting to the online playmat…</p><a class="btn" href="online-duel.html">Online duel lobby</a></section>
     <div class="match-layout app-hidden" id="matchLayout">
       <aside id="cardInspectorPanel" class="inspector-panel" aria-label="Card inspector">
         <div class="side-panel-heading"><div><span class="panel-kicker">CARD DETAILS</span><h2>Inspector</h2></div><div class="side-heading-tools"><span id="cardDetailStatus">Select a card</span><div class="font-size-control" role="group" aria-label="Selected card text size"><button class="font-size-button" type="button" data-font-area="card" data-font-step="-1" aria-label="Decrease selected card text size">A−</button><output id="cardFontSize">115%</output><button class="font-size-button" type="button" data-font-area="card" data-font-step="1" aria-label="Increase selected card text size">A+</button></div></div></div>
@@ -514,9 +515,15 @@
   <div class="toast" id="toast" role="status"></div>
 
   <script src="assets/starter-library.js"></script>
-  <script src="assets/library-sync.js?v=9"></script>
+  <script src="assets/library-sync.js?v=11"></script>
   <script>
     const $ = (id) => document.getElementById(id);
+    const requestedDuelRoom = window.location?.search ? new URLSearchParams(window.location.search).get('duel') : '';
+    const onlineDuelRoom = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(requestedDuelRoom || '') ? requestedDuelRoom : '';
+    if (onlineDuelRoom) {
+      document.documentElement.dataset.onlineDuel = 'true';
+      $('onlineDuelLoading').hidden = false;
+    }
     const deckInputs = { you: $('youDeck'), codex: $('codexDeck') };
     const TCGDEX_BASE = 'https://api.tcgdex.net/v2/en';
     const LIMITLESS_API_BASE = 'http://127.0.0.1:8765/api/limitless';
@@ -6426,6 +6433,7 @@
       return null;
     }
     function canRecoverGrant(side,card) {
+      if (onlineDuelRoom) return false;
       const p=player(side);return !!(game?.phase==='play' && game.turn===side && !game.pendingPromotion && !game.pendingCheckup &&
         supporterEffectRuleFor(card)?.effect?.type==='grant_fighting_boost' && p?.discard.includes(card) && p.hand.filter(row=>cleanCardKey(row.name)!=='grant').length>=2);
     }
@@ -7408,6 +7416,7 @@
       catch { $('matchSaveStatus').textContent='Could not clear the saved game';return false; }
     }
     function queueMatchAutosave() {
+      if (onlineDuelRoom) return false;
       if (game?.practiceLine) return;
       if (typeof captureLinePoint==='function') captureLinePoint(false);
       if (typeof captureRecordedStep === 'function') captureRecordedStep();
@@ -7416,6 +7425,7 @@
       matchSaveTimer=setTimeout(saveMatchCheckpoint,200);
     }
     function saveMatchCheckpoint() {
+      if (onlineDuelRoom) return false;
       if (game?.practiceLine) return false;
       if (!game || matchCheckpointBusy()) return false;
       if (game.phase==='finished') {
@@ -8545,6 +8555,7 @@
     const hubRoutes = {menu:'', setup:'#playmat/setup', match:'#playmat', decks:'#decks', library:'#library', statistics:'#statistics', campaign:'#campaign'};
     const hubPageIds = {setup:'setupModal', decks:'deckManagerModal', library:'cardLibraryModal', campaign:'campaignModal'};
     function showAddressedPage() {
+      if (onlineDuelRoom) return;
       const view = Object.keys(hubRoutes).find(key=>hubRoutes[key] === window.location?.hash);
       if (!view) return;
       if (view === 'match') {
@@ -8561,6 +8572,7 @@
       else setView('menu');
     }
     function setView(view, matchup = null) {
+      if (onlineDuelRoom) return;
       if (view!=='match' && game?.practiceLine && !leavePracticeLine(false)) return;
       const hash = hubRoutes[view];
       if (window.history?.pushState && window.location.hash !== hash) {
@@ -21638,7 +21650,7 @@
       return attachedToolStackMarkup(card,side,zone,pokemonButton);
     }
     function opponentHandMarkup(count) {
-      if (game.phase === 'finished' && !matchFinishPresentationBusy()) {
+      if (!onlineDuelRoom && game.phase === 'finished' && !matchFinishPresentationBusy()) {
         const cards = player('codex').hand;
         return `<div class="opponent-hand-display revealed-hand" aria-label="Yami’s revealed hand"><div class="opponent-hand-count"><strong>${cards.length}</strong><small>YAMI’S HAND</small></div>
           <div class="revealed-hand-cards">${cards.map(card => {
@@ -21649,7 +21661,7 @@
       }
       const visible = Math.min(count,10);
       const backs = Array.from({length:visible},(_,i)=>`<span class="hidden-hand-back" style="--hand-index:${i};--hand-angle:${(i-(visible-1)/2)*.6}deg"></span>`).join('');
-      return `<div class="opponent-hand-display" role="img" aria-label="Yami’s hand: ${count} card${count===1?'':'s'}, face down"><div class="opponent-hand-count"><strong>${count}</strong><small>IN HAND</small></div>${count ? `<div class="opponent-hand-fan" style="--hand-visible:${visible}" aria-hidden="true">${backs}</div>${count>visible?`<span class="opponent-hand-extra" aria-hidden="true">+${count-visible}</span>`:''}` : '<span class="opponent-hand-empty">Empty hand</span>'}</div>`;
+      return `<div class="opponent-hand-display" role="img" aria-label="${escapeHtml(player('codex')?.name || 'Yami')}’s hand: ${count} card${count===1?'':'s'}, face down"><div class="opponent-hand-count"><strong>${count}</strong><small>IN HAND</small></div>${count ? `<div class="opponent-hand-fan" style="--hand-visible:${visible}" aria-hidden="true">${backs}</div>${count>visible?`<span class="opponent-hand-extra" aria-hidden="true">+${count-visible}</span>`:''}` : '<span class="opponent-hand-empty">Empty hand</span>'}</div>`;
     }
     function renderRow(side) {
       const p = player(side), opponent = side === 'codex';
@@ -21683,7 +21695,7 @@
       }).join('');
       const pendingPrizes = pendingPrizeEffects(side);
       const prizeCount = p.prizes.length + pendingPrizes.filter(effect => effect !== activePlaymatEffect).reduce((sum, effect) => sum + effect.count, 0);
-      const revealPrizes=game.phase==='finished' && !game.matchCancelled && !matchFinishPresentationBusy();
+      const revealPrizes=!onlineDuelRoom && game.phase==='finished' && !game.matchCancelled && !matchFinishPresentationBusy();
       const prizeSlots=Array.from({length:6},(_,index)=>{
         const card=revealPrizes && p.prizes[index];
         if (!card) return '<span class="prize-slot'+(index<prizeCount?'':' taken')+'" aria-hidden="true"></span>';
@@ -21701,7 +21713,7 @@
             <div class="pile-zone"><div class="zone-title">Discard</div><button type="button" class="pile-card discard-pile-card" data-discard-side="${side}" title="${topDiscard ? `Top: ${escapeHtml(topDiscard.name)} · ` : ''}View discard pile" aria-label="View ${escapeHtml(p.name)} discard pile, ${discardCount} cards${topDiscard ? `, top card ${escapeHtml(topDiscard.name)}` : ''}">${discardTop}</button><span class="lost-zone-marker" data-used="${!!lostCount || !!lostArrivals.size}" aria-label="Lost Zone, ${lostCount} cards">Lost <b>${lostCount}</b></span></div>
           </div>
           <div class="main-zones">
-            <div class="zone bench-zone" aria-label="${p.name} Bench" data-bench-drop-side="${side}"><div class="bench-grid">${bench}</div></div>
+            <div class="zone bench-zone" aria-label="${escapeHtml(p.name)} Bench" data-bench-drop-side="${side}"><div class="bench-grid">${bench}</div></div>
           </div>
           <div class="side-prizes${revealPrizes && prizeCount ? ' prizes-revealed' : ''}"><div class="zone-title">PRIZES</div><div class="prize-display" aria-label="${prizeCount} Prize cards remaining, ${6-prizeCount} taken"><div class="prize-grid">${prizeSlots}</div><div class="prize-total"><strong>${prizeCount}</strong><small>LEFT</small></div></div></div>
         </div>`;
@@ -21879,7 +21891,8 @@
       }
       const meta = card.meta || {};
       const live=!!game && [player(selected.side)?.active,...(player(selected.side)?.bench || [])].includes(card);
-      const owner=selected.zone==='history'?'Match history':selected.zone==='attached-tool'?'Attached Pokémon Tool':selected.zone==='discard' ? `${selected.side==='you'?'Your':'Yami’s'} discard pile` : selected.side==='you'?'Your card':'Yami’s card';
+      const actingOwner = selected.side==='you' ? 'Your' : (player(selected.side)?.name || 'Yami')+'’s';
+      const owner=selected.zone==='history'?'Match history':selected.zone==='attached-tool'?'Attached Pokémon Tool':selected.zone==='discard' ? actingOwner+' discard pile' : actingOwner+' card';
       const reference=[card.setCode,card.cardNumber].filter(Boolean).join(' ');
       const grantRecovery=typeof canRecoverGrant==='function' && selected.zone==='discard' && canRecoverGrant(selected.side,card) ? '<button class="btn small" data-recover-grant>Recover Grant · discard 2 cards</button>' : '';
       const heading=`<div class="inspector-card-heading"><div class="inspector-owner">${escapeHtml(owner)}</div><strong class="inspector-name">${escapeHtml(card.name)}</strong><small>${escapeHtml([reference,meta.stage || meta.trainerType || meta.category].filter(Boolean).join(' · '))}</small>${grantRecovery}</div>`;
@@ -21984,7 +21997,7 @@
       }
       log.innerHTML = groups.size ? [...groups].map(([key, moves], index) => {
         const turnSide = Number(key) % 2 === 1 ? game.firstPlayer : oppositeSide(game.firstPlayer);
-        const title = key === '0' ? 'Opening setup' : key === 'earlier' ? 'Earlier moves' : 'Turn ' + key + ' · ' + PLAYER_NAMES[turnSide];
+        const title = key === '0' ? 'Opening setup' : key === 'earlier' ? 'Earlier moves' : 'Turn ' + key + ' · ' + (player(turnSide)?.name || PLAYER_NAMES[turnSide]);
         const prizes = {you:0, codex:0};
         let knockouts = 0;
         for (const {outcome} of moves) {
@@ -22555,22 +22568,33 @@
       } catch { /* The browser or device can decline a wake lock. */ }
       finally { wakeLockPending = false; }
     }
-    function render() {
-      void syncYamiWakeLock();
-      renderArenaRibbon();
-      const active = !!game, side = viewedSide();
+
+    function renderMatchBoard(side) {
+      const active = !!game;
       const visualBusy = visualTransitionBusy();
       const turnReady = game?.phase === 'play' && !game.pendingCheckup && !game.pendingPromotion && !visualBusy && !gameplayEffectsBusy() && pendingAnimatedTurn?.match !== game;
       $('codexRow').innerHTML = active ? renderRow('codex') : '<div class="hand-empty">Yami’s field will appear after setup.</div>';
       $('youRow').innerHTML = active ? renderRow('you') : '<div class="hand-empty">Your field will appear after setup.</div>';
-      $('codexActiveZone').innerHTML = `<div class="zone-title">YAMI · ACTIVE</div>${activePokemonMarkup('codex')}`;
-      $('youActiveZone').innerHTML = `<div class="zone-title">TOMA · ACTIVE</div>${activePokemonMarkup('you')}`;
+      $('codexActiveZone').innerHTML = `<div class="zone-title">${escapeHtml((player('codex')?.name || PLAYER_NAMES.codex).toUpperCase())} · ACTIVE</div>${activePokemonMarkup('codex')}`;
+      $('youActiveZone').innerHTML = `<div class="zone-title">${escapeHtml((player('you')?.name || PLAYER_NAMES.you).toUpperCase())} · ACTIVE</div>${activePokemonMarkup('you')}`;
       for (const owner of ['you','codex']) $(owner+'ActiveZone').dataset.currentTurn = String(!!turnReady && game.turn === owner);
       const stadium = game?.stadium;
       const stadiumCard = stadium && !battlefieldArrivals(stadium.owner,'stadium').includes(stadium.card.id) ? stadium.card : null;
       updateBattlefieldTheme();
       updateBattlefieldTurnLighting();
+
       $('stadiumSlot').innerHTML = active ? cardMarkup(stadiumCard, stadium?.owner || side, 'stadium') : '<span class="zone-note">Stadium</span>';
+      return turnReady;
+    }
+    function render() {
+      if (onlineDuelRoom) {
+        window.renderOnlineDuel?.();
+        return;
+      }
+      void syncYamiWakeLock();
+      renderArenaRibbon();
+      const active = !!game, side = viewedSide(), visualBusy = visualTransitionBusy();
+      const turnReady = renderMatchBoard(side);
       const current = selected?.zone === 'hand' && selected.side !== side ? null : findSelected();
       renderHand(side);
       renderInspector(current);
@@ -23255,7 +23279,7 @@
         renderMatchSummaryCard();
       }
     }
-    if (typeof mountPlaymatLibrarySync === 'function') {
+    if (!onlineDuelRoom && typeof mountPlaymatLibrarySync === 'function') {
       librarySync = mountPlaymatLibrarySync({
         ...playmatSyncConfig,
         snapshot:librarySyncSnapshot,apply:applySyncedLibrary,validate:validateSyncedLibrary,canSync:canApplyLibrarySync,
@@ -23834,10 +23858,13 @@
       event.preventDefault();
       hand.scrollLeft = next;
     }, { passive: false });
-    $('handCards').addEventListener('pointerover',showHandTargetPreview);
-    $('handCards').addEventListener('pointerout',leaveHandTargetPreview);
-    $('handCards').addEventListener('focusin',showHandTargetPreview);
-    $('handCards').addEventListener('focusout',leaveHandTargetPreview);
+
+    if (!onlineDuelRoom) {
+      $('handCards').addEventListener('pointerover',showHandTargetPreview);
+      $('handCards').addEventListener('pointerout',leaveHandTargetPreview);
+      $('handCards').addEventListener('focusin',showHandTargetPreview);
+      $('handCards').addEventListener('focusout',leaveHandTargetPreview);
+    }
     function installTouchCardDrag() {
       const mat = $('playmatPanel'), hand = $('handCards');
       let gesture = null, suppressClickUntil = 0, lastTap = null, cancelInspectTouchEnd = false;
@@ -24016,7 +24043,7 @@
       if (attachedTool) return {side,zone:'attached-tool',id:attachedTool,hostId:toolHost};
       return id ? {side,zone,id} : null;
     }
-    installTouchCardDrag();
+    if (!onlineDuelRoom) installTouchCardDrag();
     $('handCards').addEventListener('dragstart',beginHandCardDrag);
     for (const id of ['youRow','codexRow','battleCenter']) {
       $(id).addEventListener('dragstart',beginBoardPokemonDrag);
@@ -24081,6 +24108,7 @@
     showValidation('you'); showValidation('codex'); render();
     if (window.location?.hash) showAddressedPage();
   </script>
+  <script src="assets/duel-playmat.js?v=2"></script>
   <script src="assets/pokedex-sync.js?v=6"></script>
   <script src="assets/hub-collection.js?v=1"></script>
 </body>

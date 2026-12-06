@@ -12,7 +12,6 @@
   const deckForm = el('duelDeckForm');
   const deckOptions = deckForm.elements.deck;
   const deckData = new Map();
-  const mat = mountDuelPlaymat(el('duelMatch'),sendMatch,returnToLobby,()=>moving);
   const allowedErrors = new Set([
     'This room is unavailable or has expired.','This room is unavailable or full.','This room is unavailable.',
     'This coin choice is no longer available.','Only the coin winner can choose who starts.',
@@ -41,15 +40,19 @@
   function render() {
     const signedIn = Boolean(client.getSession());
     const playing = signedIn && Boolean(duel?.match);
+
+    if (playing && room && !room.closed) {
+      const url = new URL('index.html',location.href);
+      url.searchParams.set('duel',room.code);
+      location.replace(url.href);
+      return;
+    }
     el('duelAuth').hidden = signedIn;
-    el('duelSignOut').hidden = !signedIn || playing;
+    el('duelSignOut').hidden = !signedIn;
     el('duelLobby').hidden = !signedIn || Boolean(room);
-    el('duelRoom').hidden = !signedIn || !room || playing;
+    el('duelRoom').hidden = !signedIn || !room;
     el('duelEnterButton').textContent = invite ? 'Join private room' : 'Create private room';
-    document.querySelector('.duel-page').classList.toggle('is-playing',playing);
-    document.querySelector('.duel-intro').hidden = playing;
-    mat.render(playing?duel:null);
-    if (!signedIn || !room || playing) return;
+    if (!signedIn || !room) return;
 
     const players = el('duelPlayers');
     const names = [['Host',room.host,room.hostReady],['Guest',room.guest || 'Waiting for a friend',room.guestReady]];

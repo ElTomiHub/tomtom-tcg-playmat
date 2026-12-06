@@ -72,12 +72,14 @@ function bindOnlineDuelEngine() {
     function publicCard(card) {
       if (!card) return null;
       const {id,name,setCode,cardNumber} = card;
-      const {category,trainerType,stage,effect,effectText,text,description,attacks,abilities,rules,image,types,weakness,resistance,retreat} = card.meta || {};
-      return {id,name,setCode,cardNumber,image,category,trainerType,stage,types,weakness,resistance,retreat,
+      const {category,trainerType,stage,effect,effectText,text,description,attacks,abilities,rules,image,types,weaknesses,resistances,retreat} = card.meta || {};
+      const attachment = ({id,name,setCode,cardNumber,language,meta})=>({id,name,setCode,cardNumber,language,
+        image:meta?.image,text:meta?.effect,energyType:meta?.energyType,trainerType:meta?.trainerType});
+      return {id,name,setCode,cardNumber,language:card.language || card.meta?.language,image,category,trainerType,stage,types,weaknesses,resistances,retreat,
         hp:(category==='Pokemon'||isOpeningDoll(card)) ? effectivePokemonHp(card) : null,
         damage:card.damage || 0, conditions:(card.conditions || []).map(c=>c.type),
-        energy:(card.energy || []).map(c=>({name:c.name,image:c.meta?.image})),
-        tools:(card.tools || []).map(c=>({name:c.name,image:c.meta?.image})),
+        energy:(card.energy || []).map(attachment),
+        tools:(card.tools || []).map(attachment),
         rules:Array.isArray(rules)?rules:[],text:effect || effectText || text || description || '',
         attacks:(attacks || []).map(({name,cost,damage,effect})=>({name,cost,damage,effect})),
         abilities:(abilities || []).map(({name,effect,text})=>({name,text:text||effect}))
@@ -191,7 +193,11 @@ function bindOnlineDuelEngine() {
         case 'mulligan_bonus': {
           const maximum = list.find(item=>item.kind==='mulligan_bonus').max;
           if (!Number.isInteger(action.count) || action.count<0 || action.count>maximum) fail('Choose a valid number of bonus cards.');
-          for (let i=0;i<action.count;i++) p.hand.push(p.deck.pop());
+          for (let i=0;i<action.count;i++) {
+            const card = p.deck.pop();
+            p.hand.push(card);
+            p.bonusOpeningIds.push(card.id);
+          }
           game.openingBonus[side] = true;
           label = p.name+' took '+action.count+' bonus card'+(action.count===1?'':'s')+'.';
           break;
@@ -268,7 +274,7 @@ function bindOnlineDuelEngine() {
         return {name:p.name,deckName:owner===side?p.deckName:null,active:p.active?card(p.active):null,
           bench:p.bench.map(card),discard:p.discard.map(publicCard),lost:p.lost.map(publicCard),
           handCount:p.hand.length, deckCount:p.deck.length, prizeCount:p.prizes.length,
-          ...(owner===side ? {hand:p.hand.map(publicCard)} : {}),
+          ...(owner===side ? {hand:p.hand.map(publicCard),bonusOpeningIds:p.bonusOpeningIds} : {}),
           ...(game.phase==='setup' ? {ready:Boolean(game.openingReady[owner]),mulligans:p.mulligans} : {})
         };
       };
@@ -276,7 +282,7 @@ function bindOnlineDuelEngine() {
         yourPromotion:game.pendingPromotion===side,opponentPromotion:game.pendingPromotion===opp,
         winner:game.phase==='finished' ? game.winner===side?'you':game.winner?'opponent':'draw' : null,
         reason:game.finishReason||null,you:field(side),opponent:field(opp),
-        stadium:publicCard(game.stadium?.card),actions:locked?{hand:{},board:{},main:[],stadium:[]}:actions(side)};
+        stadium:publicCard(game.stadium?.card),stadiumOwner:game.stadium ? game.stadium.owner===side?'you':'opponent' : null,actions:locked?{hand:{},board:{},main:[],stadium:[]}:actions(side)};
     }
 
     return {validateDeck,start,load,apply,view,publicCard};

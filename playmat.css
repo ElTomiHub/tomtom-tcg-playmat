@@ -3591,3 +3591,20 @@ button.recap-marker:hover, button.recap-marker:focus-visible { border-color: #f5
   #matchLayout .side-piles { display: grid; gap: 2px; }
   #matchLayout .side-piles .pile-zone { height: 28px; }
 }
+/* The online view uses the same board, card dock and side panels as local play. */
+html[data-online-duel] #mainMenu,
+html[data-online-duel] #reportProblemBtn,
+html[data-online-duel] #mobileReportBtn,
+html[data-online-duel] #backupToolsBtn,
+html[data-online-duel] #cardActionMenu .dock-card-buttons,
+html[data-online-duel] #cancelMatchBtn,
+html[data-online-duel] #undoBtn,
+html[data-online-duel] #matchBoardToolbar .toolbar-left,
+html[data-online-duel] #matchActivityPanel .chat-card,
+html[data-online-duel] #startGameBtn { display: none !important; }
+
+.online-duel-loading { margin: 20px auto; max-width: 430px; padding: 20px; }
+.online-card-actions, .online-match-tools, .online-target-alternatives { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.online-target-alternatives p { flex-basis: 100%; margin: 5px 0; }
+.online-target-alternatives:empty, .online-match-tools:empty { display: none; }
+html[data-online-duel] .online-drop-target { outline: 2px solid #e9c466; outline-offset: -2px; }

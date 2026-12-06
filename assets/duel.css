@@ -16,51 +16,8 @@
 .duel-password { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .duel-password input { flex: 1 1 160px; min-width: 0; }
 #duelAuthToggle { margin-top: 14px; }
-.duel-page.is-playing { width: min(1220px, 100%); }
 .duel-page form textarea { display: block; width: 100%; resize: vertical; }
 #duelDeckPanel, #duelLockedDeck { margin-block: 12px; }
 #duelCustomDeck { margin: 0; }
 #duelCustomDeck label + label { margin-top: 10px; }
 #duelDeckWarnings { color: #f4d58b; }
-#duelMatch { min-width: 0; }
-.duel-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); gap: 12px; align-items: start; }
-.duel-field { display: grid; gap: 8px; min-width: 0; background: #102d4c; border: 1px solid #405776; border-radius: 12px; padding: 12px; }
-.duel-side { display: grid; gap: 8px; padding: 10px; border-radius: 10px; background: #152542; }
-.duel-side.you { background: #17395c; }
-.duel-player-line, .duel-match-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-.duel-player-line h3, .duel-match-header h2 { margin: 0; }
-.duel-zone { display: grid; gap: 4px; min-width: 0; justify-content: center; text-align: center; }
-.duel-zone-title, .duel-piles { font-size: .82rem; color: #c5d5e6; }
-.duel-bench, .duel-hand, .duel-choice-cards { display: flex; align-items: flex-start; gap: 7px; overflow-x: auto; padding: 3px; }
-.duel-bench { justify-content: safe center; }
-.duel-hand { margin-top: 6px; }
-.duel-card { position: relative; flex: 0 0 clamp(68px, 10vw, 105px); width: clamp(68px, 10vw, 105px); min-width: 0; display: grid; gap: 4px; line-height: 1.2; padding: 4px; font-size: .78rem; background: #0e233d; border: 1px solid #637a93; border-radius: 8px; overflow-wrap: anywhere; }
-.duel-card img { width: 100%; display: block; aspect-ratio: 5/7; object-fit: contain; border-radius: 4px; }
-.duel-card[aria-pressed="true"], .duel-card.duel-target { border-color: #f3ce78; outline: 2px solid #f3ce78; outline-offset: -2px; }
-.duel-card.duel-target { background: #4e431d; }
-.duel-card.duel-facedown, .duel-empty-slot { width: 76px; min-height: 92px; display: grid; place-content: center; padding: 6px; }
-.duel-card.duel-facedown { background: #102a50; color: #f4d58b; }
-.duel-empty-slot { border: 1px dashed #7187a1; border-radius: 8px; color: #b5c5d7; font-size: .8rem; }
-.duel-card-damage { position: absolute; inset: 5px 5px auto auto; background: #7e222a; color: white; padding: 3px 5px; border-radius: 11px; font-weight: bold; }
-.duel-match-tools { margin-block: 10px; }
-.duel-selected-actions { align-items: center; padding: 8px; border-radius: 8px; background: #0e233d; }
-.duel-selected-actions strong { margin-right: 4px; }
-.duel-match-status { margin: 8px 0; color: #f3d88b; }
-.duel-stadium { justify-content: center; display: flex; text-align: center; align-items: center; gap: 7px; color: #c5d5e6; }
-.duel-sidebar { display: grid; gap: 10px; min-width: 0; }
-.duel-sidebar section, .duel-choice-panel { border: 1px solid #405776; background: #0f2741; border-radius: 10px; padding: 12px; }
-.duel-sidebar h3, .duel-choice-panel h3 { margin: 0 0 7px; font-size: 1rem; }
-.duel-sidebar p { margin: 6px 0; }
-.duel-activity { margin: 0; max-height: 245px; overflow-y: auto; padding-left: 20px; line-height: 1.5; overflow-wrap: anywhere; }
-.duel-activity li + li { margin-top: 4px; }
-.duel-choice-panel { margin-bottom: 10px; }
-.duel-choice-cards { flex-wrap: wrap; overflow-y: auto; max-height: 330px; margin-bottom: 8px; }
-.duel-choice-cards button:disabled { opacity: .6; }
-.duel-match-actions button, .duel-choice-panel button { margin: 1px; }
-.duel-match-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-@media (max-width: 760px) {
-  .duel-board { grid-template-columns: minmax(0, 1fr); }
-  .duel-field, .duel-side { padding: 7px; }
-  .duel-choice-panel { position: sticky; top: 0; z-index: 2; }
-  .duel-choice-cards { max-height: 40vh; }
-}
