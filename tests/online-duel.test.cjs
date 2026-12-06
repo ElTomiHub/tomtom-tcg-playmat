@@ -1,0 +1,165 @@
+const assert = require('node:assert/strict');
+const {test,before,after} = require('node:test');
+const {execFileSync} = require('node:child_process');
+const {mkdtempSync,copyFileSync,rmSync} = require('node:fs');
+const {tmpdir} = require('node:os');
+const {join} = require('node:path');
+const {pathToFileURL} = require('node:url');
+const {randomUUID} = require('node:crypto');
+
+let dir, handleDuel, catalog;
+before(async()=>{
+  dir = mkdtempSync(join(tmpdir(),'tomtom-duel-test-'));
+  const root = join(__dirname,'..');
+  execFileSync(process.execPath,[join(root,'scripts','build-duel-engine.cjs'),dir]);
+  copyFileSync(join(root,'supabase','functions','duel-match','match.mjs'),join(dir,'match.mjs'));
+  ({handleDuel} = await import(pathToFileURL(join(dir,'match.mjs')).href));
+  ({catalog} = await import(pathToFileURL(join(dir,'catalog.generated.mjs')).href));
+});
+after(()=>{ if (dir) rmSync(dir,{recursive:true,force:true}); });
+
+async function createRoom(first = 'guest') {
+  const code = randomUUID();
+  const room = {host:'Host',guest:'Guest',hostFace:null,first:null,result:null,closed:false,revision:0,state:null};
+  const db = seat => ({
+    load:async()=>structuredClone({...room,seat}),
+    save:async(_,revision,expectedFirst,unflipped,state)=>{
+      if (revision!==room.revision || expectedFirst!==room.first || unflipped && room.hostFace) return null;
+      room.state=JSON.parse(JSON.stringify(state));
+      return ++room.revision;
+    }
+  });
+  const call=(seat,op,fields={})=>handleDuel({op,room:code,revision:room.revision,requestId:randomUUID(),...fields},db(seat));
+  const move=(seat,action,fields)=>call(seat,'move',{action,...fields});
+  for (const [seat,name] of [['host','Peter Dragonite'],['guest','Iono Fan']]) {
+    const deck=catalog.decks.find(row=>row.name===name);
+    await call(seat,'deck',{name:deck.name,text:deck.decklist});
+  }
+  room.hostFace='heads';
+  room.first=first;
+  room.result=first==='host'?'heads':'tails';
+  await call('host','read');
+  return {room,call,move};
+}
+
+async function chooseOpening(duel,seat) {
+  let state=await duel.call(seat,'read');
+  if (state.match.actions.main.some(action=>action.kind==='mulligan_bonus'))
+    state=await duel.move(seat,{kind:'mulligan_bonus',count:0});
+  const active=Object.entries(state.match.actions.hand).find(([,actions])=>actions.some(a=>a.kind==='active'))[0];
+  state=await duel.move(seat,{kind:'active',card:active});
+  const bench=Object.entries(state.match.actions.hand).find(([,actions])=>actions.some(a=>a.kind==='bench'))?.[0];
+  if (bench) await duel.move(seat,{kind:'bench',card:bench});
+  return duel.move(seat,{kind:'setup_ready'});
+}
+
+test('duels lock both decks, protect opening cards and resume the same turn after a reload',async()=>{
+  const duel=await createRoom();
+  const before=await duel.call('host','read');
+  assert.equal(before.match.phase,'setup');
+  assert.equal(before.match.opponent.hand,undefined);
+  const hidden=duel.room.state.game.players.codex.hand[0];
+  assert.ok(!JSON.stringify(before).includes(hidden.id));
+  await chooseOpening(duel,'host');
+  assert.deepEqual((await duel.call('guest','read')).match.opponent.active,{hidden:true});
+  assert.equal((await chooseOpening(duel,'guest')).match.yours,true);
+  const host=await duel.call('host','read');
+  assert.equal(host.match.phase,'play');
+  assert.equal(host.match.yours,false);
+  assert.equal(host.match.you.prizeCount,6);
+  assert.ok(host.match.opponent.active.name);
+  await assert.rejects(duel.move('host',{kind:'pass'}),/unavailable/);
+  const requestId=randomUUID();
+  const revision=duel.room.revision;
+  await duel.move('guest',{kind:'pass'},{requestId,revision});
+  const reloaded=await duel.move('guest',{kind:'pass'},{requestId,revision});
+  assert.equal(reloaded.match.turnNumber,2);
+  await assert.rejects(duel.move('host',{kind:'pass'},{revision}),/changed/);
+  assert.equal((await duel.call('host','read')).match.yours,true);
+  assert.equal((await duel.move('host',{kind:'concede'})).match.winner,'opponent');
+  assert.equal((await duel.call('guest','read')).match.winner,'you');
+});
+
+test('a deck search pauses for the acting player and keeps the inspected deck private',async()=>{
+  const duel=await createRoom('host');
+  await chooseOpening(duel,'host');
+  await chooseOpening(duel,'guest');
+  const actor=duel.room.state.game.players.you;
+  const find=card=>card.name==='Nest Ball';
+  if (!actor.hand.some(find)) {
+    const index=actor.deck.findIndex(find);
+    assert.ok(index>=0);
+    actor.hand.push(...actor.deck.splice(index,1,actor.hand.pop()));
+  }
+  const item=actor.hand.find(find);
+  assert.ok(item);
+  const waiting=await duel.move('host',{kind:'trainer',card:item.id});
+  assert.equal(waiting.choice.kind,'cards');
+  assert.equal(waiting.choice.canCancel,false);
+  assert.ok(waiting.choice.candidates.length);
+  const requested=waiting.choice.candidates[0].id;
+  const other=await duel.call('guest','read');
+  assert.equal(other.waitingFor,'host');
+  assert.equal(other.choice,undefined);
+  assert.ok(!JSON.stringify(other).includes(requested));
+  await assert.rejects(duel.call('guest','answer',{step:waiting.choice.step,answer:[requested]}),/other player/);
+  await assert.rejects(duel.call('host','answer',{step:waiting.choice.step,answer:['missing']}),/eligible/);
+  const completed=await duel.call('host','answer',{step:waiting.choice.step,answer:[requested]});
+  assert.equal(completed.choice,undefined);
+  assert.ok(completed.match.you.bench.some(card=>card.id===requested));
+  assert.ok(completed.match.you.discard.some(card=>card.id===item.id));
+});
+
+test('a complete duel ends at deck-out with the correct winner on both screens',async()=>{
+  const duel=await createRoom();
+  await chooseOpening(duel,'host');
+  let state=await chooseOpening(duel,'guest');
+  for (let turn=0;turn<120 && state.match.phase==='play';turn++) {
+    const side=duel.room.state.game.turn==='you'?'host':'guest';
+    state=await duel.move(side,{kind:'pass'});
+  }
+  assert.equal(state.match.phase,'finished');
+  const host=await duel.call('host','read'), guest=await duel.call('guest','read');
+  assert.equal(host.match.phase,'finished');
+  assert.match(host.match.reason,/could not draw/);
+  assert.equal([host.match.winner,guest.match.winner].sort().join(','),'opponent,you');
+});
+
+test('an attack awards a Prize and waits for the human guest to promote',async()=>{
+  const duel=await createRoom('host');
+  await chooseOpening(duel,'host');
+  await chooseOpening(duel,'guest');
+  await duel.move('host',{kind:'pass'});
+  await duel.move('guest',{kind:'pass'});
+  const {you,codex} = duel.room.state.game.players;
+  function take(owner,predicate) {
+    for (const zone of ['deck','hand','prizes','bench']) {
+      const i=owner[zone].findIndex(predicate);
+      if (i<0) continue;
+      const [card]=owner[zone].splice(i,1);
+      if (zone==='prizes') owner.prizes.push(owner.deck.pop());
+      return card;
+    }
+    throw Error('The test card is missing.');
+  }
+  const attacker=take(you,card=>card.name==='Dragonite ex');
+  you.bench.push(you.active);
+  you.active=attacker;
+  attacker.energy.push(take(you,card=>card.name==='Water Energy'),take(you,card=>card.name==='Lightning Energy'));
+  if (!codex.bench.length) codex.bench.push(take(codex,card=>card.meta.stage==='Basic'));
+
+  const before=await duel.call('host','read');
+  const meteor=before.match.actions.board[attacker.id].find(action=>action.kind==='attack' && action.label==='Meteor Break');
+  assert.ok(meteor);
+  const result=await duel.move('host',{kind:'attack',card:attacker.id,index:meteor.index});
+  assert.equal(result.match.you.prizeCount,5);
+  assert.equal(result.match.opponent.active,null);
+  assert.equal(result.match.opponentPromotion,true);
+  assert.ok(result.events.some(text=>/^Coin flips · (Heads|Tails)$/.test(text)));
+  const guest=await duel.call('guest','read');
+  const promoted=guest.match.you.bench[0].id;
+  const next=await duel.move('guest',{kind:'promote',card:promoted});
+  assert.equal(next.match.you.active.id,promoted);
+  assert.equal(next.match.yours,true);
+  assert.equal(next.match.turnNumber,4);
+});

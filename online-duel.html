@@ -6,14 +6,16 @@
   <meta name="referrer" content="no-referrer">
   <title>Online duel setup · Tomtom TCG Hub</title>
   <link rel="stylesheet" href="assets/pokedex.css?v=27">
-  <link rel="stylesheet" href="assets/duel.css?v=2">
-  <script defer src="assets/library-sync.js?v=10"></script>
-  <script defer src="assets/online-duel.js?v=2"></script>
+  <link rel="stylesheet" href="assets/duel.css?v=3">
+  <script defer src="assets/library-sync.js?v=11"></script>
+  <script defer src="assets/starter-library.js"></script>
+  <script defer src="assets/duel-playmat.js?v=1"></script>
+  <script defer src="assets/online-duel.js?v=3"></script>
 </head>
 <body>
 <main class="duel-page">
   <header class="heading"><a class="lobby-logo" href="./" aria-label="Tomtom TCG Hub"><img src="logo.png" alt="" width="40" height="40"></a><h1>Online duel setup</h1></header>
-  <p class="duel-intro">Create a private room, invite a friend, and decide who goes first. This preview ends after the starting player is chosen.</p>
+  <p class="duel-intro">Create a private room, invite a friend, and play a live match with your own decks.</p>
   <section id="duelAuth" class="panel">
     <h2 id="duelAuthHeading">Sign in</h2>
     <form id="duelLogin" aria-labelledby="duelAuthHeading">
@@ -50,10 +52,27 @@
     <h2>Private room</h2>
     <dl id="duelPlayers"></dl>
     <button type="button" id="duelInvite">Copy invite link</button>
+    <section id="duelDeckPanel" hidden>
+      <h3>Choose your deck</h3>
+      <form id="duelDeckForm">
+        <label>Saved deck <select name="deck" required></select></label>
+        <div id="duelCustomDeck" hidden>
+          <label>Deck name <input name="deckName" maxlength="65"></label>
+          <label>Deck list <textarea name="deckList" rows="8" maxlength="12000" spellcheck="false" placeholder="Paste a 60-card Limitless export"></textarea></label>
+        </div>
+        <button class="primary">Lock in deck</button>
+      </form>
+      <div id="duelLockedDeck" hidden>
+        <p id="duelLockedName"></p>
+        <p id="duelDeckWarnings" hidden></p>
+        <button type="button" id="duelUnlock">Change deck</button>
+      </div>
+    </section>
     <p id="duelCoinState" role="status"></p>
     <div id="duelChoices" class="duel-actions"></div>
     <button type="button" id="duelClose">Close room</button>
   </section>
+  <section id="duelMatch" hidden></section>
   <button type="button" id="duelSignOut" hidden>Sign out of online duels</button>
   <p id="duelStatus" role="status" aria-live="polite"></p>
 </main>

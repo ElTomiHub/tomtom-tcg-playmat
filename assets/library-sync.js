@@ -111,6 +111,10 @@ function createLibrarySyncClient({projectUrl,publishableKey,storage,fetcher,cloc
       return request('/auth/v1/user',{method:'PUT',token,body:{password}});
     },
     duelRoom:(operation,room_code,input)=>rpc('playmat_duel_room',{operation,room_code,input}),
+    async duelMatch(input) {
+      const session = await currentSession();
+      return request('/functions/v1/duel-match',{body:input,token:session.access_token});
+    },
     async signOut() {
       const session = getSession();
       if (!session) return;

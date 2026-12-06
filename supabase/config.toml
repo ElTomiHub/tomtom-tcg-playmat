@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.duel-account]
 verify_jwt = false
+
+[functions.duel-match]
+verify_jwt = false
