@@ -63,6 +63,7 @@ function clearMatchState(state) {
   state.game = null;
   state.events = [];
   state.receipts = [];
+  state.lastMove = null;
 }
 
 function addEvents(state, before, outcome) {
@@ -93,7 +94,7 @@ function project(room,state) {
   const deck = state.decks[seat];
   const pending = state.pending;
   const response = {seat,revision,first,closed,ready:{host:Boolean(state.decks.host),guest:Boolean(state.decks.guest)},
-    deck:deck?{name:deck.name,warnings:deck.warnings}:null,events:state.events,match:null};
+    deck:deck?{name:deck.name,warnings:deck.warnings}:null,events:state.events,match:null,lastMove:state.lastMove || null};
   if (!state.game) return response;
   const engine = createDuelEngine({catalog,random:entropy,choose:()=>null});
   engine.load(state.game);
@@ -141,6 +142,10 @@ export async function handleDuel(input, db) {
     return project(room,state);
   }
 
+  if (!mutating && state.game && input.knownRevision === room.revision) {
+    return {unchanged:true,revision:room.revision};
+  }
+
   let changed = false, requireUnflipped = false, notice;
   if (input.op==='deck') {
     if (!room.guest) throw new DuelError(409,'Wait for your opponent to join.');
@@ -154,22 +159,28 @@ export async function handleDuel(input, db) {
     changed = requireUnflipped = true;
   } else if (input.op==='move' || input.op==='answer') {
     if (!state.game || state.game.phase==='finished') throw new DuelError(409,'There is no match in progress.');
-    let result;
+    let result, command, actingSeat = seat;
     if (input.op==='answer') {
       const pending = state.pending;
       if (!pending || pending.choice.seat!==seat || pending.choice.step!==input.step) {
         throw new DuelError(409,'That choice has been answered or belongs to the other player.');
       }
       if (!checkAnswer(pending.choice,input.answer)) throw new DuelError(422,'Choose from the eligible options.');
-      result = await runMove(state,pending.seat,pending.command,[...pending.answers,input.answer],pending.draws);
+      ({seat:actingSeat,command} = pending);
+      result = await runMove(state,actingSeat,command,[...pending.answers,input.answer],pending.draws);
     } else {
-      const command = actionFrom(input.action);
+      command = actionFrom(input.action);
       if (state.pending && command.kind!=='concede') throw new DuelError(409,'Finish the pending choice before making another move.');
       result = await runMove(state,seat,command);
     }
     if (result.pending) state.pending = result.pending;
     else {
       addEvents(state,state.game,result.outcome);
+      if (result.outcome.label) {
+        // The caption already enters the shared move history. Only attacks point at a public card.
+        state.lastMove = {revision:room.revision+1,seat:actingSeat,kind:command.kind,label:result.outcome.label,
+          ...(command.kind==='attack' && command.card ? {attacker:command.card} : {})};
+      }
       notice = result.outcome.notice;
       state.game = result.outcome.game;
       state.pending = null;

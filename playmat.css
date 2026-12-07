@@ -3608,3 +3608,44 @@ html[data-online-duel] #startGameBtn { display: none !important; }
 .online-target-alternatives p { flex-basis: 100%; margin: 5px 0; }
 .online-target-alternatives:empty, .online-match-tools:empty { display: none; }
 html[data-online-duel] .online-drop-target { outline: 2px solid #e9c466; outline-offset: -2px; }
+
+html[data-online-duel] #matchField { position: relative; }
+.online-attack-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.online-attack-bar[hidden] { display: none; }
+.online-attack-button { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; }
+.online-attack-button span { border-inline-start: 1px solid #30221052; padding-inline-start: 6px; font-variant-numeric: tabular-nums; }
+html[data-online-duel] .hand-card.online-playable:not(.selected) { outline: 1px solid #e9c466a8; outline-offset: -1px; }
+html[data-online-duel] .hand-card.online-sending-card { opacity: .52; }
+html[data-online-duel] .online-placement { outline: 2px solid #f3cf71; outline-offset: -2px; }
+html[data-online-duel] .playmat-turn-status[data-turn="you"] strong { color: #ffe3a0; }
+html[data-online-duel] .playmat-turn-status[data-turn="codex"] strong { color: #c1daf4; }
+
+.online-turn-cue {
+  position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; z-index: 12;
+  max-inline-size: calc(100% - 24px); padding: .4em 1.1em; border: 1px solid #748fba;
+  border-radius: 8px; background: #152d4ef3; color: #ecf5ff;
+  box-shadow: 0 5px 18px #050f2188; text-align: center;
+  font-size: clamp(14px,2vw,22px); font-weight: 800; pointer-events: none;
+}
+.online-turn-cue[data-kind="you"], .online-turn-cue[data-kind="finish"] { border-color: #dfb65f; color: #ffe3a0; }
+.online-turn-cue[hidden] { display: none; }
+.online-move-layer { position: fixed; inset: 0; z-index: 85; pointer-events: none; }
+.online-move-layer > * { position: absolute; pointer-events: none; }
+.online-card-in-flight { border-radius: 5px; object-fit: contain; opacity: .48; filter: drop-shadow(0 7px 9px #000b); }
+.online-move-number {
+  translate: -50% -95%; white-space: nowrap; padding: 4px 8px;
+  border-radius: 7px; border: 1px solid currentColor; background: #101e32f5;
+  color: #ffe3a0; font-weight: 850; font-size: clamp(11px,2.2vw,16px);
+  font-variant-numeric: tabular-nums; animation: online-move-float .76s ease-out both;
+}
+.online-move-number[data-kind="damage"] { color: #ffc1b4; }
+@keyframes online-move-float {
+  0% { opacity: 0; transform: translateY(7px); }
+  16%, 73% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-15px); }
+}
+@media (prefers-reduced-motion: reduce) { .online-move-number { animation: none; } }
+@media (max-width:600px) {
+  .online-attack-button { max-inline-size: min(168px,43vw); min-height: 32px; font-size: 10px; }
+  .online-attack-bar { gap: 4px; }
+}

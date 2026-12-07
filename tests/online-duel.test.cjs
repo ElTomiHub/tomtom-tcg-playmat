@@ -6,6 +6,7 @@ const {tmpdir} = require('node:os');
 const {join} = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {randomUUID} = require('node:crypto');
+const {watchDuelRoom} = require('../assets/duel-realtime.js');
 
 let dir, handleDuel, catalog;
 before(async()=>{
@@ -157,6 +158,7 @@ test('an attack awards a Prize and waits for the human guest to promote',async()
   assert.equal(result.match.opponent.active,null);
   assert.equal(result.match.opponentPromotion,true);
   assert.ok(result.events.some(text=>/^Coin flips · (Heads|Tails)$/.test(text)));
+  assert.deepEqual(result.lastMove,{revision:result.revision,seat:'host',kind:'attack',label:'Dragonite ex used Meteor Break.',attacker:attacker.id});
   const guest=await duel.call('guest','read');
   const promoted=guest.match.you.bench[0].id;
   const next=await duel.move('guest',{kind:'promote',card:promoted});
@@ -205,4 +207,58 @@ test('Jolting Charge searches for two of each printed Energy type and can split 
     ['Grass Energy','Lightning Energy','Lightning Energy']);
   assert.equal(waiting.match.you.deckCount,before.match.you.deckCount-4);
   assert.equal(duel.room.state.game.players.codex.active.damage,codex.active.damage);
+});
+
+test('unchanged reads avoid a full board response and a stale revision gets the latest turn',async()=>{
+  const duel = await createRoom('host');
+  await chooseOpening(duel,'host');
+  const snapshot = await chooseOpening(duel,'guest');
+  assert.deepEqual(await duel.call('guest','read',{knownRevision:snapshot.revision}),{unchanged:true,revision:snapshot.revision});
+  const updated = await duel.move('host',{kind:'pass'});
+  const other = await duel.call('guest','read',{knownRevision:snapshot.revision});
+  assert.equal(other.revision,updated.revision);
+  assert.equal(other.match.yours,true);
+  assert.equal(other.match.opponent.hand,undefined);
+  assert.ok(!('attacker' in other.lastMove));
+  duel.room.closed = true;
+  assert.equal((await duel.call('guest','read',{knownRevision:updated.revision})).closed,true);
+});
+
+test('the private revision socket uses room-scoped authentication and accepts only revision notices',()=>{
+  let socket;
+  class TestSocket {
+    constructor(url) { this.url=url; this.readyState=1; this.listeners={}; this.sent=[]; socket=this; }
+    addEventListener(event,listen) { this.listeners[event]=listen; }
+    send(text) { this.sent.push(JSON.parse(text)); }
+    emit(frame) { this.listeners.message({data:JSON.stringify(frame)}); }
+    close() { this.readyState=3; this.listeners.close(); }
+  }
+  let session={userId:'host',access_token:'old-token'};
+  const room=randomUUID(), revisions=[], states=[];
+  const watcher=watchDuelRoom({projectUrl:'https://example.supabase.co',publishableKey:'sb_publishable_test',room,
+    readSession:()=>session,onRevision:revision=>revisions.push(revision),onStatus:state=>states.push(state),Socket:TestSocket});
+  try {
+    watcher.sync();
+    assert.equal(new URL(socket.url).protocol,'wss:');
+    assert.ok(!socket.url.includes('old-token'));
+    socket.listeners.open();
+    const [join]=socket.sent;
+    assert.equal(join.topic,'realtime:playmat-duel:'+room);
+    assert.equal(join.payload.config.private,true);
+    assert.equal(join.payload.access_token,session.access_token);
+    const broadcast=(topic,event,revision)=>socket.emit({topic,event:'broadcast',payload:{event,payload:{revision}}});
+    broadcast(join.topic,'revision',3);
+    assert.deepEqual(revisions,[]);
+    socket.emit({topic:join.topic,event:'phx_reply',ref:join.ref,payload:{status:'ok'}});
+    broadcast('realtime:unrelated','revision',4);
+    broadcast(join.topic,'other',5);
+    broadcast(join.topic,'revision','6');
+    broadcast(join.topic,'revision',7);
+    assert.deepEqual(revisions,[7]);
+    session={...session,access_token:'new-token'};
+    watcher.sync();
+    assert.deepEqual(socket.sent.at(-1).payload,{access_token:'new-token'});
+    assert.deepEqual(states,[true]);
+  } finally { watcher.close(); }
+  assert.deepEqual(states,[true,false]);
 });
