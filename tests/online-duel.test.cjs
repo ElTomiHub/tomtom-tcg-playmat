@@ -18,7 +18,7 @@ before(async()=>{
 });
 after(()=>{ if (dir) rmSync(dir,{recursive:true,force:true}); });
 
-async function createRoom(first = 'guest') {
+async function createRoom(first = 'guest', hostDeck = null) {
   const code = randomUUID();
   const room = {host:'Host',guest:'Guest',hostFace:null,first:null,result:null,closed:false,revision:0,state:null};
   const db = seat => ({
@@ -32,7 +32,7 @@ async function createRoom(first = 'guest') {
   const call=(seat,op,fields={})=>handleDuel({op,room:code,revision:room.revision,requestId:randomUUID(),...fields},db(seat));
   const move=(seat,action,fields)=>call(seat,'move',{action,...fields});
   for (const [seat,name] of [['host','Peter Dragonite'],['guest','Iono Fan']]) {
-    const deck=catalog.decks.find(row=>row.name===name);
+    const deck=(seat==='host' && hostDeck) || catalog.decks.find(row=>row.name===name);
     await call(seat,'deck',{name:deck.name,text:deck.decklist});
   }
   room.hostFace='heads';
@@ -40,6 +40,17 @@ async function createRoom(first = 'guest') {
   room.result=first==='host'?'heads':'tails';
   await call('host','read');
   return {room,call,move};
+}
+
+function take(owner,predicate) {
+  for (const zone of ['deck','hand','prizes','bench']) {
+    const i=owner[zone].findIndex(predicate);
+    if (i<0) continue;
+    const [card]=owner[zone].splice(i,1);
+    if (zone==='prizes') owner.prizes.push(owner.deck.pop());
+    return card;
+  }
+  throw Error('The test card is missing.');
 }
 
 async function chooseOpening(duel,seat) {
@@ -132,16 +143,6 @@ test('an attack awards a Prize and waits for the human guest to promote',async()
   await duel.move('host',{kind:'pass'});
   await duel.move('guest',{kind:'pass'});
   const {you,codex} = duel.room.state.game.players;
-  function take(owner,predicate) {
-    for (const zone of ['deck','hand','prizes','bench']) {
-      const i=owner[zone].findIndex(predicate);
-      if (i<0) continue;
-      const [card]=owner[zone].splice(i,1);
-      if (zone==='prizes') owner.prizes.push(owner.deck.pop());
-      return card;
-    }
-    throw Error('The test card is missing.');
-  }
   const attacker=take(you,card=>card.name==='Dragonite ex');
   you.bench.push(you.active);
   you.active=attacker;
@@ -162,4 +163,46 @@ test('an attack awards a Prize and waits for the human guest to promote',async()
   assert.equal(next.match.you.active.id,promoted);
   assert.equal(next.match.yours,true);
   assert.equal(next.match.turnNumber,4);
+});
+
+test('Jolting Charge searches for two of each printed Energy type and can split the attachments',async()=>{
+  const decklist = '4 Joltik SV7 108\n4 Dratini SVD 88\n18 Grass Energy MEE 1\n22 Lightning Energy MEE 4\n12 Water Energy MEE 3';
+  const duel = await createRoom('guest',{name:'Jolting Charge test',decklist});
+  await chooseOpening(duel,'host');
+  await chooseOpening(duel,'guest');
+  await duel.move('guest',{kind:'pass'});
+  const {you,codex} = duel.room.state.game.players;
+  if (you.active.name!=='Joltik') {
+    const joltik = take(you,card=>card.name==='Joltik');
+    you.bench.push(you.active);
+    you.active = joltik;
+  }
+  if (!you.bench.length) you.bench.push(take(you,card=>card.name==='Dratini'));
+  const attacker = you.active, bench = you.bench[0];
+  attacker.energy.push(take(you,card=>card.name==='Water Energy'));
+  const before = await duel.call('host','read');
+  assert.equal(attacker.meta.language,'ja');
+  const attack = before.match.actions.board[attacker.id].find(action=>action.label==='Jolting Charge');
+  assert.ok(attack);
+  const answer = (state,ids) => duel.call('host','answer',{step:state.choice.step,answer:ids});
+  let waiting = await duel.move('host',{kind:'attack',card:attacker.id,index:attack.index});
+  for (const [type, targets] of [['Grass',[attacker.id,bench.id]],['Lightning',[bench.id,bench.id]]]) {
+    assert.equal(waiting.choice.max,2);
+    assert.ok(waiting.choice.candidates.length>=3);
+    assert.ok(waiting.choice.candidates.every(card=>card.name===type+' Energy'));
+    const ids = waiting.choice.candidates.slice(0,3).map(card=>card.id);
+    await assert.rejects(answer(waiting,ids),/eligible/);
+    const guest = await duel.call('guest','read');
+    assert.equal(guest.choice,undefined);
+    assert.ok(!JSON.stringify(guest).includes(ids[0]));
+    waiting = await answer(waiting,ids.slice(0,2));
+    for (const target of targets) waiting = await answer(waiting,target);
+  }
+  assert.equal(waiting.choice,undefined);
+  assert.equal(waiting.match.yours,false);
+  assert.deepEqual(waiting.match.you.active.energy.map(card=>card.name),['Water Energy','Grass Energy']);
+  assert.deepEqual(waiting.match.you.bench.find(card=>card.id===bench.id).energy.map(card=>card.name),
+    ['Grass Energy','Lightning Energy','Lightning Energy']);
+  assert.equal(waiting.match.you.deckCount,before.match.you.deckCount-4);
+  assert.equal(duel.room.state.game.players.codex.active.damage,codex.active.damage);
 });
