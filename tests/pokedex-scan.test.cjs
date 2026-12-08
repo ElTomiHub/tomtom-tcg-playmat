@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {printIdentity,checkCollection,availableVariants,readPrintedClues,makeCatalog,limitlessLink,cameraCrop,resolveScannerPrints,variantArtwork,variantClue,selectVisualVariant,parseLimitlessAttack,ownedVariantCounts}=require('../assets/pokedex-scan.js');
+const {printIdentity,checkCollection,availableVariants,readPrintedClues,makeCatalog,limitlessLink,cameraCrop,resolveScannerPrints,variantArtwork,variantClue,selectVisualVariant,parseLimitlessAttack,ownedVariantCounts,scanCardType}=require('../assets/pokedex-scan.js');
 const names=[['Bulbasaur','Bulbizarre','フシギダネ'],['Pikachu','Pikachu','ピカチュウ']];
 
 test('Limitless attack costs preserve Energy order while separating the name and damage',()=>{
@@ -134,4 +134,23 @@ test('scanner ownership recognizes saved Sneasler prints with a legacy regional 
   const card={pokemonId:903,pokemonKey:'903-hisuian',set:'S10D',number:'075',language:'ja',variant:'holo'};
   const identity={pokemonKey:'903',set:'S10D',number:'75',language:'ja'};
   assert.deepEqual(checkCollection([card],identity,'holo',[],print=>catalogEntry(print).key).exact,[card]);
+});
+
+test('catalogue Trainer and Energy prints keep their card types without a Pokédex species',()=>{
+  const cases=[
+    [{name:'Rare Candy',category:'Trainer',trainerType:'Item'},'en','Item'],
+    [{name:'Pepper',category:'Dresseur',trainerType:'Supporter'},'fr','Supporter'],
+    [{name:'勇気のおまもり',category:'トレーナーズ',trainerType:'ポケモンのどうぐ'},'ja','Pokémon Tool'],
+    [{name:'ビーチコート',category:'トレーナーズ',trainerType:'スタジアム'},'ja','Stadium'],
+    [{name:'Énergie Eau',category:'Énergie'},'fr','Energy'],
+    [{name:'Scoop Up',category:'Trainer'},'en','Trainer']
+  ];
+  for (const [card,language,expectedType] of cases) {
+    assert.equal(scanCardType(card),expectedType);
+    const identity=printIdentity({...card,localId:'025'},language,'test',names);
+    assert.equal(identity.speciesId,0);
+    assert.equal(identity.pokemonKey,'');
+  }
+  assert.equal(scanCardType({category:'Pokémon'}),'Pokémon');
+  assert.equal(scanCardType({}), '');
 });

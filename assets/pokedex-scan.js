@@ -43,6 +43,23 @@
       printedNumber:/^\d+$/.test(number) && total ? number+'/'+total : number};
   }
 
+  function scanCardType(card) {
+    const key = value=>String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').trim().toLowerCase();
+    switch (key(card.category)) {
+      case 'pokemon': case 'ポケモン': return 'Pokémon';
+      case 'energy': case 'energie': case 'エネルギー': return 'Energy';
+      case 'trainer': case 'dresseur': case 'トレーナーズ':
+        switch (key(card.trainerType)) {
+          case 'item': case 'objet': case 'グッズ': return 'Item';
+          case 'supporter': case 'サポート': return 'Supporter';
+          case 'tool': case 'pokemon tool': case 'outil pokemon': case 'ポケモンのどうぐ': return 'Pokémon Tool';
+          case 'stadium': case 'stade': case 'スタジアム': return 'Stadium';
+          default: return 'Trainer';
+        }
+      default: return '';
+    }
+  }
+
   function catalogFinish(finish) {
     if (finish.size && finish.size !== 'standard') return '';
     if (finish.type === 'reverse') {
@@ -319,7 +336,7 @@
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = {printIdentity,checkCollection,availableVariants,readPrintedClues,cardNumber,makeCatalog,limitlessLink,cameraCrop,resolveScannerPrints,variantArtwork,variantClue,selectVisualVariant,parseLimitlessAttack,ownedVariantCounts};
+    module.exports = {printIdentity,checkCollection,availableVariants,readPrintedClues,cardNumber,makeCatalog,limitlessLink,cameraCrop,resolveScannerPrints,variantArtwork,variantClue,selectVisualVariant,parseLimitlessAttack,ownedVariantCounts,scanCardType};
     return;
   }
 
@@ -542,7 +559,7 @@
     const nameSuggestions = mountNameSuggestions(form.elements.name,entry=>{
       resolvedDraft = null;
       selectedPokemon = entry;
-    });
+    },()=>destination.value!=='wanted');
     const mobile = navigator.userAgentData?.mobile === true || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints>1);
     let client, request = 0, previewUrl = '', cameraVersion = 0, stream, supportsTorch = false;
@@ -711,8 +728,9 @@
       result.replaceChildren();
       state.textContent = '';
       dialog.showModal();
-      if (mobile) void startCamera();
+      if (mobile && context.destination!=='wanted') void startCamera();
       else {
+        stopCamera();
         setManual(true);
         if (form.elements.set.value && form.elements.number.value) lookUpFields();
       }
@@ -742,7 +760,10 @@
       if (form.elements.set.value && form.elements.number.value && !updateVariant) lookUpFields();
     });
     register.addEventListener('click',registerManually);
-    destination.addEventListener('change',()=>updateVariant?.());
+    destination.addEventListener('change',()=>{
+      nameSuggestions.close();
+      updateVariant?.();
+    });
     phone.addEventListener('click',()=>{
       stopCamera();
       state.textContent = 'Turn on flash in your phone’s camera if needed, then take the photo.';
@@ -1018,8 +1039,9 @@
       collector.set(identity.printedNumber);
       form.elements.name.value = (identity.speciesId && speciesNames[identity.speciesId-1]?.[0]) || card.name || '';
       nameSuggestions.close();
+      const cardType = scanCardType(card);
       resolvedDraft = {name:form.elements.name.value,language,set:code,number:identity.printedNumber,
-        pokemonId:identity.speciesId,pokemonKey:identity.pokemonKey};
+        pokemonId:identity.speciesId,pokemonKey:identity.pokemonKey,cardType};
       const link = limitlessLink(language,code,identity.number);
       const catalogArt = /^https:\/\/assets\.tcgdex\.net\//.test(card.image || '') ? imageUrl(card.image) : '';
       const fallbackArt = limitlessImage(language,code,identity.number);
@@ -1078,12 +1100,15 @@
       collection.setAttribute('aria-live','polite');
       const add = action(addLabel(),()=>{
         dialog.close();
-        openAdd({name:name.textContent,language,set:code,number:identity.printedNumber,variant:variant.value,image:art,artworkForVariant,
+        openAdd({name:name.textContent,language,set:code,number:identity.printedNumber,variant:variant.value,image:art,artworkForVariant,cardType,
           pokemonId:identity.speciesId,pokemonKey:identity.pokemonKey,destination:destination.value});
       },'primary');
       const refreshOwnership = () => {
         const found = checkCollection(cards(),identity,variant.value,[card.set?.id],owned=>catalogEntry(owned).key);
-        const ownership = !identity.pokemonKey ? 'No Pokédex species is linked to this print.' :
+        const speciesRequired = destination.value==='cards' && cardType && cardType!=='Pokémon';
+        collection.hidden = !identity.pokemonKey && destination.value!=='cards';
+        const ownership = speciesRequired ? 'Choose Wanted List or Special Collection to save this card.' :
+          !identity.pokemonKey ? 'No Pokédex species is linked to this print.' :
           found.exact.length ? 'In your Pokédex · '+found.exact.length+' exact '+(found.exact.length===1?'copy':'copies') :
           found.unknownLanguage ? 'Matching set, number and finish in your Pokédex. The saved card has no language recorded.' :
           found.samePrint.length && !variant.value ? 'This print is in your Pokédex. Confirm the finish to check exact ownership.' :
@@ -1102,7 +1127,10 @@
           collection.append(list);
         }
         add.textContent = addLabel();
-        add.disabled = !variant.value;
+        add.disabled = speciesRequired || (!variant.value && destination.value!=='wanted');
+        state.textContent = speciesRequired ? 'This print is a '+cardType+' card.' :
+          variant.value || destination.value==='wanted' ? 'Review the print before adding it.' :
+          'Review the print and select its variant above.';
       };
       updateVariant = ()=>{
         variantStatus.textContent = '';
@@ -1125,7 +1153,6 @@
       panel.append(content);
       candidates.replaceChildren();
       result.replaceChildren(panel);
-      state.textContent = variant.value ? 'Review the print and finish.' : 'Review the print and select its variant above.';
       if (!variant.value && scanPhoto) {
         void visualVariant(scanPhoto,finishes,artByFinish).then(suggestion=>{
           if (!suggestion || job !== request || variant.value) return;

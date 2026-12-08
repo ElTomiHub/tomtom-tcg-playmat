@@ -15,11 +15,11 @@
   <script defer src="assets/pokedex-evolutions.js?v=1"></script>
   <script defer src="assets/library-sync.js?v=9"></script>
   <script defer src="assets/pokedex-sync.js?v=6"></script>
-  <script defer src="assets/pokedex-scan.js?v=11"></script>
+  <script defer src="assets/pokedex-scan.js?v=12"></script>
   <script defer src="assets/pokedex-imported-prices.js?v=1"></script>
   <script defer src="assets/pokedex-prices.js?v=3"></script>
   <script defer src="assets/pokedex-prices-ui.js?v=3"></script>
-  <script defer src="assets/pokedex.js?v=36"></script>
+  <script defer src="assets/pokedex.js?v=37"></script>
 </head>
 <body>
   <main>
@@ -94,6 +94,7 @@
       <div class="toolbar">
         <h2 id="viewHeading" tabindex="-1">Pokédex</h2>
         <button type="button" id="copyMissing">Copy missing Pokémon</button>
+        <button type="button" id="scanWanted" hidden disabled>Scan or look up a card</button>
       </div>
       <p id="resultCount" aria-live="polite"></p>
       <div id="results"></div>
@@ -150,7 +151,7 @@
         <label>Set code <input name="set" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="24" placeholder="SV2a" enterkeyhint="next" title="Press Space or Enter to move to the collector number"></label>
         <label>Collector number <span class="collector-number-field"><input name="number" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="24" placeholder="025" enterkeyhint="search"><span id="scannerSetTotal" aria-label="Set total" hidden></span></span></label>
         <label>Variant <select name="variant" id="scanVariant"></select></label>
-        <label>Pokémon / printed name <input name="name" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="100" placeholder="Name (EN, FR, JP)"></label>
+        <label>Printed card name <input name="name" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="100" placeholder="Card name (EN, FR, JP)"></label>
       </div>
       <div class="scanner-form-actions">
         <button type="submit" class="primary">Look up print</button>
@@ -180,6 +181,7 @@
           </div>
           <label>Variant <select name="variant"></select></label>
           <div id="wantedFields" class="inputs" hidden>
+            <label>Card type <select name="wantedCardType" disabled><option value="">Unspecified</option><option>Pokémon</option><option>Trainer</option><option>Supporter</option><option>Item</option><option>Pokémon Tool</option><option>Stadium</option><option>Energy</option><option>Other</option></select></label>
             <label>Wanted for <select name="wantedCategory"><option>Pokédex</option><option>Special Collection</option><option>Deck</option></select></label>
             <label>Copies wanted <input type="number" name="wantedQuantity" min="1" step="1" value="1" required disabled></label>
           </div>

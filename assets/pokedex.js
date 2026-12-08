@@ -838,7 +838,8 @@
     open.append(photo(card.image,'No image',card),badge);
     tile.append(open,node('h3',title(card),'special-card-title'),
       node('small',[card.set,card.number].filter(Boolean).join(' · ')));
-    if (wanted) tile.append(node('small',card.category+' · '+card.quantity+(card.quantity===1 ? ' copy wanted' : ' copies wanted')));
+    if (wanted) tile.append(node('small',[card.cardType,card.category,
+      card.quantity+(card.quantity===1 ? ' copy wanted' : ' copies wanted')].filter(Boolean).join(' · ')));
     if (reorderingSpecial) {
       const actions = node('div',null,'special-order-actions');
       for (const [offset,label] of [[-1,'Move earlier'],[1,'Move later']]) {
@@ -887,6 +888,7 @@
     const wanted = view==='wanted';
     if (!special) reorderingSpecial = false;
     el('wantedCategoryField').hidden = !wanted;
+    el('scanWanted').hidden = !wanted || showingDetails;
     el('addCard').textContent = wanted ? '＋ Add wanted card' : '＋ Add card';
     el('collectionProgress').hidden = showingDetails || view !== 'cards';
     el('addCard').hidden = ['progress','value'].includes(view) || showingDetails;
@@ -960,7 +962,8 @@
     }
 
     const matchesCard = card => (!variant || card.variant === variant) &&
-      (matches(title(card),card.set,card.number,card.japaneseName,card.frenchName) || matchesSpecies(catalogEntry(card)));
+      (matches(title(card),card.set,card.number,card.japaneseName,card.frenchName,card.cardType) ||
+        (!wanted || validSpecies(Number(card.pokemonId))) && matchesSpecies(catalogEntry(card)));
     if (wanted) {
       rows = data.preferences.filter(card=>card.id.startsWith('wanted:') && !card.removed &&
         (!wantedCategory || card.category===wantedCategory) && matchesCard(card));
@@ -1084,7 +1087,7 @@
     const selected = editorFields.variant.value;
     const sameReference = editorFields.set.value.trim() === editing.reference.set &&
       editorNumber.value() === editing.reference.number;
-    const choices = sameReference && editing.artworkForVariant ? editing.artworkForVariant(selected) :
+    const choices = sameReference && editing.artworkForVariant ? editing.artworkForVariant(selected==='any-variant' ? '' : selected) :
       [{url:editing.originalImage,label:sameReference ? 'Card artwork' : 'Artwork from the previous print'}];
     editing.image = choices.map(pick=>safeImage(pick.url)).find(Boolean) || editing.originalImage;
     const show = index => {
@@ -1141,8 +1144,10 @@
     editorFields.name.value = values?.name || (type==='cards' && validSpecies(id) ? entryName(catalogEntry({pokemonId:id,pokemonKey:formKey})) : '');
     editorFields.set.value = editing.reference.set;
     editorNumber.set(editing.reference.number);
-    const selected = normalizeVariant(values?.variant || 'normal');
-    editorFields.variant.replaceChildren(...[...new Set([...variants,selected])].map(value=>{
+    const wanted = type==='wanted';
+    const selected = normalizeVariant(values?.variant || (wanted ? 'any-variant' : 'normal'));
+    const variantOptions = wanted ? ['any-variant',...variants] : variants;
+    editorFields.variant.replaceChildren(...[...new Set([...variantOptions,selected])].map(value=>{
       const option = node('option',variantOptionLabel(value));
       option.value = value;
       return option;
@@ -1156,16 +1161,18 @@
     el('speciesField').hidden = type !== 'cards';
     el('editorNameLabel').textContent = type === 'cards' ? 'Pokémon' : 'Card name';
     editorFields.name.required = type !== 'cards';
-    const wanted = type==='wanted';
     el('wantedFields').hidden = !wanted;
+    editorFields.wantedCardType.disabled = !wanted;
+    editorFields.wantedCardType.value = values?.cardType || '';
     editorFields.wantedQuantity.disabled = !wanted;
     editorFields.wantedQuantity.value = values?.quantity || 1;
-    editorFields.wantedCategory.value = values?.category || (view==='wanted' && el('wantedCategoryFilter').value) || 'Pokédex';
+    editorFields.wantedCategory.value = values?.category || (view==='wanted' && el('wantedCategoryFilter').value) ||
+      (values?.cardType && values.cardType!=='Pokémon' ? 'Deck' : 'Pokédex');
     el('deleteCardConfirm').querySelector('p').textContent = wanted ? 'Remove this entry from your Wanted List?' : 'Delete this copy from your collection?';
     el('confirmDeleteCard').textContent = wanted ? 'Remove entry' : 'Delete this copy';
     el('editorTags').hidden = type !== 'binder';
     editorFields.tags.value = normalizeSpecialTags(values?.tags).join(', ');
-    editorFields.name.placeholder = type === 'cards' ? 'Search Pokémon' : '';
+    editorFields.name.placeholder = type === 'cards' ? 'Search Pokémon' : wanted ? 'Card name as printed' : '';
     updateFormChoices(validSpecies(Number(id)) ? catalogEntry({pokemonId:id,pokemonKey:formKey}).key : '');
     updateEditorSpecies();
     updateEditorArtwork();
@@ -1197,6 +1204,12 @@
     if (type === 'binder') entry.tags = normalizeSpecialTags(read('tags'));
     const wanted = type==='wanted';
     if (wanted) {
+      if (!entry.name) {
+        el('editorStatus').textContent = 'Enter a card name.';
+        editorFields.name.focus();
+        return;
+      }
+      entry.cardType = read('wantedCardType');
       entry.category = read('wantedCategory');
       entry.quantity = Number(read('wantedQuantity'));
       if (!Number.isSafeInteger(entry.quantity) || entry.quantity<1) {
@@ -1249,7 +1262,11 @@
   });
   el('cancelEdit').addEventListener('click', () => { if (!editorSave.disabled) el('editor').close(); });
   el('editor').addEventListener('cancel',event => { if (editorSave.disabled) event.preventDefault(); });
-  el('addCard').addEventListener('click', () => openCardCapture({destination:['binder','wanted'].includes(view) ? view : 'cards'}));
+  el('addCard').addEventListener('click', () => {
+    if (view==='wanted') openEditor(null,null,{destination:'wanted'});
+    else openCardCapture({destination:view==='binder' ? 'binder' : 'cards'});
+  });
+  el('scanWanted').addEventListener('click',()=>openCardCapture({destination:'wanted'}));
   const filterToggle = el('toggleCollectionFilters');
   filterToggle.addEventListener('click', () => {
     const open = filterToggle.getAttribute('aria-expanded') === 'true';
@@ -1386,4 +1403,5 @@
     openAdd:draft=>openEditor(null,null,draft)
   });
   el('addCard').disabled = false;
+  el('scanWanted').disabled = false;
 })();

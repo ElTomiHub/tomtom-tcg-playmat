@@ -172,9 +172,9 @@ test('a stale tab cannot discard an independent addition made by another tab',()
   assert.deepEqual(local.read().collection.cards.map(row=>row.id),['cards:imported','manual:first-tab','manual:second-tab']);
 });
 
-test('wanted quantities and categories sync separately from owned copies and survive backup',async()=>{
+test('wanted card type, finish, quantity and category sync separately from owned copies and survive backup',async()=>{
   const cloud=server(), desktop=device(), phone=device();
-  const deck={id:'wanted:deck',name:'Rare Candy',quantity:4,category:'Deck'};
+  const deck={id:'wanted:deck',name:'Rare Candy',cardType:'Item',variant:'any-variant',quantity:4,category:'Deck'};
   const special={...deck,id:'wanted:special',quantity:1,category:'Special Collection'};
   desktop.save(empty(),{...empty(),preferences:[deck,special]});
   await desktop.sync(cloud,session);
