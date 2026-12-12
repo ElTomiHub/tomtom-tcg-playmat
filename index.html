@@ -21,7 +21,7 @@
   <main class="app-shell">
     <svg class="type-symbol-definitions" width="0" height="0" aria-hidden="true"><defs><symbol id="lobby-fire" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2c1 5-4 5-3 9-2-1-3-3-3-4-4 5-4 10 0 13 5 4 13 1 13-5 0-4-3-7-5-9 1 4-1 5-2 5 2-4 1-7 0-9Z"/></symbol><symbol id="lobby-water" viewBox="0 0 24 24"><path fill="currentColor" d="M19 2C9 5 4 11 4 16a8 8 0 0 0 16 0c0-5-5-5-4-9l3-5Z"/></symbol><symbol id="lobby-grass" viewBox="0 0 24 24"><path fill="currentColor" d="M20 3C9 3 4 8 4 15c0 3 2 5 5 5l3-5-5-1 1-2 5 1 3-4 1 1-3 5 4-1v2l-5 1-3 5c9-2 13-9 10-19Z"/></symbol><symbol id="lobby-lightning" viewBox="0 0 24 24"><path fill="currentColor" d="M14 1 4 14h7l-2 9 11-14h-7Z"/></symbol><symbol id="lobby-psychic" viewBox="0 0 24 24"><path fill="currentColor" d="M1 12q11-13 22 0Q12 25 1 12Zm3 0q8 8 16 0Q12 4 4 12Zm4 0a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z"/></symbol><symbol id="lobby-fighting" viewBox="0 0 24 24"><path fill="currentColor" d="M3 11h4V5h3v7h2V3h3v9h2V5h3v7l-2 8H7l-5-5v-3Z"/></symbol><symbol id="lobby-metal" viewBox="0 0 24 24"><path fill="currentColor" d="M4 5h7L8 8H5l-2 4-2-3Zm9 0h7l3 4-2 3-2-4h-3Zm8 9 2 3-3 4h-6l2-3h3ZM3 14l2 4h3l2 3H4l-3-4ZM9 9h6l2 4-5 6-5-6Z"/></symbol><symbol id="lobby-darkness" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10c0-2-1-5-3-7 1 5-4 8-8 6C7 9 8 4 12 2Z"/></symbol><symbol id="lobby-dragon" viewBox="0 0 24 24"><path fill="currentColor" d="M22 5C12 2 3 7 3 13c0 6 7 9 13 8l-5-5 6 3-2-5 5 1-3-5 5-2Z"/></symbol><symbol id="lobby-colorless" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/></symbol><symbol id="lobby-fairy" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13Z"/></symbol></defs></svg>
     <header class="topbar">
-      <a class="brand" id="homeBtn" href="./" aria-label="Tomtom TCG Hub home"><img class="brand-mark" src="logo.png" alt=""><div>Tomtom TCG Hub</div></a>
+      <a class="brand" id="homeBtn" href="./" aria-label="Tomtom TCG Hub v2.0 home"><img class="brand-mark" src="logo.png" alt=""><div>Tomtom TCG Hub&nbsp;<span class="hub-version" style="color:#f3c75c;font-size:.85em;letter-spacing:.03em">v2.0</span></div></a>
       <div class="top-actions"><details class="playmat-settings" id="playmatSettings">
         <summary class="btn small" id="playmatSettingsLabel">Settings</summary>
         <div class="playmat-settings-panel">
@@ -19635,6 +19635,51 @@
       }
       return live;
     }
+    // Half a draw unit for each distinct next-turn option lost to a reset.
+    // Avoid counting duplicates, predicting draws or recursing into Supporter scores.
+    function aiResetReserve(hand) {
+      const p=player('codex'), foe=player('you'), board=[p.active,...p.bench].filter(Boolean);
+      const energy=hand.some(c=>c.meta?.category==='Energy' && energyAttachmentTargets(c,'codex').length);
+      const evolution=hand.some(c=>c.meta?.evolveFrom && board.some(base=>evolutionParentMatches(c,base)));
+      const supporter=hand.some(c=>{
+        if(c.meta?.trainerType?.toLowerCase()!=='supporter')return false;
+        const type=supporterEffectRuleFor(c)?.effect?.type;
+        if(type==='search_ruleless_evolutions') {
+          const targets=p.deck.filter(rulelessEvolutionPokemon);
+          return p.deck.length>1 && (stageTwoAiProfile() ? stageTwoAiSearchChoice(targets,1).length>0 : targets.length>0);
+        }
+        if(type==='gust_opponent')return foe.bench.some(target=>aiBestAttackScore(p.active,target)>=1000);
+        return (type?.startsWith('search_') || type==='discard_one_search_lightning_pokemon') &&
+          p.deck.length>1 && canPlayTrainerEffect(c,'codex');
+      });
+      const stadium=hand.some(c=>{
+        if(c.meta?.trainerType?.toLowerCase()!=='stadium')return false;
+        const current=game.stadium?.card, profile=stageTwoAiProfile();
+        return aiStadiumValue(c,p,foe,profile)>Math.max(0,current ? aiStadiumValue(current,p,foe,profile) : 0);
+      });
+      return 6*[energy,evolution,supporter,stadium].filter(Boolean).length;
+    }
+    function aiBeforeHandReset(card) {
+      const type=supporterEffectRuleFor(card)?.effect?.type;
+      if(!['shuffle_draw','both_shuffle_draw','bottom_hand_draw_prizes','bottom_hands_draw_asymmetric',
+        'discard_hand_draw','coin_draw_after_shuffling','lucian_bottom_flip_draw'].includes(type))return null;
+      // Earlier overrides, evolutions, Bench, Stadium and ability choices have already run.
+      // Put useful resources into play and reassess the hand on the next decision.
+      const p=player('codex');
+      if(!p.energyAttachedThisTurn) {
+        const plan=p.hand.filter(c=>c.meta?.category==='Energy').flatMap(c=>
+          energyAttachmentTargets(c,'codex').map(target=>({card:c,target,score:aiEnergyPlacementScore(c,target)})))
+          .sort((a,b)=>b.score-a.score)[0];
+        if(plan?.score>0)return {type:'attach',card:plan.card,target:plan.target,
+          reason:'Attaching now uses the Energy before a Supporter replaces my hand.'};
+      }
+      if(hasIonoFanStrategy() && p.deck.length && p.bench.some(c=>pokemonHasType(c,'lightning'))) {
+        const generator=p.hand.find(c=>itemEffectRuleFor(c)?.effect?.type==='electric_generator' &&
+          effectSupportFor(c)==='automatic' && canPlayTrainerEffect(c,'codex'));
+        if(generator)return {type:'trainer',card:generator};
+      }
+      return null;
+    }
     function aiSupporterScore(card) {
       const p=player('codex'), foe=player('you'), effect=supporterEffectRuleFor(card)?.effect, left=p.hand.filter(item=>item!==card), count=left.length;
       if (!effect) return -1;
@@ -19652,7 +19697,7 @@
       }
       if (effect.type==='exchange_hand_pokemon') return count>0 && p.deck.length>1 ? 15 : -1;
       if(effect.type==='draw_hisuian_active')return Math.min(p.deck.length,effect.count+(cleanCardKey(p.active?.name).startsWith('hisuian ')?effect.bonus:0))*14;
-      if(effect.type==='bottom_hands_draw_asymmetric')return (effect.count-aiLiveHandCount(left))*12+Math.max(0,foe.hand.length-effect.opponentCount)*6;
+      if(effect.type==='bottom_hands_draw_asymmetric')return (effect.count-aiLiveHandCount(left))*12+Math.max(0,foe.hand.length-effect.opponentCount)*6-aiResetReserve(left);
       if(effect.type==='grant_fighting_boost')return pokemonHasType(p.active,'fighting') && aiBestAttackScore(p.active)>0 ? 45 : -1;
       if(effect.type==='recover_matching_discard')return p.discard.some(row=>hisuiDiscardMatches(row,effect))?30:-1;
       if(effect.type==='move_bench_energy_to_active')return p.active && p.bench.some(row=>row.energy?.length) ? 35 : -1;
@@ -19743,7 +19788,7 @@
       if (effect.type==='shuffle_draw') {
         const draw=effect.fullPrizesCount && p.prizes.length===6 ? effect.fullPrizesCount : effect.count;
         if (draw>=p.deck.length+count) return -1;
-        return (draw-aiLiveHandCount(left))*12;
+        return (draw-aiLiveHandCount(left))*12-aiResetReserve(left);
       }
       if (effect.type==='attach_discard_ancient_draw') return 40;
       if (effect.type==='morty_hand_shuffle') return Math.min(effect.count,foe.hand.length)*12;
@@ -19761,7 +19806,7 @@
         if (djinn && left.some(item=>djinnMissingChoices([item],1).length)) return -1;
         if (djinn && game.yamiStyle === 'control') {
           const minimum = game.yamiDifficulty === 'casual' ? 3 : 2;
-          return disruption >= minimum ? disruption*24 + (ownDraw-live)*8 : -1;
+          return disruption >= minimum ? disruption*24 + (ownDraw-live)*8-aiResetReserve(left) : -1;
         }
         if (game.yamiStyle === 'control') {
           if (hasIonoFanStrategy() || hasPeterDragoniteStrategy() || genAiProfile() || chien || stageTwo) {
@@ -19770,13 +19815,13 @@
             const development = left.filter(item => item.meta?.category === 'Pokemon' &&
               committed.some(target => cleanCardKey(item.meta.evolveFrom) === cleanCardKey(target.name))).length;
             if (disruption < 0 || disruption < minimum && (ownDraw <= live || live > 1)) return -1;
-            return (ownDraw-live)*12 + disruption*20 - development*18;
+            return (ownDraw-live)*12 + disruption*20 - development*18-aiResetReserve(left);
           }
-          return (ownDraw-live)*12 + disruption*18;
+          return (ownDraw-live)*12 + disruption*18-aiResetReserve(left);
         }
-        return (ownDraw-live)*12 + Math.max(0,disruption)*(iono?8:6);
+        return (ownDraw-live)*12 + Math.max(0,disruption)*(iono?8:6)-aiResetReserve(left);
       }
-      if (effect.type==='coin_draw_after_shuffling' || effect.type==='lucian_bottom_flip_draw') return ((effect.heads+effect.tails)/2-aiLiveHandCount(left))*12;
+      if (effect.type==='coin_draw_after_shuffling' || effect.type==='lucian_bottom_flip_draw') return ((effect.heads+effect.tails)/2-aiLiveHandCount(left))*12-aiResetReserve(left);
       if (effect.type==='boost_damage_vs_active_ex') return cleanCardKey(foe.active?.name).endsWith(' ex') && playableAttacks('codex').length?effect.amount*.8:-1;
       if (effect.type==='search_dragon_pokemon' && hasPeterDragoniteStrategy()) {
         const targets = rankPeterDragoniteSearch(p.deck.filter(item => pokemonHasType(item,'dragon')),effect.count);
@@ -20546,7 +20591,7 @@
             const score = defense ? defense.score : aiSupporterScore(card);
             return {card,score:target ? Math.max(score,16*strandScore(target)) : score,targetId:target?.id || defense?.target.id};
           }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score)[0];
-        if (supporter) return { type: 'supporter', card: supporter.card, targetId: supporter.targetId };
+        if (supporter) return aiBeforeHandReset(supporter.card) || { type: 'supporter', card: supporter.card, targetId: supporter.targetId };
       }
       for (const card of hand) {
         if (card.meta?.category !== 'Trainer' || !String(card.meta.trainerType || '').toLowerCase().includes('tool') ||

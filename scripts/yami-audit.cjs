@@ -91,7 +91,7 @@ function classify(q,a,step,t){
     x.kind==='field'?a.type==='stadium':a.card?.id===x.id;
   const win=q.options.find(selected);
   const rule=({20223:'Master guaranteed KO',20241:'Djinn setup',20245:'Stage two setup',20262:'Stadium plan',20263:'Aggro prize line',
-    20272:'Immediate knockout',20276:'Master prize setup',20347:'Bench Basic',20458:'Supporter ranking',20498:'Control Catcher',
+    20272:'Immediate knockout',20276:'Master prize setup',20347:'Bench Basic',20458:a.type==='supporter'?'Supporter ranking':'Setup before hand reset',20498:'Control Catcher',
     20592:'First eligible Item',20595:'Energy placement',20599:'Djinn pivot',20611:'Prize line attack',20622:'Ranked attack'})[t.line]||a.type;
   const priority=rule+' @'+t.line;
   for(const x of q.options){

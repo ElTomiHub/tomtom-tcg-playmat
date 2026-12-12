@@ -260,5 +260,5 @@ async function main(){
   }
   console.log(JSON.stringify({...report,games},null,2));
 }
-module.exports={play,observer,compare,describe};
+module.exports={install,play,observer,compare,describe};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});

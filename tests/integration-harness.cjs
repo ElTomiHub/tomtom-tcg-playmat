@@ -411,4 +411,4 @@ function controlPlaymatTimers(runner) {
   };
 }
 
-module.exports = { controlPlaymatTimers, fixturePath, seededRandom, scriptedChoices, loadFixture, loadEngineTestHooks, loadStartupCardContext, createEngineRunner, attackOptionEvent };
+module.exports = { createBrowserStub, controlPlaymatTimers, fixturePath, seededRandom, scriptedChoices, loadFixture, loadEngineTestHooks, loadStartupCardContext, createEngineRunner, attackOptionEvent };
