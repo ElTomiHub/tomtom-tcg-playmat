@@ -30,6 +30,9 @@ function createBrowserStub() {
 
 function createEngineRunner(fixture, seed = 1, {starterSource, savedStorage = {}} = {}) {
   const { context, document } = createBrowserStub();
+  if (html.includes('<script src="assets/hub-build.js?')) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'assets', 'hub-build.js'), 'utf8'), context);
+  }
   const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
   if (!script) throw new Error('Could not find the embedded application script.');
   for (const [key,value] of Object.entries(savedStorage)) context.localStorage.setItem(key,JSON.stringify(value));

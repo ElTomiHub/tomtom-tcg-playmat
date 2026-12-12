@@ -1,5 +1,16 @@
 # Yami AI changes • Phase 2B
 
+## 2026-12-12 · Stage 2 · Bench safety, Master setup and recordings
+
+**Ready for review. Stage 3 has not started.** [Full report and early-return audit](yami-stage-2.md) · [Engine 0efdcfb](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/0efdcfbcfab7400fe94bb1419a2937c0a6278667) · [Scenario tests](../tests/yami-stage2.test.cjs) · [Reproduction steps](yami-stage-2.md#verification-and-reproduction)
+
+- All tiers prioritize an empty Bench or a lone backup under a visible KO threat. In 216 paired Master games, non-final empty-Bench endings fell from 196 to 137, including **22 → 0 with a legal Basic in hand**. Average length rose from 15.69 to 16.33 turns.
+- Master now uses safe setup before guaranteed attacks and non-attack prize steps. The December 10 T11 replay plays Crispin, attaches Lightning to Thundurus and still takes the Corkscrew Dive KO. The December 9 T19, T21 and T23 cases pass.
+- December 12 Casual Aggro T8 now evolves Tadbulb, uses Electrical Streamer twice and knocks out Thundurus for 230. The T6 Flash Draw was intentional and paid the correct attached Energy. New recordings carry the v2.0 label, engine commit and AI flags.
+- Hisui won 75/108. Giving Perrin or Arezu priority over Lillie when either was the next positive alternative also yielded 75/108. No new Supporter preference or threshold tuning.
+- Shared draw improvements added 11/300 Casual wins against Competitor and 3/300 against Master with the opponent fixed. Both paired intervals include zero. In Stage 2 mirrors Master beat Competitor 52.0%, Competitor beat Casual 51.3%, and Master beat Casual 50.0%. **Tier separation remains unresolved.** Higher-tier changes are proposals only.
+- 303 tests passed. All 432 before-and-after Master games matched uninstrumented replays. No observed rollbacks, illegal selections or forced turn caps. The report includes the top 20, all matchups, the 3,000-game mirror and Casual study, and the offline Hisui priority experiment.
+
 ## 2026-12-12 · Stage 1b · Iono, Ultra Ball and difficulty
 
 **Review requested before Stage 2.** This is a review-branch change against [6183863](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/6183863293e8cc5e23fa23da2b676c408378ea5f). No difficulty changes, new planner, knockout-rule changes or production deployment. The header also gets a gold **v2.0** next to Tomtom TCG Hub.

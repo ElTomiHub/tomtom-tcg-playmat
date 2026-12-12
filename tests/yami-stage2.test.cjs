@@ -245,3 +245,27 @@ test('Peter T8 • Drasna can find a Basic before a non-final Mighty Meteor (ZP,
   assert.equal(ev('chooseAiPrizeLine().guaranteedKnockout'),true);
   assert.equal(act().card?.name,'Drasna');
 });
+
+test('Psy Zoo T18 • keep the exact prize evolution after charging Flutter Mane (ZH, Balanced seed 1)',async()=>{
+  const {g,p,foe,card,cards,ev,step,act}=position('HZ','master','balanced');
+  g.turnNumber=18;
+  g.stadium={card:card('Gapejaw Bog'),owner:'you',side:'you'};
+  p.turnsTaken=8;
+  const P='Psychic Energy',R='Reversal Energy',L="Lillie's Determination";
+  p.active=card('Xerneas',20,[P,'Telepath Psychic Energy',P]);
+  p.bench=[card('Kadabra',20,[P,P]),card('Flutter Mane',20),card('Abra',20,[P])];
+  p.hand=cards('Switch','Pokemon Catcher',L,P,'Alakazam ex','Dawn',L,'Mewtwo','Ultra Ball');
+  p.deck=p.deck.slice(0,17);
+  foe.active=card('Hisuian Zoroark');
+  foe.bench=[card('Hisuian Overqwil',120,[R]),card('Hisuian Overqwil',20,[R]),
+    card('Hisuian Overqwil',20),card('Hisuian Arcanine',20,[R]),card('Hisuian Arcanine',20,[R])];
+  foe.prizes=foe.prizes.slice(0,2);
+  const line=ev('chooseAiPrizeLine()');
+  assert.equal(line?.type,'evolve');
+  const first=await step();
+  assert.equal(first.type,'attach');
+  assert.equal(first.target.name,'Flutter Mane');
+  assert.equal(act().type,'evolve');
+  assert.equal(act().card.id,line.card.id);
+  assert.equal(act().target.id,line.target.id);
+});
