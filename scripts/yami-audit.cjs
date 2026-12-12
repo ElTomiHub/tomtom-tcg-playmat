@@ -58,7 +58,7 @@ function probe(){
       }
     }
     if(game.stadium?.card)list(game.stadium.card,'field','Stadium',canUseActiveStadium('codex')?'':'No available Stadium action');
-    return {options,style:game.yamiStyle,difficulty:game.yamiDifficulty,first:game.firstPlayer==='codex'&&!p.turnsTaken,
+    return {options,firstPositive:game.yamiDifficulty==='casual' && typeof aiChooseSupporter==='function',style:game.yamiStyle,difficulty:game.yamiDifficulty,first:game.firstPlayer==='codex'&&!p.turnsTaken,
       peter:!!hasPeterDragoniteStrategy(),iono:!!hasIonoFanStrategy(),djinn:!!hasDjinnStrategy(),zoo:!!stageTwoAiProfile(),active:p.active?.id};
   }
   return {before};
@@ -94,7 +94,7 @@ function classify(q,a,step,t){
     x.kind==='field'?a.type==='stadium':a.card?.id===x.id;
   const win=q.options.find(selected);
   const rule=({30001:'Bench safety',30003:'Setup before prize action',20223:'Master guaranteed KO',20241:'Djinn setup',20245:'Stage two setup',20262:'Stadium plan',20263:'Aggro prize line',
-    20272:'Immediate knockout',20276:'Master prize setup',20347:'Bench Basic',20458:a.type==='supporter'?'Supporter ranking':'Setup before hand reset',20498:'Control Catcher',
+    20272:'Immediate knockout',20276:'Master prize setup',20347:'Bench Basic',20458:a.type==='supporter'?(q.firstPositive?'First positive Supporter':'Supporter ranking'):'Setup before hand reset',20498:'Control Catcher',
     20592:'First eligible Item',20595:'Energy placement',20599:'Djinn pivot',20611:'Prize line attack',20622:'Ranked attack'})[t.line]||a.type;
   const priority=rule+' @'+t.line;
   for(const x of q.options){
@@ -108,6 +108,7 @@ function classify(q,a,step,t){
     }else if(!x.legal)code('ILLEGAL',x.why);
     else if(x.kind==='supporter'&&sup!==undefined){
       if(sup<=0)code('SCORED_LOW','Positive score required',sup,Math.max(0,high||0));
+      else if(q.firstPositive && t.line===20458)code('OUTRANKED',priority,sup,high);
       else if(high>sup)code('SCORED_LOW','Supporter ranking',sup,high);
       else code('OUTRANKED',priority);
     }else if(x.kind==='attack'&&t.line===20622&&win?.estimate>x.estimate)

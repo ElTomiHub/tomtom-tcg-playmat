@@ -17643,11 +17643,18 @@
       if (supporter && !p.supporterPlayedThisTurn && !hand.some(item=>supporterEffectRuleFor(item))) return 77 + Math.max(0,aiSupporterScore(card))*.4;
       return 18;
     }
+    // Optional targets keep their deck-specific eligibility and duplicate penalties.
+    // Casual accepts the first non-negative choice in the effect's candidate order.
+    function aiSearchOrder(cards, score) {
+      const eligible=cards.filter(card=>score(card)>=0);
+      return game.yamiDifficulty==='casual' ? eligible : eligible.sort((a,b)=>score(b)-score(a));
+    }
     function stageTwoAiSearchChoice(cards, count, excluded = [], earlierPicks = []) {
       const chosen = [];
       while (chosen.length<Math.min(count,cards.length)) {
-        const next = cards.filter(card=>!chosen.includes(card)).sort((a,b)=>stageTwoAiSearchScore(b,[...earlierPicks,...chosen],excluded)-stageTwoAiSearchScore(a,[...earlierPicks,...chosen],excluded))[0];
-        if (!next || stageTwoAiSearchScore(next,[...earlierPicks,...chosen],excluded)<0) break;
+        const picks=[...earlierPicks,...chosen];
+        const next=aiSearchOrder(cards.filter(card=>!chosen.includes(card)),card=>stageTwoAiSearchScore(card,picks,excluded))[0];
+        if(!next)break;
         chosen.push(next);
       }
       return chosen;
@@ -18037,6 +18044,7 @@
       return 20;
     }
     function skeleridgeSearchChoice(cards, discards = [], optionalSearch = false) {
+      if(optionalSearch && game.yamiDifficulty==='casual')return cards.find(card=>skeleridgePokemonScore(card,discards)>=0);
       return cards.map(card=>({card,score:skeleridgePokemonScore(card,discards)})).filter(item=>!optionalSearch || item.score>=0).sort((a,b)=>b.score-a.score)[0]?.card;
     }
     function skeleridgeFireTargetScore(target, source = 'hand') {
@@ -18296,9 +18304,9 @@
       const chosen = [];
       const limit = Math.min(count,cards.length);
       while (chosen.length < limit) {
-        const best = cards.filter(card=>!chosen.includes(card)).sort((a,b)=>
-          ethanAiSearchScore(b,chosen,excluded)-ethanAiSearchScore(a,chosen,excluded))[0];
-        if (!best || ethanAiSearchScore(best,chosen,excluded)<0) break;
+        const best=aiSearchOrder(cards.filter(card=>!chosen.includes(card)),
+          card=>ethanAiSearchScore(card,chosen,excluded))[0];
+        if(!best)break;
         chosen.push(best);
       }
       return chosen;
@@ -18494,7 +18502,7 @@
       const score = card => chienPaoDevelopmentScore(card,board) +
         (board.some(target=>canEvolveNormally('codex',card,target)) ? 60 : 0) -
         (p.hand.some(item=>!excluded.includes(item) && chienPaoRole(item)===chienPaoRole(card)) ? 55 : 0);
-      return cards.filter(c=>score(c)>=0).sort((a,b)=>score(b)-score(a))[0];
+      return aiSearchOrder(cards,score)[0];
     }
     function chienPaoIridaPlan(eligiblePokemon, eligibleItems) {
       const p = player('codex'), board = chienPaoBoard(), hand = p.hand;
@@ -19103,7 +19111,7 @@
       const p = player('codex'), board = [p.active,...p.bench].filter(Boolean);
       const key = card => [cleanCardKey(card.name),...(card.meta?.attacks || []).map(attack => attackEffectRuleFor(card,attack)?.effect?.type)].join(':');
       const held = new Set(p.hand.map(key));
-      const ranked = cards.filter(c=>peterDragoniteDevelopmentScore(c,board)>=0).sort((a,b) => peterDragoniteDevelopmentScore(b,board) - peterDragoniteDevelopmentScore(a,board));
+      const ranked = aiSearchOrder(cards,c=>peterDragoniteDevelopmentScore(c,board));
       const picked = [];
       for (const card of ranked) {
         if (held.has(key(card))) continue;
@@ -19189,7 +19197,7 @@
     function rankIonoFanSearch(cards, count, discarded = null) {
       const owner = player('codex'), board = [owner.active,...owner.bench].filter(Boolean);
       const seen = new Set(owner.hand.filter(card => card !== discarded).map(card => cleanCardKey(card.name)));
-      const ranked = cards.filter(c=>ionoFanDevelopmentScore(c,board)>=0).sort((a,b) => ionoFanDevelopmentScore(b,board) - ionoFanDevelopmentScore(a,board));
+      const ranked = aiSearchOrder(cards,c=>ionoFanDevelopmentScore(c,board));
       const chosen = [];
       for (const card of ranked) {
         const key = cleanCardKey(card.name);
@@ -19603,11 +19611,31 @@
       const limit=effect.operation==='searchAndMove'?1:Math.min(1,Math.max(0,p.deck.length-1));
       return stageTwoAiSearchChoice(p.deck.filter(eligible),limit).length>0;
     }
+    // Optional searches can be legal even with an empty target pool. A positive
+    // generic search bonus alone must not put such a card first on Casual.
+    function aiCasualSearchAvailable(effect,p) {
+      switch(effect?.type) {
+        case 'search_basic_pokemon_by_hp': return p.deck.some(c=>basicPokemon(c) && Number(c.meta.hp)>0 && Number(c.meta.hp)<=effect.maxHp);
+        case 'search_basic_without_rulebox_to_bench': return p.bench.length<5 && p.deck.some(basicWithoutRuleBox);
+        case 'search_basic_pokemon_or_energy': return p.deck.some(c=>basicPokemon(c) || isBasicEnergyCard(c));
+        case 'search_ruleless_evolutions': return p.deck.some(rulelessEvolutionPokemon);
+        case 'search_item_and_lightning_energy': return p.deck.some(c=>isBasicLightningEnergy(c) || c.meta?.trainerType?.toLowerCase()==='item');
+        case 'discard_one_search_lightning_pokemon': return p.deck.some(c=>pokemonHasType(c,'lightning'));
+        default: return true;
+      }
+    }
+    function aiChooseSupporter(candidates) {
+      if(game.yamiDifficulty==='casual')return candidates.find(item=>item.score>0);
+      return candidates.filter(item=>item.score>0).sort((a,b)=>b.score-a.score)[0];
+    }
 
-    // Estimate useful cards through the next two turns without drawing or changing the board.
+    // Count current actions on Casual. Higher tiers also estimate the next two turns.
     // Never use this estimate for legal payment, draw quantity or a mandatory effect.
     function aiLiveHandCount(hand) {
       const p=player('codex'),board=[p.active,...p.bench].filter(Boolean);
+      const now=game.yamiDifficulty==='casual';
+      const energySlots=now ? Number(!p.energyAttachedThisTurn) : 2;
+      let stadiumUsed=!!game.stadiumPlayedThisTurn;
       const handBasics=hand.filter(basicPokemon).slice(0,5-p.bench.length);
       const free=5-p.bench.length-handBasics.length;
       const future=[...board,...handBasics],usedParents=new Set(),seen=new Set();
@@ -19615,7 +19643,7 @@
       const searches=[];
       for(const card of hand) {
         if(card.meta?.category==='Energy') {
-          if(attachments<2 && energyAttachmentTargets(card,'codex').length){attachments++;live++;}
+          if(attachments<energySlots && energyAttachmentTargets(card,'codex').length){attachments++;live++;}
           continue;
         }
         if(card.meta?.category!=='Trainer')continue;
@@ -19623,7 +19651,12 @@
         if(seen.has(name) || !canPlayTrainerEffect(card,'codex'))continue;
         const supporter=supporterEffectRuleFor(card)?.effect;
         const item=itemEffectRuleFor(card)?.effect;
-        if(supporter && supporters>=2)continue;
+        if(now && !aiCasualSearchAvailable(supporter,p))continue;
+        if(supporter && supporters>=(now ? 1 : 2))continue;
+        if(now && card.meta.trainerType?.toLowerCase()==='stadium'){
+          if(stadiumUsed)continue;
+          stadiumUsed=true;
+        }
         if(supporter?.type==='search_ruleless_evolutions' && !p.deck.some(rulelessEvolutionPokemon))continue;
         if(item?.type==='filtered_deck_search' && item.filter==='evolution' &&
           !p.deck.some(c=>c.meta?.category==='Pokemon' && !basicPokemon(c)))continue;
@@ -19631,11 +19664,20 @@
           hand.length<item.discardCount+1))continue;
         if(item?.operation==='searchAndMove' && (!free || !p.deck.some(basicPokemon)))continue;
         if(supporter)supporters++;
-        if(item?.operation==='searchAndMove' || item?.type==='discard_two_search_pokemon' ||
-          supporter?.type==='search_basic_without_rulebox_to_bench' || supporter?.type==='search_basic_pokemon_or_energy')
+        if(!now && (item?.operation==='searchAndMove' || item?.type==='discard_two_search_pokemon' ||
+          supporter?.type==='search_basic_without_rulebox_to_bench' || supporter?.type==='search_basic_pokemon_or_energy'))
           searches.push({ruleless:supporter?.type==='search_basic_without_rulebox_to_bench'});
         seen.add(name);
         live++;
+      }
+      if(now){
+        // Count only parents that can legally evolve on this board right now.
+        for(const evolution of hand){
+          if(!evolution.meta?.evolveFrom)continue;
+          const parent=board.find(c=>!usedParents.has(c) && canEvolveNormally('codex',evolution,c));
+          if(parent){usedParents.add(parent);live++;}
+        }
+        return live;
       }
       // One parent cannot support multiple copies of its evolution. A fetched Basic
       // can evolve next turn. A second stage can follow on the turn after that.
@@ -19662,6 +19704,7 @@
     // Half a draw unit for each distinct next-turn option lost to a reset.
     // Avoid counting duplicates, predicting draws or recursing into Supporter scores.
     function aiResetReserve(hand) {
+      if(game.yamiDifficulty==='casual')return 0;
       const p=player('codex'), foe=player('you'), board=[p.active,...p.bench].filter(Boolean);
       const energy=hand.some(c=>c.meta?.category==='Energy' && energyAttachmentTargets(c,'codex').length);
       const evolution=hand.some(c=>c.meta?.evolveFrom && board.some(base=>evolutionParentMatches(c,base)));
@@ -19684,6 +19727,7 @@
       return 6*[energy,evolution,supporter,stadium].filter(Boolean).length;
     }
     function aiBeforeHandReset(card) {
+      if(game.yamiDifficulty==='casual')return null;
       const type=supporterEffectRuleFor(card)?.effect?.type;
       if(!['shuffle_draw','both_shuffle_draw','bottom_hand_draw_prizes','bottom_hands_draw_asymmetric',
         'discard_hand_draw','coin_draw_after_shuffling','lucian_bottom_flip_draw'].includes(type))return null;
@@ -19707,6 +19751,7 @@
     function aiSupporterScore(card) {
       const p=player('codex'), foe=player('you'), effect=supporterEffectRuleFor(card)?.effect, left=p.hand.filter(item=>item!==card), count=left.length;
       if (!effect) return -1;
+      if(game.yamiDifficulty==='casual' && !aiCasualSearchAvailable(effect,p))return -1;
       if (effect.type==='switch_then_draw') {
         const target = aiSwitchDrawTarget(p.bench);
         if (!target || p.deck.length<=effect.count && game.yamiDifficulty==='master') return -1;
@@ -20770,7 +20815,7 @@
           codex.deck.length>board.length && (codex.energyAttachedThisTurn || hand.filter(isBasicEnergyCard).length>1)) && (stageTwo!=='future_princess' || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='heal_board_with_psychic' || futureAiHealingPlan(game.stadium.card)) && (stageTwo!=='rocketo_dan' || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='rocket_factory' || codex.deck.length>2) && (!skeleridge || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='attach_discard_fire_damage') &&
           (!ethan || codex.deck.length>1) && (stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='discard_basic_energy_draw' || hand.filter(card=>card.meta?.category==='Energy').length>1 || codex.energyAttachedThisTurn)) return { type: 'stadium' };
       const firstTurnSupporterLock = game.firstPlayer === 'codex' && codex.turnsTaken === 0;
-      if ((ionoFan || peter || gen || chien || djinn || skeleridge) && style === 'control' && !codex.energyAttachedThisTurn && !codex.supporterPlayedThisTurn &&
+      if (game.yamiDifficulty!=='casual' && (ionoFan || peter || gen || chien || djinn || skeleridge) && style === 'control' && !codex.energyAttachedThisTurn && !codex.supporterPlayedThisTurn &&
           !firstTurnSupporterLock && hand.some(card => {
             const type = supporterEffectRuleFor(card)?.effect?.type;
             return ['both_shuffle_draw','bottom_hand_draw_prizes'].includes(type) && canPlayTrainerEffect(card,'codex') &&
@@ -20787,7 +20832,7 @@
         const stranded = style === 'control' && !prizeLine && foe.active && (foe.active.energy || []).length > 0 ?
           foe.bench.filter(target => !(target.energy || []).length && strandScore(target) >= 2)
             .sort((a,b)=>strandScore(b)-strandScore(a))[0] : null;
-        const supporter = hand.filter(card => card.meta?.trainerType?.toLowerCase() === 'supporter' && effectSupportFor(card) === 'automatic' && canPlayTrainerEffect(card, 'codex'))
+        const supporter = aiChooseSupporter(hand.filter(card => card.meta?.trainerType?.toLowerCase() === 'supporter' && effectSupportFor(card) === 'automatic' && canPlayTrainerEffect(card, 'codex'))
           .map(card=>{
             const type = supporterEffectRuleFor(card)?.effect?.type;
             const target = type==='gust_opponent' ?
@@ -20796,7 +20841,7 @@
               stageTwo==='dracaufeu' && type==='protect_from_ex_attacks' ? dracaufeuProtectionPlan() : null;
             const score = defense ? defense.score : aiSupporterScore(card);
             return {card,score:target ? Math.max(score,16*strandScore(target)) : score,targetId:target?.id || defense?.target.id};
-          }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score)[0];
+          }));
         if (supporter) return aiBeforeHandReset(supporter.card) || { type: 'supporter', card: supporter.card, targetId: supporter.targetId };
       }
       for (const card of hand) {
