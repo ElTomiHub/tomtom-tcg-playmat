@@ -119,7 +119,9 @@ function classify(q,a,step,t){
     }else if(item===20516&&x.effect==='coin_gust_opponent'){
       if(q.style!=='control'||q.difficulty==='casual')code('GATED','Control and non-Casual required @19205');
       else code('NOT_GENERATED','No KO or stranding target @19206–16');
-    }else if(item===20549)code('GATED','Stage two search requires two discards below 13 and target >= 100 @20549');
+    }else if(item===20550)code('GATED',x.effect==='discard_two_search_pokemon'
+      ?'Two discards below 13 and a search target >= 100 (Hisui Basic >= 66 with 0–1 Bench) @20550'
+      :'No nonnegative eligible search target @20550');
     else if(item===20521||item===20522||item===20517||item===20518||item===20527)
       code('GATED','Deck-specific Item exclusion @'+item);
     else if(x.kind==='item'&&item&&item!==20514)code('NO_RULE','Item predicate false @'+item);
