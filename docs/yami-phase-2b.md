@@ -1,5 +1,14 @@
 # Yami AI changes • Phase 2B
 
+## 2026-12-13 · Stage 2.5 · Tier gating and Bench safety study
+
+**Ready for review. Stage 3 has not started.** [Full report with deck and style intervals](yami-stage-2-5.md) · [Engine dcef148](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/dcef1488ebbe425b691b4706fb66deacf53af33a) · [Scenario tests](../tests/yami-stage25.test.cjs) · [Offline study](../scripts/yami-stage25-study.cjs)
+
+- Casual counts immediately usable cards and takes the first reasonable general Supporter or optional search target. Competitor and Master retain future fetchability, reserve scoring and deliberate setup before hand resets. Master retains guaranteed-prize protection. Bench safety, legal evolution and negative-target avoidance remain shared.
+- On 900 fresh mirrors per build, Master vs Competitor stayed at 170/300 (56.7%) with identical traces. Competitor vs Casual improved from 140/300 to 172/300 (57.3%). Master vs Casual improved from 168/300 to 187/300 (62.3%). The two adjacent lower 95% bounds, 52.7% and 51.4%, remain below the proposed Stage 3 target.
+- Stage 2 Bench protection added 0.93 turns in isolation. Other changes offset 0.29 turns. Only 42/996 safety decisions occurred while ahead on prizes. The best higher-scoring Supporter substitution gained eight games and lost eight over 42 isolated trials. No new safety exception.
+- **314 tests passed.** All 216 Master game records were identical, including 14,566 decisions and the top 20 unused rates. No observed rollbacks. New recordings carry the updated engine hash with the planner disabled.
+
 ## 2026-12-12 · Stage 2 · Bench safety, Master setup and recordings
 
 **Ready for review. Stage 3 has not started.** [Full report and early-return audit](yami-stage-2.md) · [Engine 0efdcfb](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/0efdcfbcfab7400fe94bb1419a2937c0a6278667) · [Scenario tests](../tests/yami-stage2.test.cjs) · [Reproduction steps](yami-stage-2.md#verification-and-reproduction)
