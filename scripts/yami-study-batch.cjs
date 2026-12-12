@@ -54,7 +54,7 @@ async function batch(group,workers,file){
     next();
   })));
 }
-if(!isMainThread){
+if(!isMainThread && require.main===module){
   const factories=new Map();
   parentPort.on('message',async job=>{
     if(!factories.has(job.build))factories.set(job.build,compile(variants[job.build]));

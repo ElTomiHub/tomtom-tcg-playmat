@@ -83,8 +83,8 @@ function preset(request){
   if(request.kind==='confirm')return true;
   return c[0]||null;
 }
-function compile(options){
-  const s=variant(options).match(/<script>([\s\S]*?)<\/script>/)[1];
+function compile(options,html=variant(options)){
+  const s=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const harness=fs.readFileSync(path.join(root,'tests/integration-harness.cjs'),'utf8');
   const setup=harness.slice(harness.indexOf('setup(fixture, random, choose, coinFlip'),harness.indexOf('      state() { return game;'));
   const prefix='const {window,document,localStorage,navigator,URL,setTimeout,clearTimeout,requestAnimationFrame,fetch}=env;';

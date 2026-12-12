@@ -67,9 +67,12 @@ function probe(){
 // Line IDs refer to the Phase 1 index. Capture returns and filters, without re-evaluating their predicates.
 function instrument(r){
   const source=vm.runInContext('chooseLocalAiAction.toString()',r.context).split('\n');
-  if(!source[20516-20218].includes('transferAttachedEnergy'))throw Error('Review AI instrumentation offsets for this engine version');
+  // Preserve historical rule IDs when the Stage 2 preflight is present.
+  const start=source.findIndex(line=>line.includes('const safety=!aiPrizeEndsMatch'));
+  const added=start<0?0:4;
+  if(!source[20516-20218+added].includes('transferAttachedEnergy'))throw Error('Review AI instrumentation offsets for this engine version');
   const code=source.map((line,i)=>{
-    const n=20218+i;
+    const n=added && i>=start && i<start+added ? 30000+i-start : 20218+i-(i>=start?added:0);
     if(n===20456)line=line.replace('return {card,','__audit.support[card.id]=target ? Math.max(score,16*strandScore(target)):score; return {card,');
     if(n>=20514&&n<=20590) return line.replace(/\breturn /g,'return __audit.item[card.id]='+n+', ');
     if(n===20352)line='__audit.abilities=true;'+line;
@@ -90,7 +93,7 @@ function classify(q,a,step,t){
     x.kind==='attack'?a.type==='attack'&&(a.attackerId||q.active)===x.id&&a.index===x.index:
     x.kind==='field'?a.type==='stadium':a.card?.id===x.id;
   const win=q.options.find(selected);
-  const rule=({20223:'Master guaranteed KO',20241:'Djinn setup',20245:'Stage two setup',20262:'Stadium plan',20263:'Aggro prize line',
+  const rule=({30001:'Bench safety',30003:'Setup before prize action',20223:'Master guaranteed KO',20241:'Djinn setup',20245:'Stage two setup',20262:'Stadium plan',20263:'Aggro prize line',
     20272:'Immediate knockout',20276:'Master prize setup',20347:'Bench Basic',20458:a.type==='supporter'?'Supporter ranking':'Setup before hand reset',20498:'Control Catcher',
     20592:'First eligible Item',20595:'Energy placement',20599:'Djinn pivot',20611:'Prize line attack',20622:'Ranked attack'})[t.line]||a.type;
   const priority=rule+' @'+t.line;

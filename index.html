@@ -11,6 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
+  <script src="assets/hub-build.js?v=stage2"></script>
   <link rel="stylesheet" href="playmat.css?v=hub41">
 </head>
 <body>
@@ -7912,6 +7913,10 @@
         });
       } finally { db.close(); }
     }
+    function matchAiFlags() {
+      return {difficulty:game.yamiDifficulty || (game.yamiStyle ? 'competitor' : null),
+        style:game.yamiStyle || null,planner:false};
+    }
     function startMatchRecording() {
       if (!game?.matchHistory?.id || !['setup','play'].includes(game.phase) ||
           matchCheckpointBusy() || matchRecording?.record.id === game.matchHistory.id) return;
@@ -7919,6 +7924,7 @@
       matchRecording = {
         record: {
           kind:'pokemon-tcg-match-recording', version:1, id:game.matchHistory.id,
+          hubVersion:'v2.0',commitHash:window.TCG_HUB_COMMIT || null,aiFlags:matchAiFlags(),
           recordedAt:new Date().toISOString(), decks:{...game.deckIds}, cards:[], steps:[]
         },
         cardKeys:new Map(), lastState:'', lastLog:'', nextStep:Date.now()*1000,
@@ -7986,6 +7992,7 @@
         record.yamiStyle = game.yamiStyle;
         record.yamiDifficulty = game.yamiDifficulty || 'competitor';
       }
+      record.aiFlags=matchAiFlags();
       pendingRecording = record;
       $('saveMatchRecordingBtn').hidden = false;
       $('saveMatchRecordingBtn').disabled = false;
@@ -11912,6 +11919,7 @@
       } else {
         picked = max ? await chooseUpToEffectCards(side, `${title}: choose up to ${max} eligible cards ${toBench ? 'to Bench' : 'to reveal and add to hand'}.`, candidates, max, p.deck) : [];
       }
+      picked=aiIncludeBasic(side,candidates,picked,max);
       if (!picked || !stillLegal() || picked.length > limit() || new Set(picked).size !== picked.length ||
           picked.some(card => !p.deck.includes(card) || !eligible(card))) return false;
       p.deck = shuffled(p.deck.filter(card => !picked.includes(card)),p);
@@ -11971,8 +11979,9 @@
         const strategy = side==='codex' && localAiEnabled && typeof hasChienPaoStrategy==='function' && hasChienPaoStrategy() ?
           chienPaoIridaPlan(...filters.map(filter=>p.deck.filter(filter.eligible))).cards : null;
         for (const filter of filters) {
-          const selection = strategy ? strategy.filter(filter.eligible) :
+          let selection = strategy ? strategy.filter(filter.eligible) :
             await chooseUpToEffectCards(side,card.name + ': choose up to 1 ' + filter.label + '.',p.deck.filter(filter.eligible),1,p.deck);
+          selection=aiIncludeBasic(side,p.deck.filter(filter.eligible),selection,1);
           if (selection === null || selection.length > 1 || selection.some(item => !p.deck.includes(item) || !filter.eligible(item))) return false;
           chosen.push(...selection);
         }
@@ -11985,7 +11994,8 @@
         const chosen = [], groups = [];
         for (const type of ['Item','Tool']) {
           const candidates = p.deck.filter(card => card.meta?.category === 'Trainer' && (type === 'Tool' ? /tool/i.test(card.meta.trainerType) : String(card.meta.trainerType).toLowerCase() === 'item'));
-          const selected = side==='codex' && localAiEnabled && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ?
+          const rescue=type==='Item' && aiRescueItem(side,candidates,card);
+          const selected = rescue ? [rescue] : side==='codex' && localAiEnabled && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ?
             candidates.slice().sort((a,b)=>ethanAiArvenScore(b)-ethanAiArvenScore(a)).slice(0,p.deck.length>chosen.length+1 ? 1 : 0) :
             await chooseUpToEffectCards(side, `${card.name}: choose up to 1 ${type} card.`, candidates, 1,p.deck);
           if (selected === null) return false; chosen.push(...selected); groups.push(...selected.map(card=>({card,type})));
@@ -11998,7 +12008,7 @@
       const djinn = side === 'codex' && localAiEnabled && hasDjinnStrategy();
       if (effect.type === 'search_basic_pokemon_or_energy') {
         const options = [{id:'pokemon',name:'Basic Pokémon',meta:{}},{id:'energy',name:'Basic Energy',meta:{}}];
-        const plan = djinn ? djinnSoniaPlan(effect.count) : null;
+        const plan = djinn && !aiRescueTarget(side,p.deck) ? djinnSoniaPlan(effect.count) : null;
         const mode = plan ? options[plan.mode === 'pokemon' ? 0 : 1] : side === 'codex' && localAiEnabled ? options[p.bench.length < 2 ? 0 : 1] : await pickEffectCard(side, `${card.name}: choose Pokémon OR Basic Energy; the two types cannot be mixed.`, options);
         if (!mode || !options.includes(mode)) return false;
         eligible = card => mode.id === 'pokemon' ? basicPokemon(card) && normalizePokemonStage(card.meta?.stage) === 'basic' : isBasicEnergyCard(card);
@@ -12007,7 +12017,8 @@
       const candidates = p.deck.filter(eligible);
       const toBench = effect.type === 'search_basic_without_rulebox_to_bench';
       if (djinn && toBench) djinnPicks = djinnMissingChoices(candidates,Math.min(effect.count,5-p.bench.length,Math.max(0,p.deck.length-1)));
-      const selected = djinnPicks ?? await chooseUpToEffectCards(side, `${card.name}: choose up to ${effect.count} ${toBench ? 'Basic Pokémon without a Rule Box for your Bench' : 'cards to reveal and add to your hand'}.`, candidates, toBench ? Math.min(effect.count,5-p.bench.length) : effect.count,p.deck);
+      let selected = djinnPicks ?? await chooseUpToEffectCards(side, `${card.name}: choose up to ${effect.count} ${toBench ? 'Basic Pokémon without a Rule Box for your Bench' : 'cards to reveal and add to your hand'}.`, candidates, toBench ? Math.min(effect.count,5-p.bench.length) : effect.count,p.deck);
+      selected=aiIncludeBasic(side,candidates,selected,toBench ? Math.min(effect.count,5-p.bench.length) : effect.count);
       if (selected === null || new Set(selected).size !== selected.length || selected.some(item=>!p.deck.includes(item) || !candidates.includes(item) || !eligible(item)) || toBench && selected.length > 5-p.bench.length) return false;
       p.deck = shuffled(p.deck.filter(item=>!selected.includes(item)),p);
       if (toBench) for (const pokemon of selected) { pokemon.enteredTurn = game.turnNumber; benchBasicFromOutsidePlay(side,pokemon); recordMatchActivity('pokemon',side,pokemon); }
@@ -12182,9 +12193,9 @@
       return card?.meta?.category==='Pokemon' && (card.meta.tera===true ||
         (card.meta.rules || []).some(rule=>matchEffectRule(CARD_EFFECT_REGISTRY.pokemonRules,card,rule)?.effect?.type==='prevent_bench_attack_damage'));
     }
-    async function resolveFilteredDeckSearch(card, side, effect) {
-      const p = player(side);
-      const eligible = item => {
+    function matchesDeckSearch(item,effect) {
+
+
         if (effect.filter === 'basic_psychic_or_energy') return basicEnergyHasType(item, 'psychic') || basicPokemon(item) && pokemonHasType(item, 'psychic');
         if (effect.filter === 'basic_fighting_or_energy') return basicEnergyHasType(item,'fighting') || basicPokemon(item) && pokemonHasType(item,'fighting');
         if (effect.filter==='tera') return isTeraSearchTarget(item);
@@ -12195,7 +12206,9 @@
         if (effect.filter === 'no_rulebox') return withoutRuleBox(item);
         if (effect.filter === 'mega_ex') return isPokemonEx(item) && /^mega .+ ex$/.test(cleanCardKey(item.name));
         return effect.filter === 'future' && pokemonHasEraTag(item, 'Future');
-      };
+    }
+    async function resolveFilteredDeckSearch(card, side, effect) {
+      const p = player(side), eligible=item=>matchesDeckSearch(item,effect);
       const payment = effect.discardCount ? await pickEffectCard(side, `${card.name}: discard another card from your hand.`, p.hand.filter(item => item !== card),
         list => side==='codex' && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ?
           list.slice().sort((a,b)=>aiCardKeepScore(a)-aiCardKeepScore(b))[0] : list[0]) : null;
@@ -12203,10 +12216,11 @@
       markDeckInformationRevealed(side);
       const candidates = p.deck.filter(eligible);
       const stageTwo = side==='codex' && localAiEnabled && typeof stageTwoAiProfile==='function' && stageTwoAiProfile();
-      const chosen = stageTwo ? stageTwoAiSearchChoice(candidates,Math.min(effect.count,Math.max(0,p.deck.length-1))) :
+      let chosen = stageTwo ? stageTwoAiSearchChoice(candidates,Math.min(effect.count,Math.max(0,p.deck.length-1))) :
         side==='codex' && localAiEnabled && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ?
         ethanAiSearchChoice(candidates,Math.min(effect.count,Math.max(0,p.deck.length-1))) :
         await chooseUpToEffectCards(side, `${card.name}: reveal up to ${effect.count} eligible card(s).`, candidates, effect.count,p.deck);
+      chosen=aiIncludeBasic(side,candidates,chosen,effect.count);
       if (!chosen || !p.hand.includes(card) || payment && !p.hand.includes(payment) || chosen.some(item => !p.deck.includes(item) || !eligible(item))) return false;
       if (payment) {
         p.discard.push(removeCardFromHand(p, payment.id));
@@ -12224,8 +12238,9 @@
         markDeckInformationRevealed(side);
         const future = ai && stageTwoAiProfile()==='future_princess';
         const candidates = p.deck.filter(basicPokemon);
-        const chosen = future ? stageTwoAiSearchChoice(candidates,Math.min(1,Math.max(0,p.deck.length-1))) :
+        let chosen = future ? stageTwoAiSearchChoice(candidates,Math.min(1,Math.max(0,p.deck.length-1))) :
           await chooseUpToEffectCards(side, `${card.name}: choose a Basic Pokémon to Bench.`, candidates, 1,p.deck);
+        chosen=aiIncludeBasic(side,candidates,chosen,1);
         const target = chosen?.[0];
         if (!chosen || target && (!p.deck.includes(target) || !basicPokemon(target) || p.bench.length >= 5)) return false;
         p.deck = shuffled(p.deck.filter(item => item !== target),p);
@@ -12276,7 +12291,7 @@
         markDeckInformationRevealed(side);
         const categories = ['Pokemon', 'Trainer'];
         const candidates = windowCards.filter(item => categories.includes(item.meta?.category));
-        const found = ai ? categories.map(category => candidates.find(item => item.meta.category === category)).filter(Boolean) :
+        const found = ai ? categories.map(category => category==='Pokemon' && aiRescueTarget(side,candidates) || candidates.find(item => item.meta.category === category)).filter(Boolean) :
           await chooseCardsInApp(side, `${card.name}: choose up to one Pokémon and one Trainer.`, candidates, 0, 2, windowCards, { onePerCategory: true });
         if (!found || found.some(item => !candidates.includes(item)) ||
             new Set(found.map(item => item.meta.category)).size !== found.length) return false;
@@ -12304,8 +12319,8 @@
       const p=player(side);
       if (effect.type==='recover_pokemon_or_basic_energy') {
         const candidate=await pickEffectCard(side,card.name+': choose a Pokémon or Basic Energy from your discard pile.',p.discard.filter(isRecoverablePokemonOrEnergy),
-          list => side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile() ? stageTwoAiSearchChoice(list,1)[0] :
-            side==='codex' && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ? ethanAiSearchChoice(list,1)[0] : list[0]);
+          list => aiRescueTarget(side,list) || (side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile() ? stageTwoAiSearchChoice(list,1)[0] :
+            side==='codex' && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ? ethanAiSearchChoice(list,1)[0] : list[0]));
         if (!candidate || !p.discard.includes(candidate) || !isRecoverablePokemonOrEnergy(candidate)) return false;
         p.discard.splice(p.discard.indexOf(candidate),1);
         if(candidate.meta.category==='Pokemon') {
@@ -12343,7 +12358,9 @@
         markDeckInformationRevealed(side);
         const chosen=[];
         for (const [label,filter] of [['Energy',card=>card.meta?.category==='Energy'],['Darkness Pokémon',card=>pokemonHasType(card,effect.pokemonType)]]) {
-          const candidates=p.deck.filter(filter),selection=await chooseUpToEffectCards(side,card.name+': choose up to 1 '+label+'.',candidates,1,p.deck);
+          const candidates=p.deck.filter(filter);
+          let selection=await chooseUpToEffectCards(side,card.name+': choose up to 1 '+label+'.',candidates,1,p.deck);
+          selection=aiIncludeBasic(side,candidates,selection,1);
           if (selection===null || selection.length>1 || selection.some(card=>!p.deck.includes(card) || !filter(card))) return false;chosen.push(...selection);
         }
         if (new Set(chosen).size!==chosen.length || chosen.some(card=>!p.deck.includes(card))) return false;
@@ -12544,8 +12561,9 @@
         for (const group of newRule.groups) {
           const candidates = owner.deck.filter(item=>supporterSearchGroup(group,item) && !picked.includes(item));
           const tailored = side==='codex' && localAiEnabled && ['stellar_snow','rafa_psy_zoo'].includes(stageTwoAiProfile());
-          const chosen = tailored ? stageTwoAiSearchChoice(candidates,Math.min(1,Math.max(0,owner.deck.length-picked.length-1)),[],picked) :
+          let chosen = tailored ? stageTwoAiSearchChoice(candidates,Math.min(1,Math.max(0,owner.deck.length-picked.length-1)),[],picked) :
             await chooseUpToEffectCards(side,card.name + ': choose a ' + group + ' card.',candidates,1,owner.deck);
+          chosen=aiIncludeBasic(side,candidates,chosen,1);
           if (!chosen || chosen.length>1 || chosen.some(item=>!candidates.includes(item) || !owner.deck.includes(item))) return false;
           picked.push(...chosen);
         }
@@ -12823,10 +12841,11 @@
           : basicPokemon(item) && Number(item.meta?.hp) > 0 && Number(item.meta.hp) <= effect.maxHp;
         const candidates = p.deck.filter(eligible);
         const limit = Math.min(effect.count, candidates.length);
-        const chosen = side === 'codex' && localAiEnabled
+        let chosen = side === 'codex' && localAiEnabled
           ? hasIonoFanStrategy() ? rankIonoFanSearch(candidates,limit)
             : hasPeterDragoniteStrategy() ? rankPeterDragoniteSearch(candidates,limit) : await pickEffectCardsUpTo(side, card.name, candidates, limit)
           : await chooseCardsInApp(side, `${card.name}: choose up to ${effect.count} ${effect.type === 'search_dragon_pokemon' ? 'Dragon Pokémon' : 'Basic Pokémon with 120 HP or less'} to reveal and add to your hand.`, candidates, 0, limit,p.deck);
+        chosen=aiIncludeBasic(side,candidates,chosen,limit);
         if (!Array.isArray(chosen) || chosen.length > limit || new Set(chosen.map(item => item.id)).size !== chosen.length ||
             chosen.some(item => !candidates.includes(item) || !p.deck.includes(item) || !eligible(item))) return false;
         const ids = new Set(chosen.map(item => item.id));
@@ -12838,7 +12857,7 @@
       if (effect.type === 'search_item_and_lightning_energy') {
         const p = player(side), itemCards = p.deck.filter(item => item.meta?.category === 'Trainer' && String(item.meta?.trainerType || '').toLowerCase() === 'item');
         const lightning = p.deck.filter(item => item.meta?.category === 'Energy' && isBasicEnergy(item.name) && normalizedEnergyType(item.meta?.energyType || item.name) === 'lightning');
-        const item = await pickEffectCard(side, `${card.name}: choose an Item card to reveal and add to your hand.`, itemCards, list => list.find(candidate => !p.hand.some(handCard => cleanCardKey(handCard.name) === cleanCardKey(candidate.name))) || list[0],p.deck);
+        const item = await pickEffectCard(side, `${card.name}: choose an Item card to reveal and add to your hand.`, itemCards, list => aiRescueItem(side,list,card,Number(!!lightning.length)) || list.find(candidate => !p.hand.some(handCard => cleanCardKey(handCard.name) === cleanCardKey(candidate.name))) || list[0],p.deck);
         if (itemCards.length && !item) return false;
         const energy = await pickEffectCard(side, `${card.name}: choose a Lightning Energy card to reveal and add to your hand.`, lightning, list => list[0],p.deck);
         if (lightning.length && !energy) return false;
@@ -12856,7 +12875,8 @@
         if (!discard) return false;
         const lightningPokemon = item => item.meta?.category === 'Pokemon' && (item.meta?.types || []).some(type => normalizedEnergyType(type) === 'lightning');
         const candidates = p.deck.filter(lightningPokemon);
-        const chosen = side === 'codex' && localAiEnabled ? hasIonoFanStrategy() ? rankIonoFanSearch(candidates,effect.count,discard) : await pickEffectCardsUpTo(side, card.name, candidates, effect.count) : await chooseCardsInApp(side, `${card.name}: choose up to ${effect.count} Lightning Pokémon to reveal and add to your hand.`, candidates, 0, Math.min(effect.count, candidates.length),p.deck);
+        let chosen = side === 'codex' && localAiEnabled ? hasIonoFanStrategy() ? rankIonoFanSearch(candidates,effect.count,discard) : await pickEffectCardsUpTo(side, card.name, candidates, effect.count) : await chooseCardsInApp(side, `${card.name}: choose up to ${effect.count} Lightning Pokémon to reveal and add to your hand.`, candidates, 0, Math.min(effect.count, candidates.length),p.deck);
+        chosen=aiIncludeBasic(side,candidates,chosen,effect.count);
         if (!Array.isArray(chosen) || chosen.some(item => !p.deck.includes(item) || !lightningPokemon(item)) || !p.hand.includes(discard)) return false;
         removeCardFromHand(p, discard.id); p.discard.push(discard);
         const ids = new Set(chosen.map(item => item.id));
@@ -13053,7 +13073,7 @@
       if (['search_any_once_per_turn','active_draw_once_per_turn'].includes(effect.type)) {
         if (effect.type === 'search_any_once_per_turn') {
           const chosen = await pickEffectCard(side,ability.name + ': choose a card from your deck.',p.deck,
-            list=>side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile()==='dracaufeu' ? stageTwoAiSearchChoice(list,1)[0] : list[0]);
+            list=>aiRescueTarget(side,list) || (side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile()==='dracaufeu' ? stageTwoAiSearchChoice(list,1)[0] : list[0]));
           if (!chosen || !p.deck.includes(chosen) || !canUsePokemonAbility(pokemon,ability,side)) return false;
           p.deck = shuffled(p.deck.filter(item=>item!==chosen),p);
           p.hand.push(chosen);
@@ -13636,6 +13656,8 @@
       if (!p || !p.hand.some(item => item.id === card.id) || p.bench.length >= definition.benchCapacity) return false;
       const choices = p.deck.filter(item => basicPokemon(item));
       const chosen = await pickEffectCard(side, `Choose a Basic Pokémon for ${card.name}.`, choices, list => {
+          const rescue=aiRescueTarget(side,list);
+          if(rescue)return rescue;
         if (side==='codex' && typeof hasSkeleridgeStrategy==='function' && hasSkeleridgeStrategy()) return skeleridgeSearchChoice(list,[],true);
         if (side==='codex' && typeof hasDjinnStrategy==='function' && hasDjinnStrategy()) return djinnMissingChoices(list,1)[0] || list[0];
         if (side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile()) return stageTwoAiSearchChoice(list,1)[0];
@@ -13788,6 +13810,8 @@
           chosenPokemon = selection[0] || null;
         } else {
           chosenPokemon = await pickEffectCard(side, `${card.name}: choose a Pokémon to reveal and put into your hand.`, pokemonCandidates, list => {
+          const rescue=aiRescueTarget(side,list);
+          if(rescue)return rescue;
             if (side==='codex' && typeof hasSkeleridgeStrategy==='function' && hasSkeleridgeStrategy()) return skeleridgeSearchChoice(list,chosenDiscards,true);
             if (side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile()) {
             const profile=stageTwoAiProfile();
@@ -14066,7 +14090,7 @@
         const heads = typeof flipEffectCoin === 'function' ? await flipEffectCoin(card.name) : randomCoin(); logEvent(`${card.name}: ${heads ? 'heads' : 'tails'}.`);
         if (!heads) return true;
         const candidates = p.deck.filter(item => item.meta?.category === 'Pokemon');
-        const chosen = await pickEffectCard(side, `${card.name}: choose a Pokémon to reveal and put into your hand.`, candidates, list => list.find(item => !p.hand.some(handCard => cleanCardKey(handCard.name) === cleanCardKey(item.name))) || list[0],p.deck);
+        const chosen = await pickEffectCard(side, `${card.name}: choose a Pokémon to reveal and put into your hand.`, candidates, list => aiRescueTarget(side,list) || list.find(item => !p.hand.some(handCard => cleanCardKey(handCard.name) === cleanCardKey(item.name))) || list[0],p.deck);
         if (candidates.length && !chosen) return false;
         if (chosen) {
           p.deck.splice(p.deck.findIndex(item => item.id === chosen.id), 1); addRevealedDeckCardsToHand(side, p, [chosen]);
@@ -20351,11 +20375,193 @@
       }
       return chosen ? {type:'play_stadium',card:chosen} : null;
     }
+    // A visible, funded attack is enough to put the last backup at risk.
+    // Never inspect the opponent's hand or assume an Energy draw.
+    function aiNeedsBench(p) {
+      return !p.bench.length || p.bench.length===1 && player('you').active &&
+        aiVisibleReplyDamage(p.active)>=effectivePokemonHp(p.active)-Number(p.active.damage||0);
+    }
+    function aiBenchBasic(cards, p) {
+      const basics=cards.filter(basicPokemon);
+      if(basics.length<2)return basics[0];
+      const board=[p.active,...p.bench];
+      const value=c=>p.hand.some(e=>e.meta?.evolveFrom && cleanCardKey(e.meta.evolveFrom)===cleanCardKey(c.name));
+      if(typeof hasDjinnStrategy==='function' && hasDjinnStrategy())
+        return djinnMissingChoices(basics,1)[0] || basics[0];
+      const rank=c=>hasIonoFanStrategy() ? ionoFanDevelopmentScore(c,board) :
+        typeof stageTwoAiProfile==='function' && stageTwoAiProfile() ? stageTwoAiDevelopment(c,board) : aiCardKeepScore(c);
+      return basics.sort((a,b)=>rank(b)-rank(a) || Number(value(b))-Number(value(a)))[0];
+    }
+    // Restrict this override to the actual candidates supplied by the effect.
+    // Great Ball still looks at seven, and optional searches outside danger can fail.
+    function aiRescueTarget(side,candidates) {
+      if(side!=='codex' || !localAiEnabled || !candidates.some(basicPokemon))return null;
+      const p=player(side);
+      return !p.hand.some(basicPokemon) && aiNeedsBench(p) ? aiBenchBasic(candidates,p) : null;
+    }
+    function aiIncludeBasic(side,candidates,picks,limit) {
+      if(!limit || !picks || picks.some(basicPokemon))return picks;
+      const basic=aiRescueTarget(side,candidates);
+      return basic ? [basic,...picks.slice(0,limit-1)] : picks;
+    }
+    // Volkner and Arven can supply a Ball. Count only payments still in hand
+    // after the Supporter and, for Volkner, the Lightning it actually finds.
+    function aiRescueItem(side,items,source,extra=0) {
+      if(side!=='codex' || !localAiEnabled)return null;
+      const p=player(side);
+      if(!aiNeedsBench(p) || p.hand.some(basicPokemon) || !p.deck.some(basicPokemon))return null;
+      const canPay=p.hand.filter(c=>c.id!==source.id).length+extra>=2;
+      return items.find(c=>itemEffectRuleFor(c)?.effect?.operation==='searchAndMove') ||
+        items.find(c=>canPay && itemEffectRuleFor(c)?.effect?.type==='discard_two_search_pokemon') ||
+        items.find(c=>itemEffectRuleFor(c)?.effect?.type==='look_seven_search_pokemon');
+    }
+    function aiBenchSafety(p) {
+      if(!aiNeedsBench(p))return null;
+      const basic=aiBenchBasic(p.hand,p);
+      const reason='I need a backup Pokémon on my Bench.';
+      if(basic)return {type:'bench',card:basic,reason};
+      const pool=p.deck.filter(basicPokemon);
+      const available=p.hand.filter(c=>c.meta?.category==='Trainer' && effectSupportFor(c)==='automatic' &&
+        canPlayTrainerEffect(c,'codex'));
+      const items=available.filter(c=>c.meta.trainerType?.toLowerCase()==='item');
+      const recovery=items.find(c=>itemEffectRuleFor(c)?.effect?.type==='recover_pokemon_or_basic_energy' &&
+        p.discard.some(basicPokemon));
+      if(recovery)return {type:'trainer',card:recovery,reason};
+      if(!pool.length)return null;
+      const guaranteed=items.find(c=>{
+        const e=itemEffectRuleFor(c)?.effect;
+        if(e?.operation==='searchAndMove')return true;
+        if(e?.type==='search_basic_to_bench_by_hp')return pool.some(b=>Number(b.meta.hp)>0 && Number(b.meta.hp)<=e.maxHp);
+        return e?.type==='filtered_deck_search' && pool.some(b=>matchesDeckSearch(b,e));
+      });
+      const item=guaranteed || items.find(c=>itemEffectRuleFor(c)?.effect?.type==='discard_two_search_pokemon') ||
+        items.find(c=>['look_seven_search_pokemon','coin_search_pokemon'].includes(itemEffectRuleFor(c)?.effect?.type));
+      if(item)return {type:'trainer',card:item,reason};
+      if(canUseActiveStadium('codex') && stadiumEffectRuleFor(game.stadium.card)?.effect?.type==='search_bench_without_rulebox' &&
+        pool.some(basicWithoutRuleBox))return {type:'stadium',reason};
+      for(const pokemon of [p.active,...p.bench]) {
+        const ability=availablePokemonAbilities(pokemon,'codex').find(a=>pokemonAbilityEffectType(pokemon,a)==='search_any_once_per_turn');
+        if(ability)return {type:'ability',pokemon,abilityName:ability.name,reason};
+      }
+      const supporters=available.filter(c=>c.meta.trainerType?.toLowerCase()==='supporter');
+      const supporter=supporters.find(c=>{
+        const e=supporterEffectRuleFor(c)?.effect;
+        switch(e?.type) {
+          case 'search_bench_then_switch': case 'exchange_hand_pokemon': case 'search_basic_pokemon_or_energy': return true;
+          case 'search_basic_without_rulebox_to_bench': return pool.some(basicWithoutRuleBox);
+          case 'search_basic_pokemon_by_hp': return pool.some(b=>Number(b.meta.hp)>0 && Number(b.meta.hp)<=e.maxHp);
+          case 'search_deck_groups': return e.groups.includes('basic');
+          case 'search_dragon_pokemon': return pool.some(b=>pokemonHasType(b,'dragon'));
+          case 'search_pokemon_ex': return pool.some(isPokemonEx);
+          case 'search_energy_and_pokemon_type': case 'search_pokemon_and_item': return pool.some(b=>pokemonHasType(b,e.pokemonType));
+          case 'discard_one_search_lightning_pokemon': return pool.some(b=>pokemonHasType(b,'lightning'));
+          default: return false;
+        }
+      });
+      if(supporter)return {type:'supporter',card:supporter,reason};
+      const fetch=supporters.find(c=>{
+        const type=supporterEffectRuleFor(c)?.effect?.type;
+        if(!['search_item_and_lightning_energy','search_item_and_tool'].includes(type))return false;
+        return !!aiRescueItem('codex',p.deck,c,Number(type==='search_item_and_lightning_energy' && p.deck.some(isBasicLightningEnergy)));
+      });
+      if(fetch)return {type:'supporter',card:fetch,reason};
+      // A fresh hand is a last resort when the Bench is completely empty.
+      if(!p.bench.length){
+        const draw=supporters.find(c=>{
+          const e=supporterEffectRuleFor(c)?.effect;
+          if(['draw_cards','discard_hand_draw','draw_recover_basic_energy'].includes(e?.type))return p.deck.length>e.count;
+          if(e?.type==='draw_hisuian_active')
+            return p.deck.length>e.count+(cleanCardKey(p.active.name).startsWith('hisuian ')?e.bonus:0);
+          if(e?.type==='coin_draw_after_shuffling' || e?.type==='lucian_bottom_flip_draw')
+            return p.deck.length+p.hand.length-1>Math.max(e.heads,e.tails);
+          if(e?.type==='shuffle_draw_hand_size')return p.hand.length>1 && p.deck.length>0;
+          if(e?.type==='look_top_pokemon_and_trainer')return p.deck.length>1;
+          if(e?.type==='look_top_type_to_bench_bottom')return pool.some(b=>pokemonHasType(b,e.pokemonType));
+          if(e?.type==='bottom_hand_draw_prizes')return p.prizes.length>0 && p.deck.length+p.hand.length-1>p.prizes.length;
+          if(['shuffle_draw','both_shuffle_draw','bottom_hands_draw_asymmetric'].includes(e?.type))
+            return p.deck.length+p.hand.length-1>(p.prizes.length===6 && e.fullPrizesCount || e.count);
+          return false;
+        });
+        if(draw)return aiBeforeHandReset(draw) || {type:'supporter',card:draw,reason};
+      }
+      return null;
+    }
+
+    function aiPrizeEndsMatch(line) {
+      if(line?.matchWinning)return true;
+      const foe=player('you');
+      return line?.type==='attack' && line.guaranteedKnockout && foe.active &&
+        (!foe.bench.length || player('codex').prizes.length<=prizeCountFor(foe.active));
+    }
+
+    // Test only whether the already chosen prize action survives one deterministic
+    // setup change. Never spend the card, Supporter slot or attachment it requires.
+    function aiBeforePrize(p,line) {
+      if(!line || aiPrizeEndsMatch(line) || game.yamiDifficulty!=='master' ||
+        line.type==='attack' && !line.guaranteedKnockout)return null;
+      const keepLine=(card,energy,target,first=null)=>{
+        const updated=m=>m===target ? {...m,energy:[...m.energy,energy]} : m;
+        const projected={...p,active:updated(p.active),bench:p.bench.map(updated),
+          hand:p.hand.filter(c=>c!==card),energyAttachedThisTurn:p.energyAttachedThisTurn || !first};
+        if(first){
+          projected.hand.push(first);
+          projected.deck=p.deck.filter(c=>c!==first && c!==energy);
+          projected.supporterPlayedThisTurn=true;
+        }
+        game.players.codex=projected;
+        try {
+          const next=chooseAiPrizeLine();
+          return next?.type===line.type && next.index===line.index && next.card?.id===line.card?.id &&
+            next.target?.id===line.target?.id && next.targetId===line.targetId &&
+            next.abilityName===line.abilityName && next.pokemon?.id===line.pokemon?.id &&
+            (line.type!=='attack' || next.guaranteedKnockout);
+        } finally {game.players.codex=p;}
+      };
+      const choices=[];
+      if(!p.supporterPlayedThisTurn && line.type!=='supporter'){
+        for(const card of p.hand){
+          if(card.meta?.trainerType?.toLowerCase()!=='supporter' || !canPlayTrainerEffect(card,'codex') ||
+            effectSupportFor(card)!=='automatic')continue;
+          const effect=supporterEffectRuleFor(card)?.effect;
+          const score=aiSupporterScore(card);
+          if(score>0)choices.push({card,score,effect});
+        }
+      }
+      for(const {card,effect} of choices.sort((a,b)=>b.score-a.score)){
+        if(effect?.type==='search_split_basic_energy' && (hasDjinnStrategy() || stageTwoAiProfile()==='dracaufeu')){
+          const plan=aiSplitEnergyPlan(p.deck.filter(isBasicEnergyCard));
+          if(plan?.second && keepLine(card,plan.second,plan.target,plan.first))
+            return {type:'supporter',card,reason:'I can develop my board and keep the knockout.'};
+        }
+      }
+      if(!p.energyAttachedThisTurn && line.type!=='attach'){
+        const placements=p.hand.filter(isBasicEnergyCard).flatMap(card=>energyAttachmentTargets(card,'codex')
+          .filter(target=>target!==p.active).map(target=>({card,target,score:aiEnergyPlacementScore(card,target)})));
+        const best=placements.sort((a,b)=>b.score-a.score)[0];
+        if(best?.score>0 && keepLine(best.card,best.card,best.target))
+          return {type:'attach',card:best.card,target:best.target,reason:'I can charge a backup without losing my knockout.'};
+      }
+      // Only draw ahead of fixed attacks. A shuffle must never remove a prerequisite.
+      if(line.type==='attack'){
+        const attack=p.active.meta.attacks[line.index];
+        const effect=attack && attackEffectRuleFor(p.active,attack)?.effect;
+        if(['none','draw_cards','attack_lock_next_turn','optional_draw_to_limit'].includes(effect?.type)){
+          const draw=choices.find(x=>['draw_cards','shuffle_draw','discard_hand_draw'].includes(x.effect?.type) &&
+            p.deck.length>Number(x.effect.fullPrizesCount || x.effect.count)+Number(effect.count || 0));
+          if(draw)return {type:'supporter',card:draw.card,reason:'I can draw before taking this knockout.'};
+        }
+      }
+      return null;
+    }
     function chooseLocalAiAction() {
       const codex = player('codex'), hand = codex.hand;
       if (!codex.active) return { type: 'end_turn' };
       const skeleridge = typeof hasSkeleridgeStrategy==='function' && hasSkeleridgeStrategy();
       const prizeLine = (game.yamiDifficulty !== 'casual' || skeleridge) && typeof chooseAiPrizeLine === 'function' ? chooseAiPrizeLine() : null;
+      const safety=!aiPrizeEndsMatch(prizeLine) && aiBenchSafety(codex);
+      if(safety)return safety;
+      const preparation=aiBeforePrize(codex,prizeLine);
+      if(preparation)return preparation;
       if (game.yamiDifficulty==='master' && prizeLine?.type==='attack' && prizeLine.guaranteedKnockout) return prizeLine;
       if(typeof canRecoverGrant==='function' && !codex.supporterPlayedThisTurn && !hand.some(card=>supporterEffectRuleFor(card)?.effect?.type==='grant_fighting_boost') && [codex.active,...codex.bench].some(card=>pokemonHasType(card,'fighting'))){
         const grant=codex.discard.find(card=>canRecoverGrant('codex',card));
@@ -20439,7 +20645,7 @@
       if (codex.turnsTaken > 0) {
         const evolutions = hand.filter(card => card.meta?.category === 'Pokemon' && !basicPokemon(card) && card.meta?.evolveFrom)
           .flatMap(card => [codex.active, ...codex.bench].filter(target => target && canEvolveNormally('codex',card,target)).map(target => ({ card, target, predicted:{...card,id:target.id,energy:target.energy,damage:target.damage,conditions:[]} }))).filter(item=>item.target!==codex.active || aiBestAttackScore(item.predicted)>0 || aiBestAttackScore(item.target)===0 ||
-            gen && gen.support.includes(cleanCardKey(item.card.name)));
+            ionoFan && cleanCardKey(item.card.name)==='iono s bellibolt ex' || gen && gen.support.includes(cleanCardKey(item.card.name)));
         if (evolutions.length) {
           const board = [codex.active,...codex.bench];
           evolutions.sort((a, b) => (ionoFan ? ionoFanDevelopmentScore(b.card,board) - ionoFanDevelopmentScore(a.card,board) : 0) ||
