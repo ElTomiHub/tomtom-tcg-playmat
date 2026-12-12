@@ -106,10 +106,26 @@ function describe(a){
     name:a.abilityName||a.name,target:a.target?.id||a.targetId,index:a.index,payment:a.discardEnergyIds};
 }
 
-async function play(f,seed,measure){
+async function play(f,seed,measure,options={}){
   const r=createEngineRunner(f,seed);
+  if(options.cache)vm.runInContext(`{
+    // Only immutable, primitive inputs to pure string normalizers.
+    const memo=fn=>{
+      const cache=new Map();
+      return x=>{
+        if(typeof x!=='string')return fn(x);
+        if(!cache.has(x))cache.set(x,fn(x));
+        return cache.get(x);
+      };
+    };
+    cleanCardKey=memo(cleanCardKey);
+    normalizeCollectorNumber=memo(normalizeCollectorNumber);
+  }`,r.context);
   const run=fn=>vm.runInContext('('+fn.toString()+')()',r.context);
-  r.api.setup(f,r.random,r.choose);
+  r.api.setup(f,r.random,r.choose,null,options);
+  const audit=measure&&options.audit?.(r);
+  if(options.yamiStyle && (r.api.state().yamiStyle!==options.yamiStyle||r.api.state().yamiDifficulty!==options.yamiDifficulty))
+    throw Error('Setup did not apply requested style or difficulty');
   const ai=run(install), obs=measure&&run(observer);
   const turns=[],trace=[];
   const opening=measure?structuredClone(obs.board()):null;
@@ -123,6 +139,7 @@ async function play(f,seed,measure){
       turns.push(t);
       for(let j=0;j<26;j++){
         const s=measure&&obs.observe();
+        const choices=audit&&audit.before(s);
         const previous=measure&&new Set(g.log);
         const a=await ai.step();
         g=r.api.state();
@@ -143,6 +160,7 @@ async function play(f,seed,measure){
           const ids=new Set(inPlay(g.players.codex));
           step.enteredPlay=s.board.self.hand.filter(c=>ids.has(c.id)).map(c=>c.id);
           step.log=g.log.filter(line=>!previous.has(line)).map(line=>line.message).reverse();
+          if(audit)step.decisions=audit.after(choices,a,step);
         }
         if(g.pendingPromotion==='you'){
           await r.api.promote();
@@ -218,7 +236,7 @@ async function main(){
   const f=loadFixture(file),games=[];
   for(let i=0;i<+count;i++){
     const seed=+start+i;
-    const g=await play(f,seed,measure);
+    const g=await play(f,seed,measure,measure?{audit:require('./yami-audit.cjs').instrument}:{});
     if(verify){
       const baseline=await play(f,seed,false);
       const assert=require('node:assert/strict');
@@ -240,4 +258,5 @@ async function main(){
   }
   console.log(JSON.stringify({...report,games},null,2));
 }
-main().catch(e=>{console.error(e);process.exitCode=1});
+module.exports={play,observer,compare,describe};
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});
