@@ -1,5 +1,14 @@
 # Yami AI changes • Phase 2B
 
+## 2026-12-13 · Stage 3d freeze and Stage 4 unused-card audit
+
+**Review only.** [Planner regression](yami-stage-3d.md) · [Unused-card report](yami-stage-4.md) · [Build 97cfb00](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/97cfb006081970fd09973f5abc37f671ed023510) · [Audit code](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/40aaf6d1823ff03166a6b9564c01fbfafb150eb2) · [Preview ZIP](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/Yami-3d.zip) · [Decision CSV](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-4-decisions.csv) · [Claude packet](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
+
+- Kept projected knockouts and the exact attachment → Energy Switch → attack continuation. No-undo remains shared. Djin T15 still deals 70 and draws. Iono T14 still uses Energy Switch into Chain Bolt for 180.
+- In 1,800 paired fresh mirrors, higher-tier wins changed by +0.3, +0.2 and −0.5 pp. All three intervals include zero. Energy Switch plays fell from 244 to 149. All 383 review tests passed.
+- Repaired repeated messages after undo and checked the build stamp when packaging and opening the standalone preview. Recordings carry the full 97cfb00 engine SHA.
+- Audited 12 cards in 54,220 matched pairs and replayed four December 13 matches. Rare Candy alone cleared the primary +0 lower-bound test at +4.2 pp [+1.0, +7.3]. Its first-opportunity sensitivity interval includes zero. The Dragonair comparison is a proposal only.
+
 ## 2026-12-13 · Stage 3c · Narrow planner
 
 **Review only. The transfer family failed the preregistered decision test.** [Protocol](yami-stage-3c-protocol.md) · [Full report](yami-stage-3c.md) · [Engine ae24725](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/ae24725d67d486da9c4831bf152f2034cb523488) · [Playable ZIP](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/Yami-3c.zip) · [Decision CSV](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-3c-decisions.csv) · [Changelog, report and code](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
