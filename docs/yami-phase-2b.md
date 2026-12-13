@@ -1,5 +1,15 @@
 # Yami AI changes • Phase 2B
 
+## 2026-12-13 · Stage 3 · Bounded turn planner
+
+**Review only. The Master strength target is still open.** [Full report](yami-stage-3.md) · [Engine 67063aa](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/67063aaae8c40e330bca4d40b5509d486f17eae4) · [Scenarios](../tests/yami-stage3.test.cjs) · [Latest plain-text report and code changes](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
+
+- Master can plan four actions with a visible reply check. Competitor can plan two. Casual stays on the existing rules. The new recording flag is true for the two planning tiers and false for Casual.
+- Djin T15 resolves Corkscrew Dive for 70. Hisui T13 takes the knockout using one Switch and keeps Reversal Energy attached. The two empty-Bench checks, the Casual Bellibolt evolution and the earlier Supporter fixes pass.
+- Across 600 fresh mirrors per tier pair, Master beat Competitor 52.5% (95% CI 49.1%–55.9%). Competitor beat Casual 59.8% (55.6%–64.0%). Energy Switch use rose from 103 to 204 in 1,800 games. Iono Fan fell from 8/36 to 2/36 against Hisui in the separate Master batch. Removing the Energy pattern restored 8/36.
+- Diagnostics parity held in both 216-game batches. No rollbacks were observed. The browser benchmark met the proposed budget. The concurrent Node run had a 316 ms outlier. One pre-existing opening UI assertion still fails.
+- Future checkpoints can publish the same reviewer link by running [the plain-text exporter](../scripts/yami-review.cjs) after writing the report. The export includes the complete code diff and can be attached directly when a reviewer cannot open GitHub.
+
 ## 2026-12-13 · Stage 2.5 · Tier gating and Bench safety study
 
 **Ready for review. Stage 3 has not started.** [Full report with deck and style intervals](yami-stage-2-5.md) · [Engine dcef148](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/dcef1488ebbe425b691b4706fb66deacf53af33a) · [Scenario tests](../tests/yami-stage25.test.cjs) · [Offline study](../scripts/yami-stage25-study.cjs)
