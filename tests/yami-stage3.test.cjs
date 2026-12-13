@@ -147,16 +147,14 @@ test('Only the new planner uses the depth, reply and board limits',()=>{
     else assert.ok(line.line.length<=depth);
   }
 });
-test('Generic four-step board can pivot but Djin keeps its dedicated Switch rule',()=>{
+test('Only the exact non-KO attach and transfer line survives even with Switch available',()=>{
   const {p,g,ev}=djin();
   p.retreatedThisTurn=true;
   const plan="aiPlanTurn({type:'end_turn'},aiPlanProfile('master'))";
   assert.equal(ev(plan).line.length,3);
   g.resumeManifest.codex=[];
   const alternative=ev(plan);
-  assert.equal(alternative.line.length,4);
-  assert.equal(alternative.line[2],S);
-  assert.equal(alternative.line[1],E);
+  assert.deepEqual([...alternative.line],[F,E,'Corkscrew Dive']);
 });
 test('Hisui search • the deck chooses the evolution without a planner override',async()=>{
   const {p,card,cards,step,act,ev}=hisui();
@@ -211,4 +209,45 @@ test('The fixed study has 600 seat-swapped games per tier pair on twenty fresh s
     assert.equal(x.pair[0],x.pair[1]);
     assert.ok(seen.has(JSON.stringify({...x,tiers:{human:x.tiers.ai,ai:x.tiers.human}})));
   }
+});
+
+test('Dec 13 Iono T14 #100 • Energy Switch into a 180 damage Chain Bolt KO',async()=>{
+  const {p,foe,g,act,step,cards,card}=position('DI','master','aggro');
+  g.turnNumber=14;g.stadium={card:card('Levincia'),owner:'codex'};
+  p.turnsTaken=6;p.energyAttachedThisTurn=true;p.prizes=p.prizes.slice(0,2);
+  p.active=card("Iono's Voltorb",0,[L]);
+  p.bench=[card("Iono's Bellibolt ex",0,[L]),card("Iono's Voltorb",0,[L,L]),card("Iono's Bellibolt ex",0,[L,L,L,L])];
+  p.hand=cards('Iono','Judge',E,'Volkner','Superior Energy Retrieval','Energy Search');
+  foe.active=card('Landorus');foe.active.tools=cards('Charm of Courage');
+  foe.bench=[card('Enamorus',0,[P,'Luminous Energy']),card('Tornadus')];
+  foe.bench[0].tools=cards('Brave Bangle');foe.prizes=foe.prizes.slice(0,4);
+  assert.equal(act().card?.name,E);
+  await step();
+  assert.equal(p.active.energy.length,2);
+  assert.equal((await step()).name,'Chain Bolt');
+  assert.ok(g.log.some(e=>e.message.includes('Chain Bolt')&&e.message.includes('180')));
+});
+test('Dec 13 Iono T16 #112 • Bog hurts Voltorb but does not prohibit benching it',async()=>{
+  const {p,g,foe,ev,card,cards}=position('HI','master','control');
+  g.turnNumber=16;g.stadium={card:card('Gapejaw Bog'),owner:'you'};
+  p.active=card("Iono's Bellibolt ex",110,[L,L,L]);
+  p.bench=[card("Iono's Kilowattrel",0,[L]),card("Iono's Wattrel",0,[L])];
+  p.hand=cards('Energy Search','Clavel',U,'Energy Search','Superior Energy Retrieval','Iono','Electric Generator',L,"Iono's Voltorb");
+  foe.active=card(O);foe.bench=[card(Q),card(A,20)];
+  p.prizes=p.prizes.slice(0,2);foe.prizes=foe.prizes.slice(0,2);
+  ev("selected={side:'codex',zone:'hand',id:player('codex').hand.at(-1).id}");
+  await ev("placeSelected('bench',false,false)");
+  assert.equal(p.bench[2].name,"Iono's Voltorb");
+  assert.equal(p.bench[2].damage,20);
+});
+test('Dec 13 Peter T13 #75 • Dragonair enables Mega Dragonite ex, no Dratini for Rare Candy',()=>{
+  const {p,g,foe,ev,card,cards}=position('HP','master','balanced');
+  g.turnNumber=13;g.firstPlayer='codex';p.turnsTaken=6;
+  p.active=card('Dragonite ex',280,[L]);
+  p.bench=[card('Drampa',130,[L,L]),card('Drampa'),card('Dragonair',0,[L])];
+  p.bench[0].tools=cards('Bravery Charm');
+  p.hand=cards('Mega Dragonite ex','Dragonite','Tatsugiri','Dragonite','Rare Candy');
+  foe.active=card(A,100);
+  assert.ok(ev("canEvolveNormally('codex',player('codex').hand[0],player('codex').bench[2])"));
+  assert.ok(!ev("canPlayTrainerEffect(player('codex').hand[4],'codex')"));
 });

@@ -51,19 +51,18 @@ test('Iono mirror 23, turn 2 • allow a transfer into a projected knockout',()=
   assert.deepEqual([...plan.line],[L,E,'Chain Bolt']);
   assert.ok(plan.projectedKO);
 });
-test('Peter mirror 481, turn 3 • restore a nonlethal Energy Switch through the Peter strategy',()=>{
+test('Peter mirror 481, turn 3 • a standalone transfer requires a projected KO',()=>{
   const {p,g,foe,card,cards,ev}=position('PP','competitor','aggro');
   g.turnNumber=3;
   p.active=card('Drampa',0,[L]);p.bench=[card('Tatsugiri',0,['Water Energy']),card('Tatsugiri')];
   p.hand=cards('Dragonair','Dragonair',E);p.energyAttachedThisTurn=true;
   foe.active=card('Dratini');
   assert.equal(ev('hasPeterDragoniteStrategy()'),true);
-  assert.deepEqual([...ev(offer).line],[E,'Outrage']);
-  assert.equal(ev(offer).projectedKO,false);
+  assert.equal(ev(offer),null);
   foe.active.damage=50;
   assert.deepEqual([...ev(offer).line],[E,'Outrage']);
   foe.active.damage=0;g.resumeManifest.codex=[];
-  assert.deepEqual([...ev(offer).line],[E,'Outrage']);
+  assert.equal(ev(offer),null);
 });
 test('Peter mirror 485 • Switch needs a KO when there is no transfer',()=>{
   const {p,g,foe,card,cards,ev}=position('PP','master','balanced');

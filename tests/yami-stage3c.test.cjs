@@ -5,8 +5,9 @@ const {createBrowserStub}=require('./integration-harness.cjs');
 const {build}=require('../scripts/yami-3c-preview.cjs');
 const {schedule}=require('../scripts/yami-3c-study.cjs');
 
-test('Standalone 3c preview • all five deck lists resolve and the visible build matches the recording',async()=>{
-  const html=build(),{context}=createBrowserStub(),ev=s=>vm.runInContext(s,context);
+test('Standalone 3d preview • all five deck lists resolve and the visible build matches the recording',async()=>{
+  const hash=fs.readFileSync('assets/hub-build.js','utf8').match(/[a-f0-9]{40}/)[0];
+  const html=build(hash),{context}=createBrowserStub(),ev=s=>vm.runInContext(s,context);
   assert.ok(!html.includes('<script src='));
   assert.ok(html.includes("connect-src 'none'"));
   const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
@@ -16,13 +17,15 @@ test('Standalone 3c preview • all five deck lists resolve and the visible buil
   assert.equal(ev('registeredDecks.length'),5);
   assert.equal(ev('registeredDecks.every(d=>deckReadiness(d).canStart)'),true);
   assert.equal(ev("$('startBtn').disabled"),false);
+  assert.match(ev("$('setupSubtitle').textContent"),/Build verified/);
   await ev("handleStartAction({first:'you'})");
   assert.equal(ev('game.phase'),'setup');
   const recording=ev('matchRecording.record');
   assert.equal(recording.kind,'pokemon-tcg-match-recording');
-  assert.equal(recording.buildLabel,'Yami 3c');
+  assert.equal(recording.buildLabel,'Yami 3d');
   assert.match(recording.commitHash,/^[a-f0-9]{40}$/);
-  assert.equal(ev("$('yamiBuildLabel').textContent"),'Yami 3c · '+recording.commitHash.slice(0,7));
+  assert.equal(ev("$('yamiBuildLabel').textContent"),'Yami 3d · '+recording.commitHash.slice(0,7));
+  assert.equal(recording.commitHash,hash);
   assert.equal(recording.aiFlags.difficulty,'master');
   assert.equal(recording.aiFlags.planner,true);
 });
@@ -42,4 +45,15 @@ test('3c protocol keeps the holdout, snapshots and Iono panels disjoint and full
       assert.ok(ids.has(key(swapped)));
     }
   }
+});
+
+test('3d preview rejects a stale build at packaging and a different recording stamp on load',()=>{
+  const hash=fs.readFileSync('assets/hub-build.js','utf8').match(/[a-f0-9]{40}/)[0];
+  const stale=hash.slice(0,-1)+(hash.endsWith('0')?'1':'0');
+  assert.throws(()=>build(stale),/Stale Hub build stamp/);
+  const {context}=createBrowserStub();
+  const scripts=[...build(hash).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+  vm.runInContext(scripts[0].replace(hash,stale),context);
+  vm.runInContext(scripts[1],context);
+  assert.throws(()=>vm.runInContext(scripts[2],context),/Preview stamp mismatch/);
 });

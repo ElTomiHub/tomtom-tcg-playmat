@@ -30,7 +30,7 @@ test('the replay is captured automatically and archived only when requested afte
   assert.equal(record.yamiDifficulty,'master');
   assert.equal(record.yamiStyle,'control');
   assert.equal(record.hubVersion,'v2.0');
-  assert.equal(record.buildLabel,'Yami 3c');
+  assert.equal(record.buildLabel,'Yami 3d');
   assert.match(record.commitHash,/^[0-9a-f]{40}$/);
   assert.equal(record.commitHash,r.context.window.TCG_HUB_COMMIT);
   assert.deepEqual({...record.aiFlags},{difficulty:'master',style:'control',planner:true});
@@ -336,3 +336,19 @@ test('invalid opponent statistics are rejected before a backup changes saved res
     assert.equal(JSON.stringify(r.api.backup().data),before);
   }
 });
+
+for(const [index,length,action] of [[62,128,"Lillie's Determination"],[115,205,'Fighting Energy']]){
+  test('Dec 13 undo #'+index+' preserves the board step without re-emitting old messages',()=>{
+    const {r,g}=ready(),ev=code=>vm.runInContext(code,r.context);
+    g.log=Array.from({length},(_,i)=>({time:new Date(length-i),message:'Earlier '+i}));
+    ev('matchRecording=null;captureRecordedStep()');
+    const prior=structuredClone(g.log);
+    const add=()=>{g.log.unshift({message:action,time:new Date(5000)});ev('captureRecordedStep()')};
+    add();g.log=prior;ev('captureRecordedStep()');
+    const latest=()=>Array.from(ev('matchRecording.record.steps.at(-1).messages'));
+    assert.deepEqual(latest(),[]);
+    add();assert.deepEqual(latest(),[action]);
+    add();assert.deepEqual(latest(),[action]);
+    assert.equal(ev('matchRecording.record.steps.length'),5);
+  });
+}

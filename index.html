@@ -6,12 +6,12 @@
   <meta name="apple-mobile-web-app-title" content="Tomtom TCG Hub">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#082d5f">
-  <title>Tomtom TCG Hub · Yami 3c</title>
+  <title>Tomtom TCG Hub · Yami 3d</title>
   <script src="assets/recovery-redirect.js"></script>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=stage3c"></script>
+  <script src="assets/hub-build.js?v=stage3d"></script>
   <link rel="stylesheet" href="playmat.css?v=hub41">
 </head>
 <body>
@@ -22,7 +22,7 @@
   <main class="app-shell">
     <svg class="type-symbol-definitions" width="0" height="0" aria-hidden="true"><defs><symbol id="lobby-fire" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2c1 5-4 5-3 9-2-1-3-3-3-4-4 5-4 10 0 13 5 4 13 1 13-5 0-4-3-7-5-9 1 4-1 5-2 5 2-4 1-7 0-9Z"/></symbol><symbol id="lobby-water" viewBox="0 0 24 24"><path fill="currentColor" d="M19 2C9 5 4 11 4 16a8 8 0 0 0 16 0c0-5-5-5-4-9l3-5Z"/></symbol><symbol id="lobby-grass" viewBox="0 0 24 24"><path fill="currentColor" d="M20 3C9 3 4 8 4 15c0 3 2 5 5 5l3-5-5-1 1-2 5 1 3-4 1 1-3 5 4-1v2l-5 1-3 5c9-2 13-9 10-19Z"/></symbol><symbol id="lobby-lightning" viewBox="0 0 24 24"><path fill="currentColor" d="M14 1 4 14h7l-2 9 11-14h-7Z"/></symbol><symbol id="lobby-psychic" viewBox="0 0 24 24"><path fill="currentColor" d="M1 12q11-13 22 0Q12 25 1 12Zm3 0q8 8 16 0Q12 4 4 12Zm4 0a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z"/></symbol><symbol id="lobby-fighting" viewBox="0 0 24 24"><path fill="currentColor" d="M3 11h4V5h3v7h2V3h3v9h2V5h3v7l-2 8H7l-5-5v-3Z"/></symbol><symbol id="lobby-metal" viewBox="0 0 24 24"><path fill="currentColor" d="M4 5h7L8 8H5l-2 4-2-3Zm9 0h7l3 4-2 3-2-4h-3Zm8 9 2 3-3 4h-6l2-3h3ZM3 14l2 4h3l2 3H4l-3-4ZM9 9h6l2 4-5 6-5-6Z"/></symbol><symbol id="lobby-darkness" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10c0-2-1-5-3-7 1 5-4 8-8 6C7 9 8 4 12 2Z"/></symbol><symbol id="lobby-dragon" viewBox="0 0 24 24"><path fill="currentColor" d="M22 5C12 2 3 7 3 13c0 6 7 9 13 8l-5-5 6 3-2-5 5 1-3-5 5-2Z"/></symbol><symbol id="lobby-colorless" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/></symbol><symbol id="lobby-fairy" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13Z"/></symbol></defs></svg>
     <header class="topbar">
-      <a class="brand" id="homeBtn" href="./" aria-label="Tomtom TCG Hub v2.0 · Yami 3c home"><img class="brand-mark" src="logo.png" alt=""><div>Tomtom TCG Hub&nbsp;<span class="hub-version" style="color:#f3c75c;font-size:.85em;letter-spacing:.03em">v2.0</span><span id="yamiBuildLabel" style="display:block;color:#f3c75c;font-size:11px;letter-spacing:.04em;line-height:1.25">Yami 3c</span></div></a>
+      <a class="brand" id="homeBtn" href="./" aria-label="Tomtom TCG Hub v2.0 · Yami 3d home"><img class="brand-mark" src="logo.png" alt=""><div>Tomtom TCG Hub&nbsp;<span class="hub-version" style="color:#f3c75c;font-size:.85em;letter-spacing:.03em">v2.0</span><span id="yamiBuildLabel" style="display:block;color:#f3c75c;font-size:11px;letter-spacing:.04em;line-height:1.25">Yami 3d</span></div></a>
       <div class="top-actions"><details class="playmat-settings" id="playmatSettings">
         <summary class="btn small" id="playmatSettingsLabel">Settings</summary>
         <div class="playmat-settings-panel">
@@ -519,7 +519,7 @@
   <script src="assets/library-sync.js?v=11"></script>
   <script>
     const $ = (id) => document.getElementById(id);
-    const YAMI_BUILD_LABEL = 'Yami 3c';
+    const YAMI_BUILD_LABEL = 'Yami 3d';
     if (window.TCG_HUB_COMMIT && $('yamiBuildLabel')) {
       $('yamiBuildLabel').textContent = YAMI_BUILD_LABEL + ' · ' + window.TCG_HUB_COMMIT.slice(0,7);
     }
@@ -7931,7 +7931,7 @@
           hubVersion:'v2.0',buildLabel:YAMI_BUILD_LABEL,commitHash:window.TCG_HUB_COMMIT || null,aiFlags:matchAiFlags(),
           recordedAt:new Date().toISOString(), decks:{...game.deckIds}, cards:[], steps:[]
         },
-        cardKeys:new Map(), lastState:'', lastLog:'', nextStep:Date.now()*1000,
+        cardKeys:new Map(), lastState:'', recordedLog:[], nextStep:Date.now()*1000,
         knockoutIds:new Set(game.matchHistory.knockouts.map(event=>event.id).filter(Boolean))
       };
     }
@@ -7974,11 +7974,14 @@
       const knockoutIds = game.matchHistory.knockouts.map(event=>event.id).filter(Boolean);
       const newKnockouts = knockoutIds.filter(id=>!draft.knockoutIds.has(id));
       const stateKey = JSON.stringify([state,knockoutIds]);
-      const logKey = entry => entry ? JSON.stringify([entry.time,entry.message]) : '';
-      const newest = logKey(game.log[0]);
-      if (stateKey !== draft.lastState || newest !== draft.lastLog) {
-        const prior = game.log.findIndex(entry=>logKey(entry)===draft.lastLog);
-        const messages = draft.lastState ? game.log.slice(0,prior < 0 ? undefined : prior).reverse().map(entry=>entry.message) :
+      // The live log is newest-first. Undo can remove the last recorded
+      // event entirely. Compare the chronological prefix instead of resending
+      // the whole log when that event disappears. Equal repeated entries count.
+      const keys = game.log.map(entry=>JSON.stringify([entry.time,entry.message])).reverse();
+      let shared = 0;
+      while (shared < keys.length && keys[shared] === draft.recordedLog[shared]) shared++;
+      if (stateKey !== draft.lastState || shared !== keys.length || shared !== draft.recordedLog.length) {
+        const messages = draft.lastState ? game.log.slice(0,keys.length-shared).reverse().map(entry=>entry.message) :
           ['Recording started'];
         // Preserve the opening and final state if a very long match reaches the limit.
         if (record.steps.length >= 2000) { record.steps.splice(1,1); record.truncated = true; }
@@ -7986,7 +7989,7 @@
           ...(newKnockouts.length ? {knockoutIds:newKnockouts} : {})});
         draft.knockoutIds = new Set(knockoutIds);
         draft.lastState = stateKey;
-        draft.lastLog = newest;
+        draft.recordedLog = keys;
       }
       if (game.phase !== 'finished') return;
       matchRecording = null;
@@ -20713,10 +20716,14 @@
       finally { aiPlanLookups=saved; }
     }
 
-    // A bare retreat never overrides the deck. An actual Energy Switch
-    // transfer may include a later retreat. Other lines need a projected KO.
-    function aiNarrowLine(first,transfer,ko) {
-      return first.type!=='retreat' && (transfer || ko);
+    // Keep Stage 3c's KO routes. The only other override is an attachment
+    // followed by Energy Switch and an attack, with no pivot in between.
+    function aiNarrowLine(first,ko,transfer,history) {
+      if(first.type==='retreat')return false;
+      if(ko)return true;
+      if(!transfer)return false;
+      if(first.type==='attach')return true;
+      return history?.turn===game.turnNumber && history.nextTransfer===transfer;
     }
 
     function aiPlanCandidates(base,profile,history) {
@@ -20779,12 +20786,14 @@
       const baseline=score(initial,foe,base.type==='attack'?base.index:null);
       if(baseline.ko)return null;
       const floor=baseline.value;
-      function offer(pattern,first,line,result,adjust=0,transfer=false){
+      function offer(pattern,first,line,result,adjust=0,transfer=null){
         // Filter before ranking so an excluded line cannot hide an eligible one.
-        if(!aiNarrowLine(first,transfer,result.ko))return;
+        if(!aiNarrowLine(first,result.ko,transfer,history))return;
         const value=result.value+adjust;
         if(line.length>profile.depth || value<=floor || best && value<=best.value)return;
-        best={...first,pattern,line,value,projectedKO:result.ko,reason:'I can follow this with '+line.slice(1).join(' → ')+'.'};
+        best={...first,pattern,line,value,projectedKO:result.ko,
+          ...(first.type==='attach' && transfer ? {nextTransfer:transfer} : {}),
+          reason:'I can follow this with '+line.slice(1).join(' → ')+'.'};
       }
 
       // A resisted hit can do zero here and still KO a different defender.
@@ -20854,7 +20863,8 @@
               const result=score(s,foe,null,true);
               if(!result.name)continue;
               const cost=(route?.type==='retreat'?paid.length*10:0)+(donor?6:0);
-              offer('energy',actions[0],[...actions.map(a=>a.card?.name||'Retreat'),result.name],result,-cost,!!donor);
+              const follow=donor && !route ? JSON.stringify([transfer.id,donor.c.id,donor.e.id,target.id,result.name]) : null;
+              offer('energy',actions[0],[...actions.map(a=>a.card?.name||'Retreat'),result.name],result,-cost,follow);
             }
           }
         }
@@ -21416,6 +21426,9 @@
         controlSide = 'codex'; await endTurn(); return;
       }
       const action = chooseLocalAiAction();
+      // Only an actual step spends the continuation. Inspection is read-only.
+      const previous=aiDepartures.get(game);
+      if(previous)delete previous.nextTransfer;
       const reason = yamiDecisionReason(action);
       if(action.type==='recover_grant'){await recoverGrant('codex',action.card);scheduleLocalAiTurn();return;}
       if (action.type === 'end_turn') {
@@ -21452,7 +21465,15 @@
         $('localAiStatus').textContent = `Yami played ${action.card.name} to the Bench.`;
       } else if (action.type === 'attach') {
         selected = { side: 'codex', zone: 'hand', id: action.card.id };
+        const match=game,turn=game.turnNumber;
         await attachSelected(action.target.id,reason);
+        if(action.nextTransfer && game===match && game.turnNumber===turn &&
+           player('codex').active?.id===action.target.id &&
+           player('codex').active.energy.some(e=>e.id===action.card.id)){
+          let history=aiDepartures.get(game);
+          if(history?.turn!==turn)aiDepartures.set(game,history={turn,values:new Map()});
+          history.nextTransfer=action.nextTransfer;
+        }
         $('localAiStatus').textContent = `Yami attached ${action.card.name} to ${action.target.name}.`;
       } else if (action.type === 'evolve') {
         pendingEvolutionId = action.card.id;

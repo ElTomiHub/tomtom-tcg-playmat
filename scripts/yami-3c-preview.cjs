@@ -3,7 +3,8 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const {fixture,profiles}=require('./yami-profiles.cjs');
 const rd=path=>fs.readFileSync(path,'utf8');
-function build(){
+function build(expected){
+  assert.match(expected,/^[a-f0-9]{40}$/,'Supply the full index.html commit');
   const order=[...'HDIZP'];
   const decks=order.map(k=>profiles[k]);
   // The interactive catalog creates print:<set>:<number> placeholders first.
@@ -15,7 +16,8 @@ function build(){
   const data=JSON.stringify({schemaVersion:1,decks,cards}).replace(/</g,'\\u003c');
   const emblem='data:image/png;base64,'+fs.readFileSync('assets/hub-emblem-192.png').toString('base64');
   const stamp=rd('assets/hub-build.js');
-  assert.match(stamp,/[0-9a-f]{40}/);
+  assert.equal(stamp.replace(/\r/g,''),require('./stamp-hub-build.cjs').stamp(expected),'Stale Hub build stamp');
+  assert.ok(rd('index.html').includes("const YAMI_BUILD_LABEL = 'Yami 3d';"),'Unexpected build label');
   const css=rd('playmat.css').replaceAll('logo.png',emblem);
   let html=rd('index.html').replace(/<script src="[^"]+"><\/script>/g,'')
     .replace(/<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>/g,'')
@@ -36,11 +38,21 @@ function build(){
     </script>`;
   html=html.replace('<meta charset="utf-8">',x=>x+'\n'+header);
   const start=`<script>
+    const frozenCommit='${expected}';
+    if(window.TCG_HUB_COMMIT!==frozenCommit || YAMI_BUILD_LABEL!=='Yami 3d' ||
+       $('yamiBuildLabel').textContent!=='Yami 3d · '+frozenCommit.slice(0,7)){
+      document.body.textContent='Build mismatch. Download a fresh Yami 3d preview.';
+      throw Error('Preview stamp mismatch');
+    }
     openStartGame({suggestedMatchup:{you:${JSON.stringify(profiles.H.id)},codex:${JSON.stringify(profiles.D.id)},difficulty:'master'}});
-    $('setupSubtitle').textContent=$('yamiBuildLabel').textContent+' · Local preview · Five decks · Sync off';
+    $('setupSubtitle').textContent=$('yamiBuildLabel').textContent+' · Build verified · Local preview · Five decks · Sync off';
   </script>`;
   assert(!html.includes('<script src='));
   return html.replace('</body>',()=>start+'\n</body>');
 }
-if(require.main===module)fs.writeFileSync(process.argv[2]||'Yami-3c.html',build());
+if(require.main===module){
+  const [out='Yami-3d.html',commit]=process.argv.slice(2);
+  const expected=commit||require('node:child_process').execFileSync('git',['log','-1','--format=%H','--','index.html'],{encoding:'utf8'}).trim();
+  fs.writeFileSync(out,build(expected));
+}
 module.exports={build};
