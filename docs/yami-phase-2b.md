@@ -1,5 +1,15 @@
 # Yami AI changes • Phase 2B
 
+## 2026-12-13 · Stage 3b · Planner margin and decision replays
+
+**Review only. Hold promotion.** [Full report](yami-stage-3b.md) · [2,209 decisions](yami-stage-3b-decisions.csv) · [Engine b52fabc](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/b52fabc929623bca7d413fdd4281cc66f2d612d5) · [Opening test f4b62bd](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/f4b62bd29e1b0ecb4d251f9c2bd44add3ffeadf5) · [Plain-text report and code changes](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
+
+- Planner overrides now require at least 40 points over the final fallback and a line type with a positive paired result under normal replanning and full follow-through. Iono and Peter Energy proposals require a projected KO.
+- Replayed all 2,209 selections from the original 1,800 games with 20 paired continuation seeds each. Six types passed the screen. Attach → Energy Switch → attack had the clearest gain.
+- Iono Fan against Hisui recovered 2 → 8 wins in the original 36 but fell 123 → 94 in 600 fresh games. Balanced accounted for 22 of 29 lost wins.
+- Fresh seat-swapped mirrors gave Master 54.5% against Competitor and Competitor 59.8% against Casual. Only the second adjacent pairing cleared the confidence target. No Competitor features were removed.
+- Corrected the first-turn Stadium and Supporter test separately. All 366 tests passed. The 216-game Master batch passed trace parity and the independent transaction check with zero rollbacks.
+
 ## 2026-12-13 · Stage 3 · Bounded turn planner
 
 **Review only. The Master strength target is still open.** [Full report](yami-stage-3.md) · [Engine 67063aa](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/67063aaae8c40e330bca4d40b5509d486f17eae4) · [Scenarios](../tests/yami-stage3.test.cjs) · [Latest plain-text report and code changes](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
