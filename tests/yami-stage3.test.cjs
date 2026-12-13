@@ -158,18 +158,27 @@ test('Generic four-step board can pivot but Djin keeps its dedicated Switch rule
   assert.equal(alternative.line[2],S);
   assert.equal(alternative.line[1],E);
 });
-test('Hisui search sees existing bases and resolves the chosen evolution against a real target',async()=>{
+test('Hisui search • the deck keeps a two-point tie-break, both candidates still resolve',async()=>{
   const {p,card,cards,step,act,ev}=hisui();
   p.bench=cards(Q,B);p.active=card(Z,20);
   p.hand=cards('Evolution Incense');p.deck=cards(Z,O,A,R,R,R);
-  const planned=act();
+  const planned=ev("aiPlanTurn(chooseLegacyAiAction({}),aiPlanProfile('master'))");
   assert.equal(planned.pattern,'search');
+  assert.equal(planned.margin,2);
+  assert.equal(act().pattern,undefined);
   assert.equal(planned.targetId.searchId,p.deck[0].id);
   assert.equal(ev("stageTwoAiSearchChoice(player('codex').deck.slice(0,3),1)[0].name"),O);
   await step();
-  assert.equal(p.hand[0].name,Z);
-  assert.equal((await step()).type,'evolve');
-  assert.equal(p.bench[1].name,Z);
+  assert.equal(p.hand[0].name,O);
+  // Exercise the original resolver independently of the new acceptance policy.
+  const x=hisui();
+  x.p.bench=x.cards(Q,B);x.p.active=x.card(Z,20);
+  x.p.hand=x.cards('Evolution Incense');x.p.deck=x.cards(Z,O,A,R,R,R);
+  x.ev('aiAcceptPlan=plan=>!!plan');
+  assert.equal((await x.step()).pattern,'search');
+  assert.equal(x.p.hand[0].name,Z);
+  assert.equal((await x.step()).type,'evolve');
+  assert.equal(x.p.bench[1].name,Z);
 });
 test('Gust requires a KO and a legal Supporter slot. Catcher keeps its style gate',()=>{
   const {p,foe,ev,cards,card,g}=hisui();

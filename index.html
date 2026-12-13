@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=stage3"></script>
+  <script src="assets/hub-build.js?v=stage3b"></script>
   <link rel="stylesheet" href="playmat.css?v=hub41">
 </head>
 <body>
@@ -20696,7 +20696,23 @@
       }
       const profile=aiPlanProfile(game.yamiDifficulty);
       if(!profile || !policy.fallback || a.guaranteedKnockout || a.matchWinning)return a;
-      return aiPlanTurn(a,profile,history) || a;
+      const plan=aiPlanTurn(a,profile,history);
+      return aiAcceptPlan(plan) ? plan : a;
+    }
+
+    // Apply the evidence filter to the winning proposal only. A rejected line
+    // returns control to the original rule, without promoting a runner-up.
+    const aiPlanMinimumMargin=40;
+    const aiSupportedLines=new Set([
+      'switch+attack',
+      'transfer+attack',
+      'attach+attack',
+      'attach+transfer+attack',
+      'attach+transfer+retreat+attack',
+      'evolve'
+    ]);
+    function aiAcceptPlan(plan) {
+      return !!plan && plan.margin>=aiPlanMinimumMargin && aiSupportedLines.has(plan.lineType);
     }
 
     // Reuse rule lookups for this synchronous decision only. Still run the exact
@@ -20771,10 +20787,12 @@
       const baseline=score(initial,foe,base.type==='attack'?base.index:null);
       if(baseline.ko && !development)return null;
       let floor=baseline.value;
-      function offer(pattern,first,line,result,adjust=0){
+      const dedicatedEnergy=!development && (hasIonoFanStrategy() || hasPeterDragoniteStrategy());
+      function offer(pattern,first,line,result,lineType,adjust=0){
+        if(pattern==='energy' && dedicatedEnergy && !result.ko)return;
         const value=result.value+adjust;
         if(line.length>profile.depth || value<=floor || best && value<=best.value)return;
-        best={...first,pattern,line,value,reason:'I can follow this with '+line.slice(1).join(' → ')+'.'};
+        best={...first,pattern,line,lineType,value,margin:value-floor,reason:'I can follow this with '+line.slice(1).join(' → ')+'.'};
       }
       if(development){
         // Search only legal full-deck effects with known, non-negative targets.
@@ -20826,9 +20844,11 @@
           const health=team=>[team.active,...team.bench].reduce((v,m)=>v+remaining(m),0);
           const gain=(health(next)-health(p))/5;
           if(usual?.name===c.name)floor=Math.max(floor,result.value+gain);
-          else offer('search',{...base,targetId:{searchId:c.id}},line,result,gain);
+          else offer('search',{...base,targetId:{searchId:c.id}},line,result,
+            basicPokemon(c)?(line.length===3?'bench+evolve':'bench'):'evolve',gain);
         }
-        return best && best.value>floor ? best : null;
+        // The usual target can raise the floor after the best alternative was seen.
+        return best && best.value>floor ? {...best,margin:best.value-floor} : null;
       }
 
       // A resisted hit can do zero here and still KO a different defender.
@@ -20843,7 +20863,7 @@
             if(!outcome.ko)continue;
             // Tails still consumes the Item. It is never a guaranteed prize.
             if(catcher)outcome.value=(outcome.value+baseline.value-3)/2;
-            offer('gust',{type:boss?'supporter':'trainer',card,targetId:t.id},[card.name,outcome.name],outcome);
+            offer('gust',{type:boss?'supporter':'trainer',card,targetId:t.id},[card.name,outcome.name],outcome,'gust+attack');
           }
         }
       }
@@ -20898,7 +20918,9 @@
               const result=score(s,foe,null,true);
               if(!result.name)continue;
               const cost=(route?.type==='retreat'?paid.length*10:0)+(donor?6:0);
-              offer('energy',actions[0],[...actions.map(a=>a.card?.name||'Retreat'),result.name],result,-cost);
+              const lineType=[energy && 'attach',donor && 'transfer',route && (route.card?'switch':'retreat'),'attack']
+                .filter(Boolean).join('+');
+              offer('energy',actions[0],[...actions.map(a=>a.card?.name||'Retreat'),result.name],result,lineType,-cost);
             }
           }
         }
