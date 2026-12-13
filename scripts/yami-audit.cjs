@@ -66,7 +66,8 @@ function probe(){
 
 // Line IDs refer to the Phase 1 index. Capture returns and filters, without re-evaluating their predicates.
 function instrument(r){
-  const source=vm.runInContext('chooseLocalAiAction.toString()',r.context).split('\n');
+  const fn=vm.runInContext("typeof chooseLegacyAiAction==='function'?'chooseLegacyAiAction':'chooseLocalAiAction'",r.context);
+  const source=vm.runInContext(fn+'.toString()',r.context).split('\n');
   // Preserve historical rule IDs when the Stage 2 preflight is present.
   const start=source.findIndex(line=>line.includes('const safety=!aiPrizeEndsMatch'));
   const added=start<0?0:4;
@@ -79,7 +80,7 @@ function instrument(r){
     if(n===20513)line='__audit.items=true;'+line;
     return line.replace(/\breturn /g,'return __audit.line='+n+', ');
   }).join('\n');
-  vm.runInContext('chooseLocalAiAction=('+code+')',r.context);
+  vm.runInContext(fn+'=('+code+')',r.context);
   const planner=vm.runInContext('chooseAiPrizeLine.toString()',r.context);
   vm.runInContext('chooseAiPrizeLine=('+planner.replace('considerRetreat({type:\'trainer\', card:energySwitch,',
     '__audit.transfers++; considerRetreat({type:\'trainer\', card:energySwitch,')+')',r.context);
@@ -96,7 +97,7 @@ function classify(q,a,step,t){
   const rule=({30001:'Bench safety',30003:'Setup before prize action',20223:'Master guaranteed KO',20241:'Djinn setup',20245:'Stage two setup',20262:'Stadium plan',20263:'Aggro prize line',
     20272:'Immediate knockout',20276:'Master prize setup',20347:'Bench Basic',20458:a.type==='supporter'?(q.firstPositive?'First positive Supporter':'Supporter ranking'):'Setup before hand reset',20498:'Control Catcher',
     20592:'First eligible Item',20595:'Energy placement',20599:'Djinn pivot',20611:'Prize line attack',20622:'Ranked attack'})[t.line]||a.type;
-  const priority=rule+' @'+t.line;
+  const priority=a.pattern?'Planner '+a.pattern+' • '+a.line.join(' → '):rule+' @'+t.line;
   for(const x of q.options){
     const code=(reason,detail,score,winningScore)=>Object.assign(x,{reason,detail,score,winningScore});
     const sup=t.support[x.id], item=t.item[x.id], high=t.support[win?.id];

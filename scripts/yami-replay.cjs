@@ -48,13 +48,18 @@ function restore(record,index,seed=1,pair){
   const warnings=['Hidden cards modeled from profiles. Transient flags and internal IDs are approximate.'];
   for(const side of ['you','codex']){
     const p=g.players[side], q=s.players[side], pool=g.resumeManifest[side].slice();
+    // Hidden draws and newly Benched cards need the same runtime fields as
+    // visible Pokémon when replaying more than one action from a snapshot.
+    function instance(source){
+      return {...structuredClone(source),id:side+'-'+uid++,damage:0,energy:[],conditions:[],tools:[],evolutionStack:[]};
+    }
     function take(x){
       const which=pool.findIndex(c=>key(c)===x.print.toUpperCase());
       const source=which>=0?pool.splice(which,1)[0]:catalog.get(x.print.toUpperCase());
       if(!source)throw Error('Missing metadata for '+x.print);
       if(which<0)warnings.push('Outside profile: '+x.print+' '+x.name);
       if(source.name!==x.name)warnings.push('Print name differs: '+x.print+' '+source.name+' vs '+x.name);
-      return {...structuredClone(source),id:side+'-'+uid++};
+      return instance(source);
     }
     function build(x){
       if(!x)return null;
@@ -79,8 +84,8 @@ function restore(record,index,seed=1,pair){
     }
     for(let i=pool.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
     if(pool.length+known.length<q.prizeCount+q.deckCount)throw Error('Inconsistent recorded counts for '+side);
-    p.deck=pool.splice(0,q.deckCount);
-    p.prizes=known.concat(pool.slice(0,q.prizeCount-known.length));
+    p.deck=pool.splice(0,q.deckCount).map(instance);
+    p.prizes=known.concat(pool.slice(0,q.prizeCount-known.length)).map(instance);
   }
   ev("controlSide='codex'");
   return {r,ev,g,pair,warnings,s};

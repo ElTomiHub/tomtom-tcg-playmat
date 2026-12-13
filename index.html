@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=stage2"></script>
+  <script src="assets/hub-build.js?v=stage3"></script>
   <link rel="stylesheet" href="playmat.css?v=hub41">
 </head>
 <body>
@@ -7915,7 +7915,7 @@
     }
     function matchAiFlags() {
       return {difficulty:game.yamiDifficulty || (game.yamiStyle ? 'competitor' : null),
-        style:game.yamiStyle || null,planner:false};
+        style:game.yamiStyle || null,planner:!!aiPlanProfile(game.yamiDifficulty || (game.yamiStyle?'competitor':null))};
     }
     function startMatchRecording() {
       if (!game?.matchHistory?.id || !['setup','play'].includes(game.phase) ||
@@ -11395,10 +11395,28 @@
       return cards.length;
     }
     function matchEffectRule(rules, card, text, actionName = '') {
+      let cache,key;
+      if(typeof aiPlanLookups!=='undefined' && aiPlanLookups && card?.meta){
+        let index=aiPlanLookups.get(rules);
+        if(!index){
+          index={bySet:new Map(),matches:new Map()};
+          for(const rule of rules){
+            const set=String(rule.setCode).toUpperCase();
+            if(!index.bySet.has(set))index.bySet.set(set,[]);
+            index.bySet.get(set).push(rule);
+          }
+          aiPlanLookups.set(rules,index);
+        }
+        cache=index.matches;
+        rules=index.bySet.get(String(card.setCode||'').toUpperCase()) || [];
+        key=JSON.stringify([card.name,card.setCode,card.cardNumber,card.language,card.meta.language,card.meta.lang,
+          card.meta.textLanguage,card.meta.translationSource,card.meta.translationStatus,card.meta.sourceUrl,actionName,text]);
+        if(cache.has(key))return cache.get(key);
+      }
       const normalizeText = value => cleanCardKey(String(value || '').replace(/[\[{]([GWRLPFDMCYN])[\]}]/g, (_, symbol) => ({ G: 'Grass', W: 'Water', R: 'Fire', L: 'Lightning', P: 'Psychic', F: 'Fighting', D: 'Darkness', M: 'Metal', C: 'Colorless', Y: 'Fairy', N: 'Dragon' })[symbol] || symbol));
       const normalizedText = normalizeText(text), name = cleanCardKey(card?.name), action = cleanCardKey(actionName);
       const cardLanguage = String(card?.language || card?.meta?.language || card?.meta?.lang || '').trim().toLowerCase();
-      return rules.find(rule => rule.effectTextExact && rule.setCode && rule.cardNumber && normalizedText &&
+      const match=rules.find(rule => rule.effectTextExact && rule.setCode && rule.cardNumber && normalizedText &&
         cleanCardKey(rule.cardName) === name &&
         String(card?.setCode || '').toUpperCase() === String(rule.setCode).toUpperCase() &&
         normalizeCollectorNumber(card?.cardNumber) === normalizeCollectorNumber(rule.cardNumber) &&
@@ -11408,6 +11426,8 @@
         (!rule.attackName || cleanCardKey(rule.attackName) === action) &&
         (!rule.abilityName || cleanCardKey(rule.abilityName) === action) &&
         normalizedText === normalizeText(rule.effectTextExact)) || null;
+      if(cache)cache.set(key,match);
+      return match;
     }
     function supporterEffectRuleFor(card) {
       return matchEffectRule(CARD_EFFECT_REGISTRY.supporters, card, card?.meta?.effect || '');
@@ -12207,7 +12227,7 @@
         if (effect.filter === 'mega_ex') return isPokemonEx(item) && /^mega .+ ex$/.test(cleanCardKey(item.name));
         return effect.filter === 'future' && pokemonHasEraTag(item, 'Future');
     }
-    async function resolveFilteredDeckSearch(card, side, effect) {
+    async function resolveFilteredDeckSearch(card, side, effect, plan = null) {
       const p = player(side), eligible=item=>matchesDeckSearch(item,effect);
       const payment = effect.discardCount ? await pickEffectCard(side, `${card.name}: discard another card from your hand.`, p.hand.filter(item => item !== card),
         list => side==='codex' && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ?
@@ -12220,6 +12240,10 @@
         side==='codex' && localAiEnabled && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ?
         ethanAiSearchChoice(candidates,Math.min(effect.count,Math.max(0,p.deck.length-1))) :
         await chooseUpToEffectCards(side, `${card.name}: reveal up to ${effect.count} eligible card(s).`, candidates, effect.count,p.deck);
+      if(side==='codex' && localAiEnabled && plan?.searchId && effect.count===1){
+        const requested=candidates.find(c=>c.id===plan.searchId);
+        if(requested)chosen=[requested];
+      }
       chosen=aiIncludeBasic(side,candidates,chosen,effect.count);
       if (!chosen || !p.hand.includes(card) || payment && !p.hand.includes(payment) || chosen.some(item => !p.deck.includes(item) || !eligible(item))) return false;
       if (payment) {
@@ -13658,6 +13682,10 @@
       const chosen = await pickEffectCard(side, `Choose a Basic Pokémon for ${card.name}.`, choices, list => {
           const rescue=aiRescueTarget(side,list);
           if(rescue)return rescue;
+        if(side==='codex' && localAiEnabled && context.targetId?.searchId){
+          const requested=list.find(c=>c.id===context.targetId.searchId);
+          if(requested)return requested;
+        }
         if (side==='codex' && typeof hasSkeleridgeStrategy==='function' && hasSkeleridgeStrategy()) return skeleridgeSearchChoice(list,[],true);
         if (side==='codex' && typeof hasDjinnStrategy==='function' && hasDjinnStrategy()) return djinnMissingChoices(list,1)[0] || list[0];
         if (side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile()) return stageTwoAiSearchChoice(list,1)[0];
@@ -13787,7 +13815,7 @@
         return true;
       }, { label: card.name });
     }
-    async function resolvePokemonSearchToHand(card, side, effect) {
+    async function resolvePokemonSearchToHand(card, side, effect, plan = null) {
       const owner = player(side);
       if (!owner || !owner.hand.some(item => item.id === card.id)) return false;
       const lookCount = Number(effect.look || 0), discardCount = Number(effect.discardCount || 0);
@@ -13812,6 +13840,10 @@
           chosenPokemon = await pickEffectCard(side, `${card.name}: choose a Pokémon to reveal and put into your hand.`, pokemonCandidates, list => {
           const rescue=aiRescueTarget(side,list);
           if(rescue)return rescue;
+            if(side==='codex' && localAiEnabled && !lookCount && plan?.searchId){
+              const requested=list.find(c=>c.id===plan.searchId);
+              if(requested)return requested;
+            }
             if (side==='codex' && typeof hasSkeleridgeStrategy==='function' && hasSkeleridgeStrategy()) return skeleridgeSearchChoice(list,chosenDiscards,true);
             if (side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile()) {
             const profile=stageTwoAiProfile();
@@ -14008,7 +14040,7 @@
         logEvent(p.name + ' used ' + card.name + ': Fighting Pokémon attacks do ' + effect.amount + ' more damage to the opposing Active this turn.');
         return true;
       }
-      if (effect.type === 'filtered_deck_search') return resolveFilteredDeckSearch(card,side,effect);
+      if (effect.type === 'filtered_deck_search') return resolveFilteredDeckSearch(card,side,effect,targetId);
       if (effect.type==='heal_typed_active') {
         if (!p.active?.damage || !pokemonHasType(p.active,effect.pokemonType)) return false;
         const healed = Math.min(effect.amount,p.active.damage);
@@ -14032,7 +14064,7 @@
         return resolvePokemonSearchToHand(card, side, effect);
       }
       if (effect.type === 'discard_two_search_pokemon') {
-        return resolvePokemonSearchToHand(card, side, effect);
+        return resolvePokemonSearchToHand(card, side, effect, targetId);
       }
       if (effect.type === 'search_basic_energy_to_hand') {
         const candidates = p.deck.filter(item => item.meta?.category === 'Energy' && isBasicEnergy(item.name));
@@ -20598,7 +20630,283 @@
       }
       return null;
     }
+    // Stage 3. Only the new planner reads these limits. Existing strategy gates
+    // still decide which actions can reach it. Each slot admits one terminal board.
+    function aiPlanProfile(tier) {
+      if(tier==='master')return {depth:4,reply:true,energy:51,search:8,gust:5};
+      if(tier==='competitor')return {depth:2,reply:false,energy:12,search:3,gust:5};
+      return null;
+    }
+
+    // Synchronous projections only. Never call resolution, RNG or the dispatcher here.
+    function aiProjectBoard(p,foe,fn) {
+      const live=game;
+      try {
+        game={...live,players:{codex:p,you:foe}};
+        if(p.active!==live.players.codex.active && p.active.id!==live.players.codex.active.id)
+          clearGrowlForPokemon(live.players.codex.active.id);
+        if(foe.active && foe.active.id!==live.players.you.active?.id)clearGrowlForPokemon(live.players.you.active.id);
+        return fn();
+      } finally { game=live; }
+    }
+    function aiProjectedSwap(p,target,paid=[]) {
+      const outgoing={...p.active,energy:p.active.energy.filter(e=>!paid.includes(e))},incoming={...target};
+      clearPokemonConditions(incoming);
+      incoming.benchToActiveTurn=game.turnNumber;
+      clearPokemonConditions(outgoing);
+      return {...p,active:incoming,bench:p.bench.map(c=>c===target?outgoing:c)};
+    }
+    function aiPivotTarget(a,p) {
+      if(a.type==='retreat')return a.target;
+      if(a.type!=='trainer' || itemEffectRuleFor(a.card)?.effect?.operation!=='switchPositions')return null;
+      return a.targetId ? p.bench.find(c=>c.id===a.targetId) :
+        p.bench.slice().sort((a,b)=>Number(b.meta.hp)-Number(a.meta.hp))[0];
+    }
+    // A position is recorded only after a successful switch. Probes and failed
+    // transactions must not alter the next decision. Revisit only for a real gain.
+    const aiDepartures=new WeakMap();
+    function aiPositionValue(p,foe) {
+      return aiProjectBoard(p,foe,()=>Math.max(0,aiBestAttackScore(p.active))+
+        [p.active,...p.bench].reduce((v,c)=>v+10*c.energy.length,0)+p.hand.length);
+    }
+    function aiMayReturn(history,p,next,foe) {
+      const value=history?.turn===game.turnNumber && history.values.get(next.active.id);
+      return typeof value!=='number' || aiPositionValue(next,foe)>Math.max(value,aiPositionValue(p,foe));
+    }
+
     function chooseLocalAiAction() {
+      const policy={},p=player('codex'),foe=player('you'),history=aiDepartures.get(game);
+      let a=chooseLegacyAiAction(policy);
+      if(!p.active || !foe.active)return a;
+      const target=aiPivotTarget(a,p);
+      if(target && history?.turn===game.turnNumber){
+        const paid=a.type==='retreat'?retreatPaymentCards(p.active)||[]:[];
+        const next=aiProjectedSwap({...p,hand:p.hand.filter(c=>c!==a.card)},target,paid);
+        if(!aiMayReturn(history,p,next,foe)){
+          // Skip just the offending generic Item and still evaluate attachments
+          // and attacks. A deck pivot may also have returned before that filter.
+          a=chooseLegacyAiAction({skipPivots:true});
+          if(aiPivotTarget(a,p)){
+            const hit=playableAttacks('codex').sort((a,b)=>aiAttackScore(p.active,b.attack)-aiAttackScore(p.active,a.attack))[0];
+            a=hit?{type:'attack',name:hit.attack.name,index:hit.index,attackerId:p.active.id,
+              discardEnergyIds:p.active.energy.slice(0,attackEffectChoiceCount(p.active,hit.attack)).map(e=>e.id)}:{type:'end_turn'};
+          }
+          return a;
+        }
+      }
+      const profile=aiPlanProfile(game.yamiDifficulty);
+      if(!profile || !policy.fallback || a.guaranteedKnockout || a.matchWinning)return a;
+      return aiPlanTurn(a,profile,history) || a;
+    }
+
+    // Reuse rule lookups for this synchronous decision only. Still run the exact
+    // matcher on the first occurrence of each print, action and effect text.
+    let aiPlanLookups=null;
+    function aiPlanTurn(base,profile,history) {
+      const saved=aiPlanLookups;
+      aiPlanLookups=new WeakMap();
+      try { return aiPlanCandidates(base,profile,history); }
+      finally { aiPlanLookups=saved; }
+    }
+
+    function aiPlanCandidates(base,profile,history) {
+      const p=player('codex'),foe=player('you'),board=[p.active,...p.bench];
+      const enabled=pattern=>profile[pattern]>0;
+      const legal=c=>effectSupportFor(c)==='automatic' && canPlayTrainerEffect(c,'codex');
+      const item=c=>itemEffectRuleFor(c)?.effect;
+      const search=e=>e?.operation==='searchAndMove' || e?.type==='discard_two_search_pokemon' ||
+        e?.type==='filtered_deck_search' && e.filter==='evolution' && !e.discardCount && e.count===1;
+      const development=base.type==='trainer' && search(item(base.card));
+      if(!development && !['attach','attack','end_turn'].includes(base.type))return null;
+      if(base.type==='attack' && base.attackerId && base.attackerId!==p.active.id)return null;
+      const remaining=c=>effectivePokemonHp(c)-Number(c.damage||0);
+      const remove=(s,c)=>({...s,hand:s.hand.filter(x=>x!==c)});
+      const update=(s,id,fn)=>({...s,active:s.active.id===id?fn(s.active):s.active,
+        bench:s.bench.map(c=>c.id===id?fn(c):c)});
+      const attach=(s,e,id)=>update(s,id,c=>({...c,energy:[...c.energy,e]}));
+      let best=null;
+      // Compare outcomes in damage units. Count effective damage only once,
+      // model prizes, KO retaliation, remaining resources and public replies.
+      const replies=new Map();
+      function score(s,f,onlyIndex,requireHit=false){
+        return aiProjectBoard(s,f,()=>{
+          const me=s.active,def=f.active,hp=remaining(def);
+          const reserve=s.bench.reduce((v,c)=>v+Math.min(3,c.energy.length)**2*3,0);
+          const resources=reserve+s.bench.length*10+s.hand.length*3;
+          function reply(ko){
+            if(!profile.reply)return 0;
+            const key=[me.id,me.name,me.energy.map(e=>e.name),me.damage,s.hand.length,def.id,ko,me.conditions?.length].join('/');
+            if(!replies.has(key)){
+              // After a KO the defeated Active cannot reply. Consider visible replacements only.
+              const other=ko?{...f,active:f.bench[0],bench:f.bench.slice(1)}:f;
+              replies.set(key,other.active?aiProjectBoard(s,other,()=>aiVisibleReplyDamage(me,true)):0);
+            }
+            return replies.get(key);
+          }
+          function exposure(ko,hpLeft){
+            if(hpLeft>reply(ko))return 0;
+            return (!s.bench.length || f.prizes.length<=prizeCountFor(me))?2000:90*prizeCountFor(me);
+          }
+          let high=null;
+          for(const {attack,index} of playableAttacks('codex')){
+            if(onlyIndex!=null && index!==onlyIndex)continue;
+            const e=attackEffectRuleFor(me,attack)?.effect;
+            if(!e)continue;
+            const hits=genAiAttackOutcomes(me,attack,def);
+            const ko=hp>0 && hits.length>0 && hits.every(h=>h.damage>=hp) && !hasCondition(me,'confused');
+            const damage=hits.reduce((v,h)=>v+h.probability*Math.min(hp,h.damage),0);
+            if(damage<=0)continue;
+            const left=remaining(me)-attackRetaliationCounters(def)*10-(e.type==='self_damage'?e.amount:0);
+            const prizes=ko?Math.min(s.prizes.length,prizeCountFor(def)):0;
+            const win=ko && (!f.bench.length || prizes===s.prizes.length) && left>0;
+            const value=resources+damage+prizes*220+(win?5000:-exposure(ko,left))-
+              10*attackEffectChoiceCount(me,attack)+(e.type==='draw_cards'?6:0);
+            if(!high || value>high.value)high={value,ko,name:attack.name};
+          }
+          if(high)return high;
+          return requireHit ? {} : {value:resources-exposure(false,remaining(me)),ko:false};
+        });
+      }
+      const initial=base.type==='attach'?attach(remove(p,base.card),base.card,base.target.id):p;
+      const baseline=score(initial,foe,base.type==='attack'?base.index:null);
+      if(baseline.ko && !development)return null;
+      let floor=baseline.value;
+      function offer(pattern,first,line,result,adjust=0){
+        const value=result.value+adjust;
+        if(line.length>profile.depth || value<=floor || best && value<=best.value)return;
+        best={...first,pattern,line,value,reason:'I can follow this with '+line.slice(1).join(' → ')+'.'};
+      }
+      if(development){
+        // Search only legal full-deck effects with known, non-negative targets.
+        // The seven cards of Great Ball stay unknown until it actually resolves.
+        const stage=stageTwoAiProfile(),peter=hasPeterDragoniteStrategy(),iono=hasIonoFanStrategy();
+        if(!enabled('search') || !(stage || peter || iono) || p.deck.length<=1)return null;
+        const effect=item(base.card),nest=effect.operation==='searchAndMove';
+        const cost=effect.discardCount?p.hand.filter(c=>c!==base.card)
+          .sort((a,b)=>aiCardKeepScore(a)-aiCardKeepScore(b)).slice(0,effect.discardCount):[];
+        const s={...p,hand:p.hand.filter(c=>c!==base.card && !cost.includes(c))};
+        const eligible=p.deck.filter(c=>nest?basicPokemon(c):effect.type==='filtered_deck_search'?
+          matchesDeckSearch(c,effect):c.meta.category==='Pokemon');
+        // Respect accelerated Ultra Ball's profile thresholds and all deck gates.
+        const pool=stage && cost.length?stageTwoAiUltraTargets(eligible,stage,cost):eligible;
+        const rank=c=>stage?stageTwoAiSearchScore(c,[],cost):peter?peterDragoniteDevelopmentScore(c,board):
+          ionoFanDevelopmentScore(c,board);
+        const choices=aiSearchOrder([...new Map(pool.map(c=>[c.name,c])).values()],rank);
+        const usual=stage?stageTwoAiSearchChoice(eligible,1,cost)[0]:nest && peter?choices[0]:
+          !nest && iono?rankIonoFanSearch(eligible,1)[0]:
+          nest?eligible.find(c=>p.hand.some(e=>evolutionParentMatches(e,c)))||eligible[0]:
+          eligible.find(c=>!p.hand.some(h=>h.name===c.name))||eligible[0];
+        if(choices.length<2)return null;
+        let slots=profile.search;
+        function evolve(state,c,target){
+          const evolved={...c,energy:target.energy,tools:target.tools,damage:target.damage,conditions:[],
+            evolutionStack:[...target.evolutionStack,target],evolvedTurn:game.turnNumber};
+          return update(state,target.id,()=>evolved);
+        }
+        for(const c of choices){
+          if(slots--<=0)break;
+          let next=s;
+          const line=[base.card.name];
+          if(basicPokemon(c)){
+            if(s.bench.length>=5 || !nest && (stage && stageTwoAiDevelopment(c,board)<(s.bench.length<3?38:64) ||
+              peter && s.bench.length>=3 && rank(c)<60 || iono && s.bench.length>=4 && rank(c)<55))continue;
+            const basic={...c,enteredTurn:game.turnNumber};
+            next={...s,bench:[...s.bench,basic]};
+            line.push('Bench '+c.name);
+            const evo=profile.depth>2 && s.hand.find(e=>canEvolveNormally('codex',e,basic));
+            if(evo){next=evolve(remove(next,evo),evo,basic);line.push('Evolve '+evo.name);}
+          }else{
+            const target=board.find(b=>canEvolveNormally('codex',c,b));
+            if(!target)continue;
+            next=evolve(s,c,target);
+            if(target===p.active && aiBestAttackScore(target)>0 && aiBestAttackScore(next.active)<=0)continue;
+            line.push('Evolve '+c.name);
+          }
+          const result=score(next,foe);
+          const health=team=>[team.active,...team.bench].reduce((v,m)=>v+remaining(m),0);
+          const gain=(health(next)-health(p))/5;
+          if(usual?.name===c.name)floor=Math.max(floor,result.value+gain);
+          else offer('search',{...base,targetId:{searchId:c.id}},line,result,gain);
+        }
+        return best && best.value>floor ? best : null;
+      }
+
+      // A resisted hit can do zero here and still KO a different defender.
+      if(enabled('gust') && foe.bench.length && (baseline.name || playableAttacks('codex').length)){
+        const boss=p.hand.find(c=>supporterEffectRuleFor(c)?.effect?.type==='gust_opponent' && legal(c));
+        const catcher=!boss && game.yamiStyle==='control' && p.hand.find(c=>item(c)?.type==='coin_gust_opponent' && legal(c));
+        const card=boss||catcher;
+        if(card){
+          const targets=boss?foe.bench:[aiControlCatcherTarget()].filter(Boolean);
+          for(const t of targets.slice(0,profile.gust)){
+            const outcome=score(remove(p,card),aiProjectedSwap(foe,t));
+            if(!outcome.ko)continue;
+            // Tails still consumes the Item. It is never a guaranteed prize.
+            if(catcher)outcome.value=(outcome.value+baseline.value-3)/2;
+            offer('gust',{type:boss?'supporter':'trainer',card,targetId:t.id},[card.name,outcome.name],outcome);
+          }
+        }
+      }
+      if(enabled('energy')){
+        const djinn=hasDjinnStrategy(),special=hasSkeleridgeStrategy();
+        const transfer=p.hand.find(c=>item(c)?.operation==='transferAttachedEnergy' && legal(c));
+        // Dedicated pivot rules retain control for decks excluding generic Switch.
+        const swap=!djinn && !special && !Object.hasOwn(zooAiOrders,stageTwoAiProfile()) &&
+          p.hand.find(c=>item(c)?.operation==='switchPositions' && legal(c));
+        let paid=!special && canRetreatPokemon(p.active,'codex')?retreatPaymentCards(p.active):null;
+        if(djinn && paid?.length && p.hand.some(c=>item(c)?.operation==='switchPositions' && legal(c)))paid=null;
+        const energies=p.energyAttachedThisTurn?[]:[...new Map(p.hand.filter(c=>c.meta.category==='Energy')
+          .map(c=>[c.name,c])).values()].slice(0,4);
+        const donors=transfer?board.flatMap(c=>[...new Map(c.energy.filter(isBasicEnergyCard)
+          .map(e=>[e.name,{c,e}])).values()]).slice(0,6):[];
+        let slots=profile.energy;
+        for(const target of board){
+          const pivot=target!==p.active;
+          if(pivot && !swap && !paid)continue;
+          const routes=pivot?[...(paid?[{type:'retreat',target}]:[]),...(swap?[{type:'trainer',card:swap,targetId:target.id}]:[])]:[null];
+          for(const route of routes)for(const energy of [null,...energies]){
+            if(energy && !energyAttachmentTargets(energy,'codex').includes(target))continue;
+            const count=1+Number(pivot)+Number(!!energy);
+            if(count>profile.depth)continue;
+            for(const donor of [null,...donors]){
+              if(count+Number(!!donor)>profile.depth)break;
+              if(!route && !energy && !donor || donor?.c===target)continue;
+              if(donor && route?.type==='retreat' && paid.includes(donor.e))continue;
+              if(slots--<=0)return best;
+              const actions=[];
+              let s=p;
+              if(energy){
+                actions.push({type:'attach',card:energy,target});
+                s=attach(remove(s,energy),energy,target.id);
+              }
+              if(donor){
+                const {c,e}=donor;
+                actions.push({type:'trainer',card:transfer,targetId:{sourceId:c.id,energyId:e.id,destinationId:target.id}});
+                s=update(remove(s,transfer),c.id,m=>({...m,energy:m.energy.filter(x=>x!==e)}));
+                s=attach(s,e,target.id);
+              }
+              if(route){
+                // Do not propose a paid retreat that the Djin strategy would
+                // replace with an excluded generic Switch on the very next step.
+                if(djinn && aiProjectBoard(s,foe,()=>djinnPivotAction()?.target?.id)!==target.id)continue;
+                const dest=s.bench.find(c=>c.id===target.id);
+                const next=aiProjectedSwap(remove(s,route.card),dest,route.card?[]:paid);
+                if(!aiMayReturn(history,s,next,foe))continue;
+                actions.push(route);
+                s=next;
+              }
+              const result=score(s,foe,null,true);
+              if(!result.name)continue;
+              const cost=(route?.type==='retreat'?paid.length*10:0)+(donor?6:0);
+              offer('energy',actions[0],[...actions.map(a=>a.card?.name||'Retreat'),result.name],result,-cost);
+            }
+          }
+        }
+      }
+      return best;
+    }
+
+    function chooseLegacyAiAction(policy={}) {
       const codex = player('codex'), hand = codex.hand;
       if (!codex.active) return { type: 'end_turn' };
       const skeleridge = typeof hasSkeleridgeStrategy==='function' && hasSkeleridgeStrategy();
@@ -20897,7 +21205,7 @@
           if (target && aiBestAttackScore(target)>Math.max(now,afterAttachment)+45) return {type:'trainer',card:swap,targetId:target.id};
         }
       }
-      const item = hand.find(card => {
+      policy.fallback=true; const item = hand.find(card => {
         if (card.meta?.category !== 'Trainer' || card.meta?.trainerType?.toLowerCase() !== 'item' || effectSupportFor(card) !== 'automatic' || !canPlayTrainerEffect(card, 'codex')) return false;
         const effect = itemEffectRuleFor(card)?.effect;
         if ((ionoFan || peter || gen || djinn || zoo) && (effect?.type === 'coin_gust_opponent' || effect?.operation === 'transferAttachedEnergy')) return false;
@@ -20972,7 +21280,7 @@
         }
         if (peter && effect?.operation === 'searchAndMove' && (codex.bench.length >= 4 || !codex.deck.some(basicPokemon))) return false;
         if (effect?.type === 'heal_and_coin_return') return Number(codex.active?.damage || 0) > 0;
-        if (effect?.operation === 'switchPositions') return Number(codex.active?.damage || 0) >= Number(codex.active?.meta?.hp || 0) * .55;
+        if (effect?.operation === 'switchPositions') return !policy.skipPivots && Number(codex.active?.damage || 0) >= Number(codex.active?.meta?.hp || 0) * .55;
         if (effect?.type === 'discard_two_search_pokemon') return hand.length >= 5 && codex.deck.some(item => item.meta?.category === 'Pokemon');
         return true;
       });
@@ -20983,17 +21291,17 @@
       }
       if (djinn && prizeLine?.type!=='attack') {
         const pivot = djinnPivotAction();
-        if (pivot) return pivot;
+        if (!policy.skipPivots && pivot) return pivot;
       }
       if (skeleridge && prizeLine?.type!=='attack') {
         const pivot = skeleridgePivotAction();
-        if (pivot) return pivot;
+        if (!policy.skipPivots && pivot) return pivot;
       }
       if (!djinn && !skeleridge && !(zoo && zooAiDefenderValue(stageTwo,codex.active)>65 &&
           sideAttackOptions('codex').some(option=>option.pokemon!==codex.active)) && canRetreatPokemon(codex.active,'codex')) {
         const current=aiBestAttackScore(codex.active), payment=retreatPaymentCards(codex.active) || [], remaining=effectivePokemonHp(codex.active)-Number(codex.active.damage || 0);
         const candidate=codex.bench.map(target=>({target,score:aiBestAttackScore(target)-payment.length*12})).sort((a,b)=>b.score-a.score)[0];
-        if (candidate && current<1000 && (candidate.score>current+35 || current===0 && remaining<=effectivePokemonHp(codex.active)*.4 && aiRetreatImprovesSurvival(codex.active,candidate.target,payment))) return {type:'retreat',target:candidate.target,reason:candidate.score>current+35 ? 'The new Active gives me a stronger attack even after paying the retreat cost.' : 'My Active is low on HP and the switch improves its chance of surviving.'};
+        if (!policy.skipPivots && candidate && current<1000 && (candidate.score>current+35 || current===0 && remaining<=effectivePokemonHp(codex.active)*.4 && aiRetreatImprovesSurvival(codex.active,candidate.target,payment))) return {type:'retreat',target:candidate.target,reason:candidate.score>current+35 ? 'The new Active gives me a stronger attack even after paying the retreat cost.' : 'My Active is low on HP and the switch improves its chance of surviving.'};
       }
       if (prizeLine?.type === 'attack') return prizeLine;
       const attacks = typeof sideAttackOptions === 'function' ? sideAttackOptions('codex') : playableAttacks('codex');
@@ -21008,7 +21316,7 @@
           peter && game.yamiDifficulty === 'master' ? aiAttackDiscardPayment(attacker,discardCount) : attacker.energy.slice(0,discardCount);
         return { type: 'attack', index: option.index, name: option.attack.name, attackerId: attacker.id, discardEnergyIds: discard.map(energy => energy.id) };
       }
-      if (canRetreatPokemon(codex.active, 'codex')) {
+      if (!policy.skipPivots && canRetreatPokemon(codex.active, 'codex')) {
         const activeHp = Number(codex.active.meta?.hp || 0), activeRemaining = activeHp - Number(codex.active.damage || 0);
         if (activeHp && activeRemaining <= activeHp * .4) {
           const healthier = codex.bench.map((target, index) => ({ target, index, remaining: Number(target.meta?.hp || 0) - Number(target.damage || 0) }))
@@ -21166,6 +21474,8 @@
       if (action.type === 'attack') {
         await useAttack('codex', action.index, action.discardEnergyIds || [], false, action.attackerId); return;
       }
+      const before=player('codex'),pivot=aiPivotTarget(action,before);
+      const departure=pivot && {match:game,turn:game.turnNumber,id:before.active.id,value:aiPositionValue(before,player('you'))};
       controlSide = 'codex';
       if (action.type === 'discard_doll') {
         if (discardOpeningDoll('codex',player('codex').active) && promoteCodexAfterKnockout(action.target.id)) {
@@ -21208,6 +21518,11 @@
         }, {label:'Retreat'});
         render();
         $('localAiStatus').textContent = `Yami retreated and promoted ${action.target.name}.`;
+      }
+      if(departure && game===departure.match && game.turnNumber===departure.turn && player('codex').active?.id===pivot.id){
+        let history=aiDepartures.get(game);
+        if(history?.turn!==departure.turn)aiDepartures.set(game,history={turn:departure.turn,values:new Map()});
+        history.values.set(departure.id,departure.value);
       }
       if (game?.phase === 'play' && game.turn === 'codex') {
         controlSide = 'you'; selected = null; render(); scheduleLocalAiTurn(3000);

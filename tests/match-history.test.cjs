@@ -32,7 +32,7 @@ test('the replay is captured automatically and archived only when requested afte
   assert.equal(record.hubVersion,'v2.0');
   assert.match(record.commitHash,/^[0-9a-f]{40}$/);
   assert.equal(record.commitHash,r.context.window.TCG_HUB_COMMIT);
-  assert.deepEqual({...record.aiFlags},{difficulty:'master',style:'control',planner:false});
+  assert.deepEqual({...record.aiFlags},{difficulty:'master',style:'control',planner:true});
   assert.equal(r.api.matchSummary().yamiDifficulty,'master');
   assert.match(g.log[1].message,/Yami played Control on Master/);
   assert.equal(record.steps[0].phase,'setup');

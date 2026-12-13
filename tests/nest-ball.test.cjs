@@ -28,7 +28,7 @@ function makeHarness({ side = 'you', deck = [], bench = [], chooseId = null, loc
   const nest = { id: 'nest-ball', name: 'Nest Ball', setCode, cardNumber, language: 'en', meta: { category: 'Trainer', trainerType: 'Item', effect: exactText } };
   players[side].hand = [nest];
   const context = vm.createContext({
-    players, player: currentSide => players[currentSide], deckStats: {}, persistDeckStats: () => true, scheduleLocalAiTurn: () => {}, oppositeSide: currentSide => currentSide === 'you' ? 'codex' : 'you',
+    aiDepartures: new WeakMap(), players, player: currentSide => players[currentSide], deckStats: {}, persistDeckStats: () => true, scheduleLocalAiTurn: () => {}, oppositeSide: currentSide => currentSide === 'you' ? 'codex' : 'you',
     game: { phase: 'play', turn: side, firstPlayer: side, turnNumber: 2, damageBonuses: [], stadium: null, stadiumPlayedThisTurn: false, log: [], players },
     controlSide: side, selected: { side, zone: 'hand', id: nest.id }, localAiEnabled, localAiTimer: null,
     activeCardChoice: null, activeCardChoiceResolver: null, activeBoardChoice: null, activeBoardChoiceResolver: null,
@@ -48,7 +48,7 @@ function makeHarness({ side = 'you', deck = [], bench = [], chooseId = null, loc
   const functions = [
     'installEngineTestHooks', 'engineRandom', 'engineTestChoice', 'normalizeScriptedCards', 'matchEffectRule',
     'itemEffectRuleFor', 'effectHandlerIsImplemented', 'cardEffectIsSafelyImplemented', 'effectSupportFor', 'effectResolutionFor', 'resolveSearchAndMoveOperation', 'benchBasicFromOutsidePlay', 'isBasicEnergy', 'basicPokemon', 'removeCardFromHand', 'consumeResolvedItem', 'snapshotResolutionState', 'restoreResolutionState', 'runResolutionTransaction', 'runEffectTransaction',
-    'shuffled', 'choiceInspectionCards', 'aiInspectedCardChoices', 'chooseCardsInApp', 'pickEffectCard', 'canPlayTrainerEffect', 'resolveBuiltInItem', 'playTrainerSelected', 'hasIonoFanStrategy', 'aiBenchBasic', 'aiNeedsBench', 'aiRescueTarget', 'aiBenchSafety', 'aiBeforePrize', 'aiPrizeEndsMatch', 'chooseLocalAiAction', 'canEvolveNormally', 'stadiumEffectRuleFor', 'pokemonHasType', 'aiStadiumReplacement'
+    'shuffled', 'choiceInspectionCards', 'aiInspectedCardChoices', 'chooseCardsInApp', 'pickEffectCard', 'canPlayTrainerEffect', 'resolveBuiltInItem', 'playTrainerSelected', 'hasIonoFanStrategy', 'aiBenchBasic', 'aiNeedsBench', 'aiRescueTarget', 'aiBenchSafety', 'aiBeforePrize', 'aiPrizeEndsMatch', 'aiPivotTarget', 'aiPlanProfile', 'chooseLegacyAiAction', 'chooseLocalAiAction', 'canEvolveNormally', 'stadiumEffectRuleFor', 'pokemonHasType', 'aiStadiumReplacement'
   ];
   for (const name of functions) vm.runInContext(engineFunction(name), context);
   vm.runInContext('globalThis.testGame = () => game; player = side => game.players[side];', context);
