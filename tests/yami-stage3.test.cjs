@@ -251,3 +251,64 @@ test('Dec 13 Peter T13 #75 • Dragonair enables Mega Dragonite ex, no Dratini f
   assert.ok(ev("canEvolveNormally('codex',player('codex').hand[0],player('codex').bench[2])"));
   assert.ok(!ev("canPlayTrainerEffect(player('codex').hand[4],'codex')"));
 });
+
+for(const [turn,expected] of [[10,'Levincia'],[12,L],[14,'Chain Bolt'],[16,'Electrical Streamer']]){
+  test('Iono Fan Control T'+turn+' • replay the decision with and without the recorded Stadium',()=>{
+    const {p,g,foe,ev,card,cards,act}=position('HI','master','control');
+    g.turnNumber=turn;p.turnsTaken=turn/2-1;
+    g.stadium={card:card(turn===12?'Levincia':'Gapejaw Bog'),owner:turn===12?'codex':'you'};
+    const electric=(name,n,d=0)=>card("Iono's "+name,d,Array(n).fill(L));
+    const bolt=electric('Bellibolt ex',({10:1,12:4,14:3,16:3})[turn],turn===10?0:turn===16?110:60);
+    const orb=electric('Voltorb',turn===10?0:turn===12?1:2);
+    p.active=turn===14?orb:bolt;
+    p.bench=[electric('Kilowattrel',+(turn>=14)),electric('Wattrel',1)];
+    if(turn!==16)p.bench.push(turn===14?bolt:orb);
+    p.hand=turn===10?cards('Levincia','Energy Search','Clavel',L,U):
+      cards('Energy Search','Clavel',U,'Energy Search','Superior Energy Retrieval');
+    if(turn===10)p.discard=cards('Judge','Levincia','Canari','Great Ball','Electric Generator','Clavel',
+      'Super Rod','Iono',"Iono's Bellibolt ex",L,L,L,L,"Iono's Tadbulb");
+    if(turn===12)p.hand.push(card(L));
+    if(turn>=14)p.hand.push(...cards('Iono','Electric Generator'));
+    if(turn===16)p.hand.push(...cards(L,"Iono's Voltorb"));
+    p.prizes=p.prizes.slice(0,10-turn/2);
+    foe.active=turn===16?card(O):card(turn===14?Z:A,0,[R]);
+    if(turn<14)foe.active.tools=cards('Leftovers');
+    foe.bench=turn===16?[card(Q),card(A,20)]:turn===14?[card(O),card(Q),card('Hisuian Growlithe',20)]:
+      turn===12?[card(Z,0,[R]),card(O),card(Q)]:[card(Z),card(Q),card('Hisuian Growlithe',20,[R])];
+    if(turn===10)foe.bench[2].tools=cards('Leftovers');
+    foe.prizes=foe.prizes.slice(0,turn===16?2:3);
+    const pick=()=>{const a=act();return a.card?.name||a.abilityName||a.name};
+    assert.ok(ev("player('codex').hand.filter(c=>['Clavel','Ultra Ball','Electric Generator'].includes(c.name)).every(c=>canPlayTrainerEffect(c,'codex'))"));
+    assert.equal(pick(),expected);
+    if(turn!==12){g.stadium=null;assert.equal(pick(),expected);}
+  });
+}
+test('Peter T21 and T23 • Tatsugiri prevents an empty Bench, then Dratini enables Rare Candy',()=>{
+  const {p,g,foe,ev,card,cards,act}=position('HP','master','balanced');
+  g.turnNumber=21;g.firstPlayer='codex';p.turnsTaken=10;
+  g.stadium={card:card('Gapejaw Bog'),owner:'you'};
+  p.active=card('Drampa',30,['Water Energy']);
+  p.hand=cards('Mega Dragonite ex','Dragonite','Tatsugiri','Rare Candy','Double Dragon Energy','Great Ball','Pokémon Catcher','Nest Ball',L);
+  foe.active=card(A,0,[R]);foe.active.tools=cards('Leftovers');foe.bench=[];
+  p.prizes=p.prizes.slice(0,2);foe.prizes=foe.prizes.slice(0,2);
+  assert.equal(act().card?.name,'Tatsugiri');
+  assert.ok(!ev("canPlayTrainerEffect(player('codex').hand[6],'codex')"));
+  g.turnNumber=23;p.turnsTaken=11;
+  p.active=card('Drampa',60,['Water Energy','Double Dragon Energy']);
+  p.bench=[card('Tatsugiri',20),card('Dratini',20),card('Dratini')];
+  p.hand=cards('Mega Dragonite ex','Dragonite','Rare Candy','Pokémon Catcher',L,'Youngster');
+  foe.active.damage=70;
+  assert.ok(ev("canPlayTrainerEffect(player('codex').hand[2],'codex')"));
+  assert.equal(act().name,'Outrage');
+});
+test('Djin vs Hisui T16 #120 • the turn after the recording rewinds',()=>{
+  const {p,g,foe,card,cards,act}=position('DH','master','control');
+  g.turnNumber=16;p.turnsTaken=7;p.active=card(A);
+  p.bench=[card(Z,20),card(Z),card('Hisuian Growlithe')];p.bench[0].tools=cards('Leftovers');
+  p.hand=cards('Zisu','Evolution Incense',O,Z,'Arezu',R,R,'Leftovers');
+  p.deck=cards('Iscan','Switch','Zisu','Great Ball','Gapejaw Bog','Evolution Incense','Gapejaw Bog','Arezu','Perrin',B);
+  foe.hand=cards('Enamorus','Sonia','Switch',F,'Luminous Energy','Nest Ball');
+  p.prizes=p.prizes.slice(0,3);foe.prizes=foe.prizes.slice(0,2);
+  foe.active=card('Landorus',0,[L,F]);foe.bench=[card('Thundurus',0,[L,L]),card('Tornadus',50),card('Enamorus')];
+  assert.equal(act().card?.name,'Leftovers');
+});
