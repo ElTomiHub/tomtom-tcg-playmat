@@ -1,885 +1,627 @@
 Tomtom TCG Hub • Yami review
-Baseline 3080a0be211be7ab56ce52d7e24127f9927ef345
-Engine b52fabc929623bca7d413fdd4281cc66f2d612d5
+Baseline 5d00b26ae1ca58992a10c3fa8a41f8c60f608b65
+Engine ae24725d67d486da9c4831bf152f2034cb523488
 
 UPDATED CHANGELOG
-## 2026-12-13 · Stage 3b · Planner margin and decision replays
+## 2026-12-13 · Stage 3c · Narrow planner
 
-**Review only. Hold promotion.** [Full report](yami-stage-3b.md) · [2,209 decisions](yami-stage-3b-decisions.csv) · [Engine b52fabc](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/b52fabc929623bca7d413fdd4281cc66f2d612d5) · [Opening test f4b62bd](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/f4b62bd29e1b0ecb4d251f9c2bd44add3ffeadf5) · [Plain-text report and code changes](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
+**Review only. The transfer family failed the preregistered decision test.** [Protocol](yami-stage-3c-protocol.md) · [Full report](yami-stage-3c.md) · [Engine ae24725](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/ae24725d67d486da9c4831bf152f2034cb523488) · [Playable ZIP](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/Yami-3c.zip) · [Decision CSV](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-3c-decisions.csv) · [Changelog, report and code](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
 
-- Planner overrides now require at least 40 points over the final fallback and a line type with a positive paired result under normal replanning and full follow-through. Iono and Peter Energy proposals require a projected KO.
-- Replayed all 2,209 selections from the original 1,800 games with 20 paired continuation seeds each. Six types passed the screen. Attach → Energy Switch → attack had the clearest gain.
-- Iono Fan against Hisui recovered 2 → 8 wins in the original 36 but fell 123 → 94 in 600 fresh games. Balanced accounted for 22 of 29 lost wins.
-- Fresh seat-swapped mirrors gave Master 54.5% against Competitor and Competitor 59.8% against Casual. Only the second adjacent pairing cleared the confidence target. No Competitor features were removed.
-- Corrected the first-turn Stadium and Supporter test separately. All 366 tests passed. The 216-game Master batch passed trace parity and the independent transaction check with zero rollbacks.
+- Started from 67063aa. Allowed Energy Switch transfers or projected knockouts, excluded bare retreat → attack and planner search overrides. No extra score margin, deck restriction or tier change. No-undo remains active on all tiers.
+- On 720 fresh changed decisions, B minus A was +6.2 points overall, +10.2 for KO-only and −0.4 for transfers. Only the last interval failed to clear zero.
+- All three fresh 600-game mirrors cleared the regression check against 2.5. Iono Fan won 76/600 against Hisui. On the historical audit Energy Switch totals were 267 → 175 → 303.
+- Added a downloadable five-deck local preview with a visible recording stamp. All 368 tests passed. All 216 Master games matched with diagnostics on and off and had zero transaction rollbacks.
 
 REPORT
-# Yami Stage 3b • When should the planner overrule a deck?
+# Yami Stage 3c • Narrow planner
 
-**Review branch only · 2026-12-13 · Hold for review.** [Engine b52fabc](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/b52fabc929623bca7d413fdd4281cc66f2d612d5) · [Separate opening test f4b62bd](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/f4b62bd29e1b0ecb4d251f9c2bd44add3ffeadf5) · [All decisions as CSV](yami-stage-3b-decisions.csv) · [Changelog and code as plain text](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
+2026-12-13 · Review only · [Frozen protocol f096b02](https://github.com/ElTomiHub/tomtom-tcg-playmat/blob/f096b02a3c3589e6309630e92682aec332c971a0/docs/yami-stage-3c-protocol.md) · [Engine ae24725](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/ae24725d67d486da9c4831bf152f2034cb523488) · [Decision CSV](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-3c-decisions.csv) · [Report, changelog and code in one file](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
 
-## Decision
+## Verdict
 
-Keep this as an experiment. The original Iono Fan result recovered from 2/36 to 8/36, but Iono fell from 123/600 to 94/600 on fresh openings against Hisui. That is **−4.8 percentage points** with a paired 95% interval of **−8.2 to −1.4**. The most useful next investigation is Balanced Iono, especially the first differing action in its lost openings. Do that before promoting this policy.
+**Hold for review. The whole-game screen passed. The decision test failed for Energy Switch transfers.** The pooled uplift was +6.2 percentage points, 95% CI +2.7 to +9.8. The protocol requires a positive lower bound in each family as well. Knockouts without transfers met that requirement. Transfers did not. We left the tested policy unchanged after seeing the results.
 
-Competitor cleared the target against Casual. Master missed it against Competitor and lost nine games relative to Stage 3 on identical fresh openings. None of the Competitor experiments improved both gaps convincingly. **Keep the current tier gates.**
+The win gains are concentrated in Hisui. Its 434 changed decisions produced 923 extra wins over paired continuations. The other 286 decisions combined lost 25 wins, or −0.4 points [−4.8, +4.0]. This is an exploratory breakdown. It helps explain why the overall estimate cannot justify every override.
 
-## What changed
+## Play the review build
 
-- The original planner could replace a fallback for any strictly positive gain. The review build requires **at least 40 points** over the final fallback score. A later search target can raise that score. The planner compares against the updated score.
-- In the Iono Fan and Peter Dragonite strategies, the Energy pattern may offer only projected knockouts. This includes pivots and attachments. Existing deck actions, safety checks, evolution legality, no-undo protection and Master prize rules keep their priority.
-- The best proposal must belong to a line type with positive paired win differences under both replay methods **after** applying the gate and margin. Six types qualified. A rejected proposal gives the decision back to the normal rule. No second-choice line gets promoted. Casual has no planner.
-- The old flow test conflated the shared Play Trainer button with a legal Supporter. The fixture holds Levincia, a playable Stadium. The separate test commit checks that window, the first-turn restriction on Judge and Clavell, and subsequent Supporter availability. It changes no engine rule.
+1. [Download Yami-3c.zip](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/Yami-3c.zip), extract it, and open **Yami-3c.html** in a desktop browser. No installation or sign-in is required. The single-file build includes the five study decks. Card artwork and decorative images can still use the internet.
+2. Look for **Yami 3c · ae24725** at matchup selection. Choose decks, style and difficulty, then choose who starts or flip the coin. The default matchup is Hisui Legends against 4 Seasons Djin at Master.
+3. Use the Hub's usual recording export after play. New JSON recordings include `buildLabel: "Yami 3c"`, `hubVersion: "v2.0"`, the full engine commit `ae24725d67d486da9c4831bf152f2034cb523488` and difficulty, style and planner flags. Casual has planner off.
 
-## Fresh mirror results
+This is a local match preview. It excludes account sync, online duels and collection integrations. The engine script matches the review HTML exactly. The integration harness loaded the extracted preview, started five matchups across all three tiers, and verified the stamp and flags. Chrome and Edge did not return a rendered page here and the in-app browser could not reach the local server. The visual layout and a manual browser export remain unverified.
 
-Each row uses 20 previously unused seeds (480801–480820), five decks, three styles and both tier assignments per opening. Both engines played all 1,800 games. The first tier's wins are shown. M = Master, C = Competitor, Cas = Casual. Turns, Energy Switch actions and accepted plans show Stage 3 → 3b totals except that turns are means. No final mirror ended in a draw.
+## Implementation and scope
 
-| Pair | N | Stage 3 W | 3b W | 3b % [95%] | Δ pp [95%] | Turns | Energy Switch | Plans |
+The planner starts from Stage 3 **67063aa**. The Git history retains the 3b studies and independent flow-test fix. The code diff in the reviewer packet is against the previous review head **5d00b26**.
+
+- Keep the no-undo check ahead of tier selection on every tier. The safety floor, existing priority and deck rules, and difficulty policy are unchanged. Casual has no planner. Competitor still has two actions. Master has four and checks visible replies.
+- Filter offers **before ranking**. A real Energy Switch donor qualifies a sequence. Other lines must project a knockout. Bare retreat → attack is excluded even for a KO. A longer line may still retreat when it transfers Energy or projects a KO. Search stays with the original deck rules. Its unused planner budget is not reassigned.
+- Stage 3's strict score improvement over the fallback still applies. No 40-point margin, deck gate or 3b line list remains. Projected KO uses the original attack outcome checks, including the existing treatment of coin-dependent gusts. A projection is not a guarantee that every step will be taken. The engine replans after each action.
+
+## Preregistered decision test
+
+The protocol was committed on the review branch before the experiments. We generated 1,800 fresh 3c mirrors from seeds 630701–630720. All instrumented trace digests and winners matched their uninstrumented runs. There were 745 proposals in 458 games. The 25 same-action controls agreed in both arms and were excluded from the 720 changed decisions.
+
+Each proposal used 20 pairs of continuations, for 14,900 matched pairs or 29,800 runs. **A** substitutes the exact fallback for that one decision. **B** takes the planner's first action. Both then resume normal 3c play with the same initial hidden state, pivot history, turn budget and future RNG seed. The comparison measures the deployed policy with replanning. The 78 positions with no future RNG calls provide no extra independent evidence from repetition. Seven drawn continuations counted as non-wins. Across changed decisions B gained 2,169 wins and lost 1,271.
+
+Each row reports wins for the acting player. N counts decisions. Transfers include 30 transfer KOs. KO only excludes every transfer, so no decision contributes twice to the union.
+
+| Family or slice | N | Seeds | A wins | B wins | A % | B % | B − A pp [95%] | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| M/C | 600 | 336 | 327 | 54.5% [51.0, 58.0] | -1.5 [-4.7, 1.7] | 17.98 → 18.06 | 136 → 93 | 1099 → 230 |
-| C/Cas | 600 | 341 | 359 | 59.8% [55.7, 63.9] | +3.0 [0.0, 6.0] | 18.98 → 18.90 | 38 → 24 | 480 → 109 |
-| M/Cas | 600 | 368 | 388 | 64.7% [60.7, 68.6] | +3.3 [0.3, 6.3] | 18.56 → 18.34 | 93 → 58 | 667 → 144 |
+| Transfer | 270 | 20 | 2153 | 2131 | 39.9 | 39.5 | -0.4 [-5.0, 4.2] | Fail |
+| KO only | 450 | 20 | 5493 | 6413 | 61.0 | 71.3 | +10.2 [5.1, 15.3] | Pass |
+| Union | 720 | 20 | 7646 | 8544 | 53.1 | 59.3 | +6.2 [2.7, 9.8] | Pass |
+| Same action control | 25 | 13 | 156 | 156 | 31.2 | 31.2 | 0.0 [n/a] | — |
 
-The target requires a lower 95% bound above 55% in both adjacent pairings. Competitor vs Casual reached 55.7%. Master vs Competitor reached 51.0%. The paired Master change includes zero. The old 52.5% Master result used different seeds. The paired control here is 56.0%.
+### What explains the transfer result?
 
-The planner intervened 2,246 → 483 times. Energy Switch usage across both seats fell 267 → 175. The largest Master vs Competitor losses were Iono Fan (−10 wins) and Psy Zoo (−5). Control lost eight wins across decks. Deck and style rows overlap.
+- **Non-KO transfers** had 89 fewer wins over 4,800 paired continuations. Transfer KOs gained 67 over 600. The net was −22 wins in 5,400 pairs. The broad transfer rule has no demonstrated gain.
+- **Attach → Energy Switch → attack** gained 5.0 points [−1.0, +11.0] over 74 changed decisions. The direction agrees with 3b's +9.1 point observation, but the new interval crosses zero. The recorded Djin attack remains possible.
+- **Switch → attack** accounted for 429 of the 450 KO-only interventions and gained 10.8 points [+5.3, +16.3]. In a descriptive overlapping analysis, all 480 projected KOs including transfers gained 10.3 points [+5.4, +15.1].
+- Transfer-only results by deck were Djin +6.1 [−1.7, +13.8] on 80 decisions, Iono +0.1 [−7.1, +7.3] on 55, and Peter −4.4 [−12.0, +3.1] on 135. These estimates cannot establish a deck-specific benefit or loss. A useful follow-up would compare projected KOs, attack-enabling transfers and transfers that spend an already useful attachment. Preserve Djin T15 as a scenario check in any such experiment.
 
-| Pair | Slice | N | Stage 3 W | 3b W | 3b % [95%] | Δ pp [95%] |
+### Other decision slices
+
+These rows overlap and are descriptive. H = Hisui, D = Djin, I = Iono, P = Peter, Z = Psy Zoo. Transfer refers to the Energy Switch card. Switch refers to the Switch Item.
+
+| Family or slice | N | Seeds | A wins | B wins | A % | B % | B − A pp [95%] | Test |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Transfer with KO | 30 | 13 | 291 | 358 | 48.5 | 59.7 | +11.2 [2.7, 19.6] | — |
+| Transfer without KO | 240 | 20 | 1862 | 1773 | 38.8 | 36.9 | -1.9 [-6.7, 3.0] | — |
+| transfer+attack | 116 | 16 | 791 | 725 | 34.1 | 31.3 | -2.8 [-12.0, 6.3] | — |
+| transfer+retreat+attack | 33 | 16 | 319 | 297 | 48.3 | 45.0 | -3.3 [-12.5, 5.8] | — |
+| attach+transfer+attack | 74 | 16 | 583 | 657 | 39.4 | 44.4 | +5.0 [-1.0, 11.0] | — |
+| switch+attack | 429 | 20 | 5305 | 6231 | 61.8 | 72.6 | +10.8 [5.3, 16.3] | — |
+| attach+attack | 10 | 5 | 67 | 68 | 33.5 | 34.0 | +0.5 [-0.9, 1.9] | — |
+| attach+retreat+attack | 11 | 7 | 121 | 114 | 55.0 | 51.8 | -3.2 [-11.2, 4.8] | — |
+| attach+transfer+retreat+attack | 17 | 9 | 155 | 153 | 45.6 | 45.0 | -0.6 [-5.3, 4.1] | — |
+| attach+transfer+switch+attack | 11 | 5 | 122 | 99 | 55.5 | 45.0 | -10.5 [-32.9, 12.0] | — |
+| transfer+switch+attack | 19 | 10 | 183 | 200 | 48.2 | 52.6 | +4.5 [-13.9, 22.8] | — |
+| I | 55 | 13 | 419 | 420 | 38.1 | 38.2 | +0.1 [-7.1, 7.3] | — |
+| H | 434 | 20 | 5368 | 6291 | 61.8 | 72.5 | +10.6 [5.2, 16.0] | — |
+| Z | 10 | 6 | 68 | 69 | 34.0 | 34.5 | +0.5 [-3.4, 4.4] | — |
+| D | 80 | 15 | 520 | 617 | 32.5 | 38.6 | +6.1 [-1.7, 13.8] | — |
+| P | 141 | 18 | 1271 | 1147 | 45.1 | 40.7 | -4.4 [-11.7, 2.9] | — |
+| master | 450 | 20 | 4696 | 5179 | 52.2 | 57.5 | +5.4 [2.1, 8.6] | — |
+| competitor | 270 | 20 | 2950 | 3365 | 54.6 | 62.3 | +7.7 [2.0, 13.3] | — |
+| balanced | 265 | 20 | 2736 | 3101 | 51.6 | 58.5 | +6.9 [1.6, 12.2] | — |
+| control | 225 | 20 | 2273 | 2523 | 50.5 | 56.1 | +5.6 [-0.1, 11.2] | — |
+| aggro | 230 | 19 | 2637 | 2920 | 57.3 | 63.5 | +6.2 [1.1, 11.2] | — |
+
+## Fresh whole-game test
+
+Seeds 630801–630820 were independent of the snapshots. Each engine played 600 mirrors per tier pair, or 1,800 games. Both tier assignments used the same opening per deck and style. M = Master, C = Competitor, Cas = Casual. Wins count the first tier. A draw is a non-win. Arrows in the fresh results always mean **Stage 2.5 → Stage 3 → Stage 3c**. Changes and intervals are in percentage points.
+
+| Pair | Wins / 600 | 3c % [95%] | Δ vs 2.5 pp [95%] | Δ vs 3 pp [95%] | Mean turns | Energy Switch | Screen |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| M/C | 316 → 326 → 324 | 54.0% [51.1, 56.9] | +1.3 [-0.6, 3.3] | -0.3 [-3.0, 2.3] | 17.91 → 17.80 → 17.65 | 41 → 113 → 127 | Pass |
+| C/Cas | 339 → 320 → 346 | 57.7% [53.6, 61.8] | +1.2 [-0.6, 2.9] | +4.3 [1.5, 7.2] | 19.02 → 18.85 → 18.73 | 17 → 31 → 40 | Pass |
+| M/Cas | 352 → 345 → 369 | 61.5% [56.8, 66.2] | +2.8 [-0.3, 6.0] | +4.0 [1.7, 6.3] | 18.44 → 18.29 → 18.24 | 45 → 91 → 98 | Pass |
+
+No paired 3c minus 2.5 interval is entirely below zero. All three also include zero. This meets the regression screen without establishing superiority or equivalence. The previous 60% strength goal was not the Stage 3c criterion. Neither adjacent pairing clears the earlier 55% lower-bound target. Across all 1,800 games the Energy Switch counts were 103 → 235 → 265. Draw counts were 1 → 1 → 0.
+
+### Wins by deck and style
+
+Each style cell is wins out of 40, with 120 games per deck. The interval compares 3c with 2.5 over all styles for that pairing and deck.
+
+| Pair | Deck | Aggro | Balanced | Control | All / 120 | Δ vs 2.5 pp [95%] |
 | --- | --- | --- | --- | --- | --- | --- |
-| M/C | Iono Fan | 120 | 83 | 73 | 60.8% [53.6, 68.1] | -8.3 [-15.3, -1.4] |
-| M/C | Hisui Legends | 120 | 61 | 64 | 53.3% [47.3, 59.3] | +2.5 [-1.3, 6.3] |
-| M/C | Psy Zoo | 120 | 60 | 55 | 45.8% [38.7, 52.9] | -4.2 [-9.8, 1.4] |
-| M/C | 4 Seasons Djin | 120 | 69 | 70 | 58.3% [51.4, 65.3] | +0.8 [-0.9, 2.6] |
-| M/C | Peter Dragonite | 120 | 63 | 65 | 54.2% [45.1, 63.2] | +1.7 [-8.4, 11.8] |
-| M/C | aggro | 200 | 118 | 119 | 59.5% [54.4, 64.6] | +0.5 [-3.9, 4.9] |
-| M/C | balanced | 200 | 113 | 111 | 55.5% [49.7, 61.3] | -1.0 [-5.5, 3.5] |
-| M/C | control | 200 | 105 | 97 | 48.5% [43.6, 53.4] | -4.0 [-9.8, 1.8] |
-| C/Cas | Iono Fan | 120 | 63 | 63 | 52.5% [40.6, 64.4] | 0.0 [-6.7, 6.7] |
-| C/Cas | Hisui Legends | 120 | 78 | 82 | 68.3% [57.3, 79.3] | +3.3 [-2.7, 9.3] |
-| C/Cas | Psy Zoo | 120 | 54 | 63 | 52.5% [43.6, 61.4] | +7.5 [2.8, 12.2] |
-| C/Cas | 4 Seasons Djin | 120 | 81 | 81 | 67.5% [57.5, 77.5] | 0.0 [n/a] |
-| C/Cas | Peter Dragonite | 120 | 65 | 70 | 58.3% [50.5, 66.1] | +4.2 [-4.9, 13.2] |
-| C/Cas | aggro | 200 | 112 | 121 | 60.5% [54.3, 66.7] | +4.5 [-0.2, 9.2] |
-| C/Cas | balanced | 200 | 113 | 120 | 60.0% [53.9, 66.1] | +3.5 [-1.6, 8.6] |
-| C/Cas | control | 200 | 116 | 118 | 59.0% [51.7, 66.3] | +1.0 [-4.5, 6.5] |
-| M/Cas | Iono Fan | 120 | 76 | 78 | 65.0% [55.9, 74.1] | +1.7 [-3.9, 7.3] |
-| M/Cas | Hisui Legends | 120 | 73 | 79 | 65.8% [53.1, 78.6] | +5.0 [-3.0, 13.0] |
-| M/Cas | Psy Zoo | 120 | 57 | 68 | 56.7% [47.1, 66.3] | +9.2 [2.2, 16.1] |
-| M/Cas | 4 Seasons Djin | 120 | 94 | 94 | 78.3% [70.3, 86.4] | 0.0 [n/a] |
-| M/Cas | Peter Dragonite | 120 | 68 | 69 | 57.5% [46.3, 68.7] | +0.8 [-9.1, 10.8] |
-| M/Cas | aggro | 200 | 124 | 133 | 66.5% [60.8, 72.2] | +4.5 [-1.1, 10.1] |
-| M/Cas | balanced | 200 | 123 | 131 | 65.5% [59.2, 71.8] | +4.0 [-0.7, 8.7] |
-| M/Cas | control | 200 | 121 | 124 | 62.0% [56.0, 68.0] | +1.5 [-3.8, 6.8] |
+| M/C | Iono Fan | 22 → 24 → 22 | 29 → 30 → 29 | 26 → 23 → 26 | 77 → 77 → 77 | 0.0 [n/a] |
+| M/C | Hisui Legends | 19 → 23 → 20 | 20 → 18 → 21 | 20 → 19 → 20 | 59 → 60 → 61 | +1.7 [-3.9, 7.3] |
+| M/C | Psy Zoo | 19 → 20 → 19 | 21 → 19 → 21 | 21 → 21 → 21 | 61 → 60 → 61 | 0.0 [n/a] |
+| M/C | 4 Seasons Djin | 18 → 22 → 22 | 20 → 24 → 23 | 19 → 21 → 20 | 57 → 67 → 65 | +6.7 [0.8, 12.5] |
+| M/C | Peter Dragonite | 23 → 22 → 22 | 18 → 21 → 18 | 21 → 19 → 20 | 62 → 62 → 60 | -1.7 [-6.7, 3.3] |
+| C/Cas | Iono Fan | 19 → 21 → 19 | 20 → 15 → 20 | 20 → 23 → 20 | 59 → 59 → 59 | 0.0 [n/a] |
+| C/Cas | Hisui Legends | 23 → 23 → 27 | 23 → 23 → 27 | 25 → 23 → 25 | 71 → 69 → 79 | +6.7 [-1.5, 14.8] |
+| C/Cas | Psy Zoo | 25 → 15 → 25 | 24 → 25 → 24 | 25 → 20 → 25 | 74 → 60 → 74 | 0.0 [n/a] |
+| C/Cas | 4 Seasons Djin | 18 → 18 → 18 | 23 → 22 → 23 | 25 → 24 → 25 | 66 → 64 → 66 | 0.0 [n/a] |
+| C/Cas | Peter Dragonite | 24 → 24 → 24 | 23 → 23 → 23 | 22 → 21 → 21 | 69 → 68 → 68 | -0.8 [-3.9, 2.2] |
+| M/Cas | Iono Fan | 21 → 22 → 22 | 29 → 25 → 28 | 25 → 26 → 25 | 75 → 73 → 75 | 0.0 [-2.5, 2.5] |
+| M/Cas | Hisui Legends | 25 → 28 → 28 | 21 → 24 → 26 | 25 → 23 → 28 | 71 → 75 → 82 | +9.2 [0.6, 17.7] |
+| M/Cas | Psy Zoo | 20 → 17 → 20 | 27 → 24 → 27 | 22 → 19 → 22 | 69 → 60 → 69 | 0.0 [n/a] |
+| M/Cas | 4 Seasons Djin | 21 → 24 → 24 | 22 → 23 → 23 | 22 → 23 → 22 | 65 → 70 → 69 | +3.3 [-3.2, 9.8] |
+| M/Cas | Peter Dragonite | 25 → 23 → 26 | 23 → 21 → 23 | 24 → 23 → 25 | 72 → 67 → 74 | +1.7 [-5.4, 8.8] |
+
+### Wins by style across decks
+
+| Pair | Style | Wins / 200 | 3c % [95%] | Δ vs 2.5 pp [95%] |
+| --- | --- | --- | --- | --- |
+| M/C | aggro | 101 → 111 → 105 | 52.5% [46.6, 58.4] | +2.0 [-1.6, 5.6] |
+| M/C | balanced | 108 → 112 → 112 | 56.0% [51.1, 60.9] | +2.0 [-1.6, 5.6] |
+| M/C | control | 107 → 103 → 107 | 53.5% [48.6, 58.4] | 0.0 [-2.1, 2.1] |
+| C/Cas | aggro | 109 → 101 → 113 | 56.5% [49.5, 63.5] | +2.0 [-0.4, 4.4] |
+| C/Cas | balanced | 113 → 108 → 117 | 58.5% [51.7, 65.3] | +2.0 [-1.3, 5.3] |
+| C/Cas | control | 117 → 111 → 116 | 58.0% [52.8, 63.2] | -0.5 [-4.1, 3.1] |
+| M/Cas | aggro | 112 → 114 → 120 | 60.0% [52.7, 67.3] | +4.0 [-0.7, 8.7] |
+| M/Cas | balanced | 122 → 117 → 127 | 63.5% [57.0, 70.0] | +2.5 [-1.8, 6.8] |
+| M/Cas | control | 118 → 114 → 122 | 61.0% [55.5, 66.5] | +2.0 [-1.6, 5.6] |
+
+### Energy Switch actions by deck and style
+
+These are action counts across both seats. Multiple actions can occur in one game.
+
+| Pair | Deck | Aggro | Balanced | Control | Total |
+| --- | --- | --- | --- | --- | --- |
+| M/C | Iono Fan | 5 → 10 → 9 | 8 → 14 → 14 | 6 → 5 → 10 | 19 → 29 → 33 |
+| M/C | Hisui Legends | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 |
+| M/C | Psy Zoo | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 |
+| M/C | 4 Seasons Djin | 0 → 10 → 10 | 4 → 12 → 9 | 4 → 10 → 12 | 8 → 32 → 31 |
+| M/C | Peter Dragonite | 2 → 16 → 15 | 5 → 18 → 20 | 7 → 18 → 28 | 14 → 52 → 63 |
+| C/Cas | Iono Fan | 3 → 4 → 4 | 7 → 7 → 9 | 4 → 2 → 5 | 14 → 13 → 18 |
+| C/Cas | Hisui Legends | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 |
+| C/Cas | Psy Zoo | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 |
+| C/Cas | 4 Seasons Djin | 1 → 2 → 2 | 1 → 1 → 1 | 1 → 2 → 2 | 3 → 5 → 5 |
+| C/Cas | Peter Dragonite | 0 → 3 → 2 | 0 → 4 → 10 | 0 → 6 → 5 | 0 → 13 → 17 |
+| M/Cas | Iono Fan | 4 → 6 → 7 | 9 → 13 → 12 | 8 → 8 → 10 | 21 → 27 → 29 |
+| M/Cas | Hisui Legends | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 |
+| M/Cas | Psy Zoo | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 | 0 → 0 → 0 |
+| M/Cas | 4 Seasons Djin | 0 → 10 → 10 | 0 → 8 → 8 | 5 → 7 → 8 | 5 → 25 → 26 |
+| M/Cas | Peter Dragonite | 5 → 12 → 11 | 7 → 14 → 15 | 7 → 13 → 17 | 19 → 39 → 43 |
 
 ## Iono Fan versus Hisui Legends
 
-Both seats played Master. The original 36 games alternate deck order by seed 1–12 across three styles. The separate fresh panel has 100 openings (501201–501300), all three styles and both deck orders. Every variant used the same games. Open allows the original Energy pattern. Guard restricts it to KOs in the two dedicated strategies. Both zero settings still require a positive gain. The candidate adds the line-type filter to guard-40. Plans are total accepted proposals on the 600 fresh games across both decks. Changes use open-0 as control.
+Both decks played Master across 100 new seeds, 631201–631300, all three styles and both seat assignments. This panel is descriptive and had no influence on the planner.
 
-| Rule | Original | Δ pp [95%] | Fresh | Iono % [95%] | Δ pp [95%] | Plans |
+| Style | N | Iono wins | 3c % [95%] | Δ vs 2.5 pp [95%] | Δ vs 3 pp [95%] | Energy Switch |
 | --- | --- | --- | --- | --- | --- | --- |
-| open-0 | 2/36 | 0.0 [n/a] | 123/600 | 20.5% [16.5, 24.5] | 0.0 [n/a] | 1162 |
-| guard-0 | 3/36 | +2.8 [-3.3, 8.9] | 110/600 | 18.3% [14.7, 21.9] | -2.2 [-4.7, 0.3] | 918 |
-| open-20 | 7/36 | +13.9 [-0.3, 28.0] | 102/600 | 17.0% [13.4, 20.6] | -3.5 [-6.4, -0.6] | 689 |
-| guard-20 | 8/36 | +16.7 [2.4, 30.9] | 94/600 | 15.7% [12.2, 19.1] | -4.8 [-8.1, -1.5] | 540 |
-| open-40 | 7/36 | +13.9 [-0.3, 28.0] | 99/600 | 16.5% [12.9, 20.1] | -4.0 [-7.1, -0.9] | 626 |
-| guard-40 | 8/36 | +16.7 [2.4, 30.9] | 97/600 | 16.2% [12.6, 19.7] | -4.3 [-7.7, -1.0] | 508 |
-| open-80 | 8/36 | +16.7 [2.4, 30.9] | 94/600 | 15.7% [12.1, 19.2] | -4.8 [-8.1, -1.6] | 499 |
-| guard-80 | 8/36 | +16.7 [2.4, 30.9] | 92/600 | 15.3% [11.8, 18.8] | -5.2 [-8.5, -1.8] | 463 |
-| candidate | 8/36 | +16.7 [2.4, 30.9] | 94/600 | 15.7% [12.1, 19.2] | -4.8 [-8.2, -1.4] | 494 |
+| aggro | 200 | 24 → 20 → 17 | 8.5% [4.8, 12.2] | -3.5 [-6.0, -1.0] | -1.5 [-5.4, 2.4] | 27 → 34 → 50 |
+| balanced | 200 | 32 → 26 → 31 | 15.5% [10.9, 20.1] | -0.5 [-3.8, 2.8] | +2.5 [-2.5, 7.5] | 33 → 48 → 55 |
+| control | 200 | 28 → 29 → 28 | 14.0% [9.3, 18.7] | 0.0 [-3.5, 3.5] | -0.5 [-4.8, 3.8] | 22 → 49 → 59 |
+| All | 600 | 84 → 75 → 76 | 12.7% [9.7, 15.6] | -1.3 [-3.1, 0.5] | +0.2 [-2.6, 2.9] | 82 → 131 → 164 |
 
-**Why test 40 in the review build?** The original 36 were back at 8 wins with guard-20, guard-40 and guard-80. Guard-40 was the strongest of those three positive margins on fresh openings, with just three wins over guard-20. It also keeps both measured Djin gains of 55 and 58. An 80-point floor blocks that recorded line. Below 20, interventions lost 5.6 points with replanning. From 20 to below 40 they lost 1.7. These observations support testing a floor, but **the unrestricted Stage 3 control beat every positive margin on fresh Iono games**. Even guard-0 beat all positive guarded settings. Do not treat 40 as optimal. These 600 games informed the choice. Only the final mirrors were held out of policy selection.
+Iono gained one win against Stage 3 and lost eight against Stage 2.5. Neither overall contrast excludes zero. Aggro was lower against 2.5, while Balanced recovered five wins against Stage 3. These are small overlapping subgroup comparisons. There was no rule change based on the old 36-game result.
 
-| Fresh Iono style | Stage 3 | 3b | Loss → win | Win → loss |
-| --- | --- | --- | --- | --- |
-| Aggro | 38/200 | 33/200 | 13 | 18 |
-| Balanced | 52/200 | 30/200 | 4 | 26 |
-| Control | 33/200 | 31/200 | 11 | 13 |
+## Restoring Energy Switch on the original openings
 
-The 29-win net drop comes from 57 lost wins and 28 gained wins. Balanced accounts for 22 of the 29. Both players changed policy. This experiment cannot attribute the entire change to Iono's own decisions.
+The old 1,800 mirrors from seeds 480801–480820 are a separate audit. We reproduced both reference totals. The earlier change from 267 to 175 combined 127 missing uses on some openings with 35 extra uses elsewhere. Of the missing uses, 3c recovered 65 on the corresponding openings. It also produced 100 uses above the Stage 3 count on other comparisons. The totals exceeded Stage 3 while individual trajectories still differed.
 
-## Decision-level experiment
+| Deck | 3 | 3b | 3c | Lost 3 plays recovered vs 3b | Extra above 3 per opening |
+| --- | --- | --- | --- | --- | --- |
+| Iono Fan | 102 | 81 | 117 | 18/42 | 40 |
+| Hisui Legends | 0 | 0 | 0 | — | 0 |
+| Psy Zoo | 0 | 0 | 0 | — | 0 |
+| 4 Seasons Djin | 55 | 54 | 54 | 1/1 | 0 |
+| Peter Dragonite | 110 | 40 | 132 | 46/84 | 60 |
+| All | 267 | 175 | 303 | 65/127 | 100 |
 
-The archived Stage 3 study consists of **three mixed-tier pairings**, each with 600 mirrors, using seeds 371901–371920. All 1,800 original trace digests, winners and proposal counts matched the pinned engine. In 995 games the planner proposed 2,209 interventions. Of these, 125 repeated the fallback's first action. They serve as controls. The remaining 2,084 changed decisions include 1,140 Master and 944 Competitor choices. No Casual intervention occurred.
+For each matched game, recovered usage is the positive part of min(3, 3c) − 3b. Extra usage is the positive part of 3c − 3. These counts do not imply the same turn, target or board, and they cannot establish that an individual play was correct.
 
-At each decision the runner restored the board, hidden hands, deck order, Prizes, tier, style, previous pivots and turn action budget. Each arm used 20 paired fresh future RNG seeds. For zero-based game i, selection j and replicate r, the seed was `100000000 + 20000*i + 20*j + r`. A, B and C use identical starting states and seeds.
+## Fixed Master panel, recordings and tests
 
-- **A, fallback** executes the actual legacy action at that decision. Subsequent decisions use the original Stage 3 policy on both sides.
-- **B, replan** executes the selected planner move and allows normal priorities and replanning at every subsequent decision, as in Stage 3.
-- **C, follow through** plays the nominated steps through the dispatcher with legality checks before resuming normal policy. For 1,070 two-step Energy decisions, B already executed exactly that first action and attack in all 20 runs. Those identical outcomes were reused. The other 1,139 decisions had 22,780 additional runs. No follow-up failed the replay legality check.
+All 216 diagnostics-on and diagnostics-off traces and winners agreed. A separate run of the same 216 with normal transaction monitoring matched winners and turn counts with zero rollbacks. The study runners abort on a rollback. The original six pairs use three styles and alternating deck order on seeds 1–12. They are excluded from acceptance.
 
-There are 44,180 matched A/B pairs and as many A/C comparisons. For B versus A, 3,951 trials gained a win and 4,893 lost one. The same-first-action controls always agreed for A and B. A and B together had 37 draws, counted as non-wins. In 108 decisions neither A nor B used any future random draw from the generator. The repeated seeds there do not add independent evidence. The experiment conditions on the actual hidden order and measures future randomness only.
-
-### Decision outcomes by pattern, tier and original margin
-
-All percentages count wins for the acting side. Rows after the two control rows partition or subset the changed decisions. No gust proposal was selected in the source study, so gust has no estimate. Its ordinary deck rules remain available. The last two rows are retrospective selections on the original snapshots. They do not estimate the effect of changing both players throughout a game.
-
-| Subset | Decisions | Seeds | A % | B % | C % | B − A pp [95%] | C − A pp [95%] |
+| Build | Games | Decisions | Mean turns | Energy Switch | Forced | Illegal | Resolution failures |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| All | 2209 | 20 | 50.4 | 48.3 | 47.6 | -2.1 [-3.7, -0.5] | -2.8 [-4.5, -1.1] |
-| Same first action | 125 | 20 | 46.5 | 46.5 | 45.1 | 0.0 [n/a] | -1.4 [-3.4, 0.6] |
-| Changed first action | 2084 | 20 | 50.7 | 48.4 | 47.8 | -2.3 [-3.9, -0.6] | -2.9 [-4.7, -1.0] |
-| competitor | 944 | 20 | 50.1 | 48.2 | 47.3 | -1.9 [-3.8, -0.1] | -2.9 [-4.9, -0.8] |
-| master | 1140 | 20 | 51.1 | 48.6 | 48.2 | -2.5 [-4.5, -0.5] | -2.9 [-5.0, -0.8] |
-| energy | 1695 | 20 | 48.3 | 46.6 | 45.8 | -1.7 [-3.6, 0.2] | -2.5 [-4.7, -0.4] |
-| search | 389 | 20 | 60.7 | 56.2 | 56.2 | -4.5 [-7.1, -2.0] | -4.5 [-7.1, -2.0] |
-| (0, 20) | 1015 | 20 | 47.0 | 41.4 | 41.2 | -5.6 [-7.6, -3.5] | -5.7 [-7.8, -3.6] |
-| [20, 40) | 302 | 20 | 43.7 | 42.0 | 39.0 | -1.7 [-3.6, 0.2] | -4.7 [-8.7, -0.7] |
-| [40, 80) | 182 | 19 | 53.0 | 51.6 | 51.1 | -1.4 [-5.5, 2.6] | -2.0 [-6.2, 2.3] |
-| 80+ | 585 | 20 | 59.9 | 62.8 | 62.6 | +2.9 [-0.6, 6.5] | +2.7 [-0.7, 6.1] |
-| Iono / Peter non-KO Energy | 632 | 20 | 45.3 | 43.3 | 41.6 | -2.0 [-5.1, 1.1] | -3.7 [-7.1, -0.2] |
-| After guard and margin | 572 | 20 | 59.7 | 62.6 | 62.0 | +2.9 [-0.7, 6.5] | +2.3 [-1.1, 5.7] |
-| Retained types | 505 | 20 | 60.3 | 63.6 | 63.3 | +3.3 [-0.6, 7.2] | +3.0 [-1.0, 6.9] |
+| 3 | 216 | 15073 | 16.82 | 43 | 0 | 0 | 0 |
+| 3c | 216 | 14510 | 16.15 | 57 | 0 | 0 | 0 |
 
-### Every observed line type before filtering
+| First deck vs second | 3 wins / 36 | 3c wins / 36 |
+| --- | --- | --- |
+| Psy Zoo vs Hisui Legends | 12 | 10 |
+| Hisui Legends vs 4 Seasons Djin | 19 | 21 |
+| Iono Fan vs Peter Dragonite | 27 | 22 |
+| 4 Seasons Djin vs Iono Fan | 30 | 29 |
+| Peter Dragonite vs Psy Zoo | 21 | 18 |
+| Hisui Legends vs Iono Fan | 34 | 27 |
 
-Transfer means Energy Switch. Switch means the Switch Item. Bench and evolve follow a search. The biggest losses came from paid retreat into attack and search into a Basic. Losing a planner override still allows the legal action under the normal rules.
+Six focused checks failed against Stage 3 before the change. All 368 review-branch tests passed, including the preview and schedule checks. After stamping the engine, all 28 recording and preview checks passed again. We also replayed the real positions with the new engine.
 
-| Subset | Decisions | Seeds | A % | B % | C % | B − A pp [95%] | C − A pp [95%] |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| attach+attack | 143 | 20 | 41.6 | 41.5 | 37.0 | -0.0 [-6.5, 6.4] | -4.6 [-13.7, 4.4] |
-| attach+retreat+attack | 71 | 18 | 34.8 | 33.1 | 33.1 | -1.7 [-5.5, 2.2] | -1.7 [-5.8, 2.4] |
-| attach+switch+attack | 26 | 11 | 40.8 | 37.3 | 40.0 | -3.5 [-12.9, 5.9] | -0.8 [-12.3, 10.7] |
-| attach+transfer+attack | 29 | 14 | 24.3 | 33.4 | 34.1 | +9.1 [0.9, 17.3] | +9.8 [1.9, 17.8] |
-| attach+transfer+retreat+attack | 21 | 14 | 37.1 | 47.9 | 45.5 | +10.7 [-1.0, 22.4] | +8.3 [-3.5, 20.2] |
-| attach+transfer+switch+attack | 2 | 1 | 97.5 | 90.0 | 90.0 | -7.5 [n/a] | -7.5 [n/a] |
-| bench | 314 | 20 | 61.5 | 56.5 | 56.5 | -5.0 [-7.9, -2.1] | -5.0 [-7.9, -2.1] |
-| evolve | 75 | 16 | 57.3 | 54.7 | 54.7 | -2.5 [-7.3, 2.2] | -2.5 [-7.3, 2.2] |
-| retreat+attack | 626 | 20 | 41.5 | 35.9 | 35.3 | -5.6 [-8.2, -3.0] | -6.3 [-9.0, -3.6] |
-| switch+attack | 688 | 20 | 60.1 | 59.9 | 59.8 | -0.2 [-3.7, 3.2] | -0.3 [-3.6, 2.9] |
-| transfer+attack | 62 | 19 | 30.4 | 34.2 | 31.5 | +3.8 [-3.7, 11.3] | +1.0 [-6.9, 9.0] |
-| transfer+retreat+attack | 20 | 13 | 57.8 | 67.5 | 67.5 | +9.7 [-0.9, 20.4] | +9.7 [-0.9, 20.4] |
-| transfer+switch+attack | 7 | 4 | 57.1 | 57.9 | 57.9 | +0.7 [-7.8, 9.2] | +0.7 [-7.8, 9.2] |
-
-### Which lines survived?
-
-The screen uses positive point estimates in **both** B and C on changed decisions with a margin of at least 40 and the deck guard applied. Ties, absent types and sign disagreements fail the screen. Sample sizes and seed counts matter. For example, evolve qualified on six decisions from only two seeds. Its interval spans the entire possible range. Only attach → transfer → attack cleared zero in both intervals among retained types. This is exploratory evidence after multiple comparisons.
-
-| Subset | Decisions | Seeds | A % | B % | C % | B − A pp [95%] | C − A pp [95%] | Retain |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| attach+attack | 16 | 8 | 37.5 | 38.8 | 43.8 | +1.2 [-43.1, 45.6] | +6.3 [-10.3, 22.8] | Yes |
-| attach+retreat+attack | 11 | 8 | 56.4 | 49.1 | 47.7 | -7.3 [-18.5, 4.0] | -8.6 [-19.8, 2.5] | No |
-| attach+switch+attack | 1 | 1 | 10.0 | 10.0 | 10.0 | 0.0 [n/a] | 0.0 [n/a] | No |
-| attach+transfer+attack | 23 | 13 | 27.4 | 40.4 | 41.3 | +13.0 [1.2, 24.9] | +13.9 [2.5, 25.3] | Yes |
-| attach+transfer+retreat+attack | 13 | 9 | 30.0 | 36.9 | 33.1 | +6.9 [-5.1, 19.0] | +3.1 [-8.1, 14.3] | Yes |
-| evolve | 6 | 2 | 10.8 | 29.2 | 29.2 | +18.3 [-100.0, 100.0] | +18.3 [-100.0, 100.0] | Yes |
-| retreat+attack | 52 | 17 | 53.9 | 54.8 | 52.3 | +0.9 [-12.8, 14.5] | -1.6 [-15.2, 11.9] | No |
-| switch+attack | 427 | 20 | 65.9 | 68.3 | 68.0 | +2.4 [-2.3, 7.1] | +2.1 [-2.5, 6.6] | Yes |
-| transfer+attack | 20 | 11 | 31.0 | 37.3 | 33.3 | +6.3 [-9.9, 22.4] | +2.3 [-10.8, 15.3] | Yes |
-| transfer+retreat+attack | 3 | 2 | 91.7 | 91.7 | 91.7 | 0.0 [n/a] | 0.0 [n/a] | No |
-
-The 505 retained historical decisions gained 3.3 points with replanning and 3.0 with a committed line. Both intervals include zero. That result was used to choose the policy. The independent whole-game results above are the stronger test.
-
-## Competitor-only ablations
-
-Seeds 461101–461120 were separate from the replay study, the sweep and the final mirrors. Each row played 600 games per pairing with the original Stage 3 policy, changing only the specified Competitor behavior in the offline runner. Positive M/C changes favor Master. Positive C/Cas changes favor Competitor.
-
-| Competitor change | M/C | M % [95%] | Δ pp [95%] | C/Cas | C % [95%] | Δ pp [95%] |
-| --- | --- | --- | --- | --- | --- | --- |
-| baseline | 330 | 55.0% [51.7, 58.3] | 0.0 [n/a] | 345 | 57.5% [52.2, 62.8] | 0.0 [n/a] |
-| fetch | 330 | 55.0% [51.7, 58.3] | 0.0 [n/a] | 344 | 57.3% [52.2, 62.5] | -0.2 [-0.5, 0.2] |
-| reserve | 332 | 55.3% [52.5, 58.1] | +0.3 [-1.0, 1.7] | 338 | 56.3% [50.8, 61.8] | -1.2 [-2.2, -0.1] |
-| setup | 335 | 55.8% [52.6, 59.1] | +0.8 [-2.1, 3.8] | 319 | 53.2% [48.9, 57.4] | -4.3 [-7.5, -1.1] |
-| targets | 347 | 57.8% [54.5, 61.2] | +2.8 [-0.6, 6.3] | 322 | 53.7% [49.3, 58.0] | -3.8 [-7.7, -0.0] |
-| live | 331 | 55.2% [51.6, 58.7] | +0.2 [-2.9, 3.2] | 335 | 55.8% [51.6, 60.1] | -1.7 [-4.7, 1.4] |
-| quota | 329 | 54.8% [51.3, 58.3] | -0.2 [-1.0, 0.6] | 341 | 56.8% [51.5, 62.2] | -0.7 [-2.3, 1.0] |
-
-- **fetch** removes the lookahead for a fetchable Stage 1 parent. **reserve** removes reset resource deductions. **setup** removes setup-before-reset and the associated Control preference.
-- **targets** picks the first nonnegative target instead of ranking them. **live** substitutes raw hand size for the usable count. **quota** separately allows negative search targets as a diagnostic control.
-- **Recommendation** — keep all five shared features. Ranked search is the strongest candidate for a narrower Master enhancement, such as evaluating a second target's future use. Removing the entire ranking gives Master 17 wins but costs Competitor 23 against Casual. Removing setup costs Competitor 26 for only five extra Master wins. Reserve also costs Competitor seven. Fetch and live-hand show little gain for Master. No new tier restriction was applied.
-
-## Fixed Master diagnostics and replay checks
-
-Stage 3 and 3b use the same five deck fixtures, 12 original seeds, alternating seat order and three styles across six pairs. Each game was checked with diagnostics off and on. All 216 candidate winners and traces matched. The fresh experiments and continuation runner abort on rollback. An additional run of all 216 candidate games with transaction rollback monitoring matched the winners and turn counts, with zero rollbacks.
-
-| Engine | Games | Mean turns | Decisions | Energy Switch | Forced | Illegal | Resolution flags |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Stage 3 | 216 | 16.82 | 15073 | 43 | 0 | 0 | 0 |
-| 3b | 216 | 16.05 | 14343 | 23 | 0 | 0 | 0 |
-
-| First deck vs second | Stage 3 | 3b | Δ pp [95%] |
-| --- | --- | --- | --- |
-| Psy Zoo vs Hisui Legends | 12/36 | 9/36 | -8.3 [-24.3, 7.6] |
-| Hisui Legends vs 4 Seasons Djin | 19/36 | 19/36 | 0.0 [-15.6, 15.6] |
-| Iono Fan vs Peter Dragonite | 27/36 | 22/36 | -13.9 [-30.7, 2.9] |
-| 4 Seasons Djin vs Iono Fan | 30/36 | 30/36 | 0.0 [-9.0, 9.0] |
-| Peter Dragonite vs Psy Zoo | 21/36 | 17/36 | -11.1 [-21.5, -0.7] |
-| Hisui Legends vs Iono Fan | 34/36 | 28/36 | -16.7 [-30.9, -2.4] |
-
-The small original panel also flags Iono against Peter (27 → 22) and Peter against Psy Zoo (21 → 17). Both deserve fresh matchup runs before release. The 36-game samples are too small to establish deck stability.
-
-### Drawn but unused
-
-The table includes every print in either engine's top 20, ordered by the original ranking, followed by new entrants. A dash means outside that top 20. Each distinct observed copy is counted once, using the existing playtest definition including opening cards. A high unused rate alone does not establish a mistake.
-
-| Print | Old # | Old unused | 3b # | 3b unused |
-| --- | --- | --- | --- | --- |
-| Energy Switch M5 103 ja | 1 | 229/254 (90.2%) | 1 | 223/236 (94.5%) |
-| Jacinthe M3 108 ja | 2 | 42/50 (84.0%) | 5 | 37/44 (84.1%) |
-| Rare Candy MEG 125 en | 3 | 84/102 (82.4%) | 4 | 79/93 (84.9%) |
-| Energy Switch MEG 115 en | 4 | 67/83 (80.7%) | 2 | 65/73 (89.0%) |
-| Brave Bangle MP 74 ja | 5 | 58/73 (79.5%) | 6 | 58/70 (82.9%) |
-| Lucky Ice Pop EVS 150 en | 6 | 59/75 (78.7%) | 8 | 62/78 (79.5%) |
-| Hatterene V S12A 65 ja | 7 | 25/32 (78.1%) | 3 | 30/35 (85.7%) |
-| Dragonite SIT 131 en | 8 | 22/30 (73.3%) | 10 | 20/29 (69.0%) |
-| Super Rod SVG 32 ja | 9 | 30/41 (73.2%) | 7 | 33/41 (80.5%) |
-| Dragonite MEW 149 en | 10 | 18/27 (66.7%) | 12 | 17/26 (65.4%) |
-| Pokemon Catcher M6 98 ja | 11 | 153/241 (63.5%) | 19 | 134/229 (58.5%) |
-| Arezu S10A 86 ja | 12 | 93/148 (62.8%) | 15 | 86/139 (61.9%) |
-| Mega Dragonite ex ASC 152 en | 13 | 23/37 (62.2%) | 9 | 26/35 (74.3%) |
-| Energy Retrieval M4 104 ja | 14 | 18/29 (62.1%) | — | 15/28 (53.6%) |
-| Zisu S10D 79 ja | 15 | 76/123 (61.8%) | 18 | 69/117 (59.0%) |
-| Ancient Cemetery S6K 68 ja | 16 | 101/165 (61.2%) | 16 | 102/165 (61.8%) |
-| Switch MEG 130 en | 17 | 38/66 (57.6%) | 14 | 40/64 (62.5%) |
-| Judge SV4A 342 ja | 18 | 111/195 (56.9%) | 17 | 118/198 (59.6%) |
-| Pokémon Catcher POR 82 en | 19 | 33/59 (55.9%) | — | 27/64 (42.2%) |
-| Superior Energy Retrieval SVJP 10 ja | 20 | 31/56 (55.4%) | 13 | 32/51 (62.7%) |
-| Perrin SV5A 92 ja | — | 82/149 (55.0%) | 11 | 93/142 (65.5%) |
-| Switch M6A 103 ja | — | 287/592 (48.5%) | 20 | 312/563 (55.4%) |
-
-### Recorded positions
-
-The replay check restored saved positions, then ran the candidate dispatcher forward. Hidden or missing data use the existing replay reconstruction. The tests use compact positions. No private recording was added to the repository.
-
-| Recording and step | Observed action |
+| Recording | Observed play |
 | --- | --- |
-| Dec 10 Djin T11 #74 | Crispin, Lightning to Thundurus, Corkscrew Dive for the KO |
-| Dec 10 Djin T15 #96 | Fighting to Tornadus, Energy Switch, Corkscrew Dive for 70 |
-| Dec 9 Hisui T19 #127 | Ultra Ball, bench Hisuian Zorua |
-| Dec 9 Hisui T21 #139 and T23 #148 | Lillie's Determination on each turn |
-| Dec 13 Hisui T3 #18 | Ultra Ball, bench Hisuian Growlithe |
-| Dec 13 Hisui T13 #81 | One Switch, Reversal Energy attachment, Proud Fangs. No reversal loop |
-| Dec 13 Hisui T21 #130 | Great Ball, then Spell of Failure. Separate fixtures verify a live and a dead top seven |
-| Dec 12 Iono Casual T8 #58 | Evolve Iono's Tadbulb into Bellibolt ex, then Thunderous Bolt |
+| Dec 10 Djin T11 #74 | Crispin, Lightning to Thundurus and Corkscrew Dive |
+| Dec 10 Djin T15 #96 | Fighting to Tornadus, Energy Switch and Corkscrew Dive for 70 |
+| Dec 9 Hisui T19 #127 | Ultra Ball and bench Hisuian Zorua |
+| Dec 9 Hisui T21 #139 and T23 #148 | Lillie's Determination on both turns |
+| Dec 13 Hisui T3 #18 | Ultra Ball and bench Hisuian Growlithe |
+| Dec 13 Hisui T13 #81 | One Switch, Reversal Energy, Proud Fangs. No reversal |
+| Dec 13 Hisui T21 #130 | Great Ball, then Spell of Failure. No preview of hidden cards |
+| Dec 12 Iono Casual T8 #58 | Evolve Bellibolt ex before Thunderous Bolt |
 
-**Tests** — 366 passed, zero failed. The four new policy tests were red against Stage 3 first. They cover the Iono and Peter Energy gates, projected KOs and the 40-point boundary. Two more tests check the schedules and paired intervals. The previous Hisui Incense test expected a two-point override. The revised test verifies that the deck gets Overqwil with its base in play, and separately exercises the original Zoroark proposal through search and evolution with the acceptance filter bypassed in that fixture only. The added engine stamp identifies b52fabc in recordings.
+### Top 20 drawn but unused
 
-## Methods and audit trail
+The union of the two rankings counts each observed copy once, including the opening hand. A dash indicates a print outside that build's top 20.
 
-The target outcome is a win for the acting player, the specified deck, or the higher tier as labeled. Paired changes are percentage points, computed before rounding. Each confidence interval groups all observations sharing an opening seed, including both seats, decks, styles and repeated positions. With N rows, K represented seeds, and average row outcome m, the standard error is the square root of K/(K−1) times the sum of squared within-seed totals of (outcome − m), divided by N. For a contrast the outcome is the paired difference. Each decision row first averages its 20 continuations. Two-sided Student t bounds use K−1 degrees of freedom and are clipped to the possible range. A single seed or zero between-seed variation is marked n/a. Intervals are exploratory, with no multiple-testing adjustment. Common seeds align starting randomness, though different actions can consume different numbers of random values.
+| Print | 3 rank | 3 unused | 3c rank | 3c unused |
+| --- | --- | --- | --- | --- |
+| Energy Switch M5 103 ja | 1 | 229/254 (90.2%) | 1 | 207/238 (87.0%) |
+| Jacinthe M3 108 ja | 2 | 42/50 (84.0%) | 3 | 37/44 (84.1%) |
+| Rare Candy MEG 125 en | 3 | 84/102 (82.4%) | 4 | 79/94 (84.0%) |
+| Energy Switch MEG 115 en | 4 | 67/83 (80.7%) | 10 | 50/74 (67.6%) |
+| Brave Bangle MP 74 ja | 5 | 58/73 (79.5%) | 6 | 59/71 (83.1%) |
+| Lucky Ice Pop EVS 150 en | 6 | 59/75 (78.7%) | 7 | 60/74 (81.1%) |
+| Hatterene V S12A 65 ja | 7 | 25/32 (78.1%) | 2 | 30/35 (85.7%) |
+| Dragonite SIT 131 en | 8 | 22/30 (73.3%) | 9 | 21/30 (70.0%) |
+| Super Rod SVG 32 ja | 9 | 30/41 (73.2%) | 5 | 35/42 (83.3%) |
+| Dragonite MEW 149 en | 10 | 18/27 (66.7%) | 15 | 16/26 (61.5%) |
+| Pokemon Catcher M6 98 ja | 11 | 153/241 (63.5%) | 13 | 141/224 (62.9%) |
+| Arezu S10A 86 ja | 12 | 93/148 (62.8%) | 18 | 86/145 (59.3%) |
+| Mega Dragonite ex ASC 152 en | 13 | 23/37 (62.2%) | 8 | 24/34 (70.6%) |
+| Energy Retrieval M4 104 ja | 14 | 18/29 (62.1%) | — | 14/28 (50.0%) |
+| Zisu S10D 79 ja | 15 | 76/123 (61.8%) | 19 | 70/121 (57.9%) |
+| Ancient Cemetery S6K 68 ja | 16 | 101/165 (61.2%) | 16 | 99/161 (61.5%) |
+| Switch MEG 130 en | 17 | 38/66 (57.6%) | 12 | 43/68 (63.2%) |
+| Judge SV4A 342 ja | 18 | 111/195 (56.9%) | 20 | 108/197 (54.8%) |
+| Pokémon Catcher POR 82 en | 19 | 33/59 (55.9%) | — | 28/61 (45.9%) |
+| Superior Energy Retrieval SVJP 10 ja | 20 | 31/56 (55.4%) | 14 | 32/52 (61.5%) |
+| Perrin SV5A 92 ja | — | 82/149 (55.0%) | 11 | 94/146 (64.4%) |
+| Switch M6A 103 ja | — | 287/592 (48.5%) | 17 | 335/559 (59.9%) |
 
-The [decision CSV](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-3b-decisions.csv) has one row for every selection. The zero-based i and j index the source game and intervention. The columns a, b and c count acting-side wins out of 20. Better and worse count B's paired win gains and losses, draws counts drawn A/B arms, and random counts pairs that used future randomness. Followed is an exact action-label comparison in B, used only to verify reuse of two-step Energy lines. It does not measure search success. Special marks Iono or Peter. Eligible and retained describe the retrospective filter.
+## Reproduction and uncertainty
 
-### Reproduce offline
-
-Use a clean scratch checkout of this review revision and an adjacent checkout of Stage 3 at 3080a0b. The original engine is 67063aa, pinned by HTML blob 069828419b5653a6309cdbb3e455f1d5738d1aec. Measurements used Node v24.22.3 and the existing five deck fixtures. The runners reuse existing checkpoints, so keep different code revisions in separate output directories.
-
-In the Stage 3 checkout run the following.
+Use Node 24.22.3 from a clean review checkout. Copy the index.html files from dcef148, 67063aa and b52fabc into `stage3/stage25.html`, `stage3b/original/index.html` and `stage3c/original/index.html` respectively. The study validates each historical Git blob. Copy the verified Stage 3 Master batch into `stage3/final`, or regenerate it with `node scripts/yami-batch.cjs stage3/final 5 12` in a clean Stage 3 checkout. Keep each study's checkpoints separate.
 
 ```sh
-node scripts/yami-stage3-study.cjs full 6
-node scripts/yami-batch.cjs stage3/final 5 12
-```
-
-In the 3b checkout, copy the original index.html to `stage3b/original/index.html`, the original `stage3/results/full.json` to the identical relative path, and the original `stage3/final` directory to its identical path. Then run the following.
-
-```sh
-node scripts/yami-3b-lab.cjs snap 6
-node scripts/yami-3b-lab.cjs ab 6
-node scripts/yami-3b-literal.cjs 5
-node scripts/yami-3b-study.cjs tiers 4
-node scripts/yami-3b-study.cjs sweep 4
-node scripts/yami-3b-study.cjs final 4
-node scripts/yami-3b-study.cjs regression 4
-node scripts/yami-batch.cjs stage3b/master 5 12
-node scripts/yami-3b-report.cjs
+node scripts/yami-3c-study.cjs controls 6
+node scripts/yami-3c-study.cjs decisions 7
+node scripts/yami-3c-study.cjs games 4
+node scripts/yami-3c-study.cjs historical 4
+node scripts/yami-batch.cjs stage3c/master 5 12
+node scripts/yami-3c-report.cjs
+node scripts/yami-3c-preview.cjs Yami-3c.html
 node --test --test-concurrency=3 tests/*.test.cjs
 ```
 
-The report script checks the accepted types against the HTML and regenerates `stage3b/tables.json` and the decision CSV. The offline speedups skip rendering and undo copies, memoize immutable effect lookups and abort if rollback is requested. They are absent from the app. The standard parity batch uses the normal engine.
+The report script regenerates the tables and the CSV. For the supplemental non-Hisui and overlapping KO comparisons, filter the changed decisions by deck other than H or by ko = true, respectively, and use the same interval function on (b − a)/20. To repeat the deck-specific transfer split, filter transfer = true before grouping by deck.
 
-**Stop for review.** No difficulty promotion, production deployment or database change.
+The CSV contains all 745 proposals. The zero-based indices i and j identify the source game and intervention. The 20 future RNG seeds start at 300000000 + 20000 × i + 20 × j. Columns a and b are wins out of 20. Better and worse count paired wins gained and lost. Draws counts drawn arms and random counts pairs with any future random calls. Same marks a control. The future stream can diverge between arms because actions consume different numbers of random values.
+
+Intervals follow the frozen protocol. For each comparison we group paired differences by opening seed, including every repeated seat, style, deck and decision sharing it. We compute the cluster standard error with the finite-cluster correction and apply a two-sided Student t critical value with K−1 degrees of freedom for K represented seeds. Each decision contributes its average over 20 continuations. Intervals are clipped to the possible range. A single seed or zero between-seed variance is marked n/a. Thresholds use unrounded values. No multiplicity correction was applied. Supplemental slices are exploratory.
+
+**Stopped for review.** The production site, database and difficulty tiers were not changed.
 
 CODE CHANGES
 Unified diff of the engine, scripts, tests and recording stamp. Documentation is above.
 
 diff --git a/index.html b/index.html
-index 0698284..586e9a0 100644
+index 586e9a0..316b791 100644
 --- a/index.html
 +++ b/index.html
-@@ -11,7 +11,7 @@
+@@ -6,12 +6,12 @@
+   <meta name="apple-mobile-web-app-title" content="Tomtom TCG Hub">
+   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+   <meta name="theme-color" content="#082d5f">
+-  <title>Tomtom TCG Hub</title>
++  <title>Tomtom TCG Hub · Yami 3c</title>
+   <script src="assets/recovery-redirect.js"></script>
    <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
    <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
    <link rel="manifest" href="manifest.webmanifest?v=2">
--  <script src="assets/hub-build.js?v=stage3"></script>
-+  <script src="assets/hub-build.js?v=stage3b"></script>
+-  <script src="assets/hub-build.js?v=stage3b"></script>
++  <script src="assets/hub-build.js?v=stage3c"></script>
    <link rel="stylesheet" href="playmat.css?v=hub41">
  </head>
  <body>
-@@ -20696,7 +20696,23 @@
+@@ -22,7 +22,7 @@
+   <main class="app-shell">
+     <svg class="type-symbol-definitions" width="0" height="0" aria-hidden="true"><defs><symbol id="lobby-fire" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2c1 5-4 5-3 9-2-1-3-3-3-4-4 5-4 10 0 13 5 4 13 1 13-5 0-4-3-7-5-9 1 4-1 5-2 5 2-4 1-7 0-9Z"/></symbol><symbol id="lobby-water" viewBox="0 0 24 24"><path fill="currentColor" d="M19 2C9 5 4 11 4 16a8 8 0 0 0 16 0c0-5-5-5-4-9l3-5Z"/></symbol><symbol id="lobby-grass" viewBox="0 0 24 24"><path fill="currentColor" d="M20 3C9 3 4 8 4 15c0 3 2 5 5 5l3-5-5-1 1-2 5 1 3-4 1 1-3 5 4-1v2l-5 1-3 5c9-2 13-9 10-19Z"/></symbol><symbol id="lobby-lightning" viewBox="0 0 24 24"><path fill="currentColor" d="M14 1 4 14h7l-2 9 11-14h-7Z"/></symbol><symbol id="lobby-psychic" viewBox="0 0 24 24"><path fill="currentColor" d="M1 12q11-13 22 0Q12 25 1 12Zm3 0q8 8 16 0Q12 4 4 12Zm4 0a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z"/></symbol><symbol id="lobby-fighting" viewBox="0 0 24 24"><path fill="currentColor" d="M3 11h4V5h3v7h2V3h3v9h2V5h3v7l-2 8H7l-5-5v-3Z"/></symbol><symbol id="lobby-metal" viewBox="0 0 24 24"><path fill="currentColor" d="M4 5h7L8 8H5l-2 4-2-3Zm9 0h7l3 4-2 3-2-4h-3Zm8 9 2 3-3 4h-6l2-3h3ZM3 14l2 4h3l2 3H4l-3-4ZM9 9h6l2 4-5 6-5-6Z"/></symbol><symbol id="lobby-darkness" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10c0-2-1-5-3-7 1 5-4 8-8 6C7 9 8 4 12 2Z"/></symbol><symbol id="lobby-dragon" viewBox="0 0 24 24"><path fill="currentColor" d="M22 5C12 2 3 7 3 13c0 6 7 9 13 8l-5-5 6 3-2-5 5 1-3-5 5-2Z"/></symbol><symbol id="lobby-colorless" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/></symbol><symbol id="lobby-fairy" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13Z"/></symbol></defs></svg>
+     <header class="topbar">
+-      <a class="brand" id="homeBtn" href="./" aria-label="Tomtom TCG Hub v2.0 home"><img class="brand-mark" src="logo.png" alt=""><div>Tomtom TCG Hub&nbsp;<span class="hub-version" style="color:#f3c75c;font-size:.85em;letter-spacing:.03em">v2.0</span></div></a>
++      <a class="brand" id="homeBtn" href="./" aria-label="Tomtom TCG Hub v2.0 · Yami 3c home"><img class="brand-mark" src="logo.png" alt=""><div>Tomtom TCG Hub&nbsp;<span class="hub-version" style="color:#f3c75c;font-size:.85em;letter-spacing:.03em">v2.0</span><span id="yamiBuildLabel" style="display:block;color:#f3c75c;font-size:11px;letter-spacing:.04em;line-height:1.25">Yami 3c</span></div></a>
+       <div class="top-actions"><details class="playmat-settings" id="playmatSettings">
+         <summary class="btn small" id="playmatSettingsLabel">Settings</summary>
+         <div class="playmat-settings-panel">
+@@ -519,6 +519,10 @@
+   <script src="assets/library-sync.js?v=11"></script>
+   <script>
+     const $ = (id) => document.getElementById(id);
++    const YAMI_BUILD_LABEL = 'Yami 3c';
++    if (window.TCG_HUB_COMMIT && $('yamiBuildLabel')) {
++      $('yamiBuildLabel').textContent = YAMI_BUILD_LABEL + ' · ' + window.TCG_HUB_COMMIT.slice(0,7);
++    }
+     const requestedDuelRoom = window.location?.search ? new URLSearchParams(window.location.search).get('duel') : '';
+     const onlineDuelRoom = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(requestedDuelRoom || '') ? requestedDuelRoom : '';
+     if (onlineDuelRoom) {
+@@ -7924,7 +7928,7 @@
+       matchRecording = {
+         record: {
+           kind:'pokemon-tcg-match-recording', version:1, id:game.matchHistory.id,
+-          hubVersion:'v2.0',commitHash:window.TCG_HUB_COMMIT || null,aiFlags:matchAiFlags(),
++          hubVersion:'v2.0',buildLabel:YAMI_BUILD_LABEL,commitHash:window.TCG_HUB_COMMIT || null,aiFlags:matchAiFlags(),
+           recordedAt:new Date().toISOString(), decks:{...game.deckIds}, cards:[], steps:[]
+         },
+         cardKeys:new Map(), lastState:'', lastLog:'', nextStep:Date.now()*1000,
+@@ -20696,23 +20700,7 @@
        }
        const profile=aiPlanProfile(game.yamiDifficulty);
        if(!profile || !policy.fallback || a.guaranteedKnockout || a.matchWinning)return a;
--      return aiPlanTurn(a,profile,history) || a;
-+      const plan=aiPlanTurn(a,profile,history);
-+      return aiAcceptPlan(plan) ? plan : a;
-+    }
-+
-+    // Apply the evidence filter to the winning proposal only. A rejected line
-+    // returns control to the original rule, without promoting a runner-up.
-+    const aiPlanMinimumMargin=40;
-+    const aiSupportedLines=new Set([
-+      'switch+attack',
-+      'transfer+attack',
-+      'attach+attack',
-+      'attach+transfer+attack',
-+      'attach+transfer+retreat+attack',
-+      'evolve'
-+    ]);
-+    function aiAcceptPlan(plan) {
-+      return !!plan && plan.margin>=aiPlanMinimumMargin && aiSupportedLines.has(plan.lineType);
+-      const plan=aiPlanTurn(a,profile,history);
+-      return aiAcceptPlan(plan) ? plan : a;
+-    }
+-
+-    // Apply the evidence filter to the winning proposal only. A rejected line
+-    // returns control to the original rule, without promoting a runner-up.
+-    const aiPlanMinimumMargin=40;
+-    const aiSupportedLines=new Set([
+-      'switch+attack',
+-      'transfer+attack',
+-      'attach+attack',
+-      'attach+transfer+attack',
+-      'attach+transfer+retreat+attack',
+-      'evolve'
+-    ]);
+-    function aiAcceptPlan(plan) {
+-      return !!plan && plan.margin>=aiPlanMinimumMargin && aiSupportedLines.has(plan.lineType);
++      return aiPlanTurn(a,profile,history) || a;
      }
  
      // Reuse rule lookups for this synchronous decision only. Still run the exact
-@@ -20771,10 +20787,12 @@
+@@ -20725,15 +20713,19 @@
+       finally { aiPlanLookups=saved; }
+     }
+ 
++    // A bare retreat never overrides the deck. An actual Energy Switch
++    // transfer may include a later retreat. Other lines need a projected KO.
++    function aiNarrowLine(first,transfer,ko) {
++      return first.type!=='retreat' && (transfer || ko);
++    }
++
+     function aiPlanCandidates(base,profile,history) {
+       const p=player('codex'),foe=player('you'),board=[p.active,...p.bench];
+       const enabled=pattern=>profile[pattern]>0;
+       const legal=c=>effectSupportFor(c)==='automatic' && canPlayTrainerEffect(c,'codex');
+       const item=c=>itemEffectRuleFor(c)?.effect;
+-      const search=e=>e?.operation==='searchAndMove' || e?.type==='discard_two_search_pokemon' ||
+-        e?.type==='filtered_deck_search' && e.filter==='evolution' && !e.discardCount && e.count===1;
+-      const development=base.type==='trainer' && search(item(base.card));
+-      if(!development && !['attach','attack','end_turn'].includes(base.type))return null;
++      // Searches keep the original deck target. Do not reallocate search slots.
++      if(!['attach','attack','end_turn'].includes(base.type))return null;
+       if(base.type==='attack' && base.attackerId && base.attackerId!==p.active.id)return null;
+       const remaining=c=>effectivePokemonHp(c)-Number(c.damage||0);
+       const remove=(s,c)=>({...s,hand:s.hand.filter(x=>x!==c)});
+@@ -20785,70 +20777,14 @@
+       }
+       const initial=base.type==='attach'?attach(remove(p,base.card),base.card,base.target.id):p;
        const baseline=score(initial,foe,base.type==='attack'?base.index:null);
-       if(baseline.ko && !development)return null;
-       let floor=baseline.value;
--      function offer(pattern,first,line,result,adjust=0){
-+      const dedicatedEnergy=!development && (hasIonoFanStrategy() || hasPeterDragoniteStrategy());
-+      function offer(pattern,first,line,result,lineType,adjust=0){
-+        if(pattern==='energy' && dedicatedEnergy && !result.ko)return;
+-      if(baseline.ko && !development)return null;
+-      let floor=baseline.value;
+-      const dedicatedEnergy=!development && (hasIonoFanStrategy() || hasPeterDragoniteStrategy());
+-      function offer(pattern,first,line,result,lineType,adjust=0){
+-        if(pattern==='energy' && dedicatedEnergy && !result.ko)return;
++      if(baseline.ko)return null;
++      const floor=baseline.value;
++      function offer(pattern,first,line,result,adjust=0,transfer=false){
++        // Filter before ranking so an excluded line cannot hide an eligible one.
++        if(!aiNarrowLine(first,transfer,result.ko))return;
          const value=result.value+adjust;
          if(line.length>profile.depth || value<=floor || best && value<=best.value)return;
--        best={...first,pattern,line,value,reason:'I can follow this with '+line.slice(1).join(' → ')+'.'};
-+        best={...first,pattern,line,lineType,value,margin:value-floor,reason:'I can follow this with '+line.slice(1).join(' → ')+'.'};
-       }
-       if(development){
-         // Search only legal full-deck effects with known, non-negative targets.
-@@ -20826,9 +20844,11 @@
-           const health=team=>[team.active,...team.bench].reduce((v,m)=>v+remaining(m),0);
-           const gain=(health(next)-health(p))/5;
-           if(usual?.name===c.name)floor=Math.max(floor,result.value+gain);
--          else offer('search',{...base,targetId:{searchId:c.id}},line,result,gain);
-+          else offer('search',{...base,targetId:{searchId:c.id}},line,result,
-+            basicPokemon(c)?(line.length===3?'bench+evolve':'bench'):'evolve',gain);
-         }
--        return best && best.value>floor ? best : null;
-+        // The usual target can raise the floor after the best alternative was seen.
-+        return best && best.value>floor ? {...best,margin:best.value-floor} : null;
+-        best={...first,pattern,line,lineType,value,margin:value-floor,reason:'I can follow this with '+line.slice(1).join(' → ')+'.'};
+-      }
+-      if(development){
+-        // Search only legal full-deck effects with known, non-negative targets.
+-        // The seven cards of Great Ball stay unknown until it actually resolves.
+-        const stage=stageTwoAiProfile(),peter=hasPeterDragoniteStrategy(),iono=hasIonoFanStrategy();
+-        if(!enabled('search') || !(stage || peter || iono) || p.deck.length<=1)return null;
+-        const effect=item(base.card),nest=effect.operation==='searchAndMove';
+-        const cost=effect.discardCount?p.hand.filter(c=>c!==base.card)
+-          .sort((a,b)=>aiCardKeepScore(a)-aiCardKeepScore(b)).slice(0,effect.discardCount):[];
+-        const s={...p,hand:p.hand.filter(c=>c!==base.card && !cost.includes(c))};
+-        const eligible=p.deck.filter(c=>nest?basicPokemon(c):effect.type==='filtered_deck_search'?
+-          matchesDeckSearch(c,effect):c.meta.category==='Pokemon');
+-        // Respect accelerated Ultra Ball's profile thresholds and all deck gates.
+-        const pool=stage && cost.length?stageTwoAiUltraTargets(eligible,stage,cost):eligible;
+-        const rank=c=>stage?stageTwoAiSearchScore(c,[],cost):peter?peterDragoniteDevelopmentScore(c,board):
+-          ionoFanDevelopmentScore(c,board);
+-        const choices=aiSearchOrder([...new Map(pool.map(c=>[c.name,c])).values()],rank);
+-        const usual=stage?stageTwoAiSearchChoice(eligible,1,cost)[0]:nest && peter?choices[0]:
+-          !nest && iono?rankIonoFanSearch(eligible,1)[0]:
+-          nest?eligible.find(c=>p.hand.some(e=>evolutionParentMatches(e,c)))||eligible[0]:
+-          eligible.find(c=>!p.hand.some(h=>h.name===c.name))||eligible[0];
+-        if(choices.length<2)return null;
+-        let slots=profile.search;
+-        function evolve(state,c,target){
+-          const evolved={...c,energy:target.energy,tools:target.tools,damage:target.damage,conditions:[],
+-            evolutionStack:[...target.evolutionStack,target],evolvedTurn:game.turnNumber};
+-          return update(state,target.id,()=>evolved);
+-        }
+-        for(const c of choices){
+-          if(slots--<=0)break;
+-          let next=s;
+-          const line=[base.card.name];
+-          if(basicPokemon(c)){
+-            if(s.bench.length>=5 || !nest && (stage && stageTwoAiDevelopment(c,board)<(s.bench.length<3?38:64) ||
+-              peter && s.bench.length>=3 && rank(c)<60 || iono && s.bench.length>=4 && rank(c)<55))continue;
+-            const basic={...c,enteredTurn:game.turnNumber};
+-            next={...s,bench:[...s.bench,basic]};
+-            line.push('Bench '+c.name);
+-            const evo=profile.depth>2 && s.hand.find(e=>canEvolveNormally('codex',e,basic));
+-            if(evo){next=evolve(remove(next,evo),evo,basic);line.push('Evolve '+evo.name);}
+-          }else{
+-            const target=board.find(b=>canEvolveNormally('codex',c,b));
+-            if(!target)continue;
+-            next=evolve(s,c,target);
+-            if(target===p.active && aiBestAttackScore(target)>0 && aiBestAttackScore(next.active)<=0)continue;
+-            line.push('Evolve '+c.name);
+-          }
+-          const result=score(next,foe);
+-          const health=team=>[team.active,...team.bench].reduce((v,m)=>v+remaining(m),0);
+-          const gain=(health(next)-health(p))/5;
+-          if(usual?.name===c.name)floor=Math.max(floor,result.value+gain);
+-          else offer('search',{...base,targetId:{searchId:c.id}},line,result,
+-            basicPokemon(c)?(line.length===3?'bench+evolve':'bench'):'evolve',gain);
+-        }
+-        // The usual target can raise the floor after the best alternative was seen.
+-        return best && best.value>floor ? {...best,margin:best.value-floor} : null;
++        best={...first,pattern,line,value,projectedKO:result.ko,reason:'I can follow this with '+line.slice(1).join(' → ')+'.'};
        }
  
        // A resisted hit can do zero here and still KO a different defender.
-@@ -20843,7 +20863,7 @@
+@@ -20863,7 +20799,7 @@
              if(!outcome.ko)continue;
              // Tails still consumes the Item. It is never a guaranteed prize.
              if(catcher)outcome.value=(outcome.value+baseline.value-3)/2;
--            offer('gust',{type:boss?'supporter':'trainer',card,targetId:t.id},[card.name,outcome.name],outcome);
-+            offer('gust',{type:boss?'supporter':'trainer',card,targetId:t.id},[card.name,outcome.name],outcome,'gust+attack');
+-            offer('gust',{type:boss?'supporter':'trainer',card,targetId:t.id},[card.name,outcome.name],outcome,'gust+attack');
++            offer('gust',{type:boss?'supporter':'trainer',card,targetId:t.id},[card.name,outcome.name],outcome);
            }
          }
        }
-@@ -20898,7 +20918,9 @@
+@@ -20918,9 +20854,7 @@
                const result=score(s,foe,null,true);
                if(!result.name)continue;
                const cost=(route?.type==='retreat'?paid.length*10:0)+(donor?6:0);
--              offer('energy',actions[0],[...actions.map(a=>a.card?.name||'Retreat'),result.name],result,-cost);
-+              const lineType=[energy && 'attach',donor && 'transfer',route && (route.card?'switch':'retreat'),'attack']
-+                .filter(Boolean).join('+');
-+              offer('energy',actions[0],[...actions.map(a=>a.card?.name||'Retreat'),result.name],result,lineType,-cost);
+-              const lineType=[energy && 'attach',donor && 'transfer',route && (route.card?'switch':'retreat'),'attack']
+-                .filter(Boolean).join('+');
+-              offer('energy',actions[0],[...actions.map(a=>a.card?.name||'Retreat'),result.name],result,lineType,-cost);
++              offer('energy',actions[0],[...actions.map(a=>a.card?.name||'Retreat'),result.name],result,-cost,!!donor);
              }
            }
          }
 diff --git a/scripts/yami-3b-lab.cjs b/scripts/yami-3b-lab.cjs
-new file mode 100644
-index 0000000..68d5102
---- /dev/null
+index 68d5102..1d4c205 100644
+--- a/scripts/yami-3b-lab.cjs
 +++ b/scripts/yami-3b-lab.cjs
-@@ -0,0 +1,259 @@
-+// Offline only. Compare deployed decisions, not fictional forced moves.
-+const fs=require('node:fs'),assert=require('node:assert/strict'),z=require('node:zlib');
+@@ -105,7 +105,8 @@ function fast(html,record=false){
+       'globalThis.lab.floor=floor;return best && best.value>floor ? best : null;');
+     html=sub(html,'best={...first,pattern,line,value,', 'best={...first,pattern,line,value,studyKO:result.ko,');
+   }
+-  html=sub(html,'aiPlanLookups=new WeakMap();','aiPlanLookups=null;');
++  // The Stage 2.5 control predates planner-local caches.
++  if(html.includes('function aiPlanTurn('))html=sub(html,'aiPlanLookups=new WeakMap();','aiPlanLookups=null;');
+   const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+   const factory=compile(null,'<script>'+script+'\n;('+speed.toString()+')();</script>');
+   return (lab={})=>(...args)=>{args.at(-1).lab=lab;return factory(...args)};
+@@ -212,13 +213,13 @@ async function continuation({lab,ai,promote,get},snap,job,seed,arm){
+   return {won:Number(g.winner===(own?'codex':'you')),draw:Number(!['codex','you'].includes(g.winner)),
+     random:calls,followed:trace.join('|')===snap.line.join('|')};
+ }
+-async function compare(make,job,i,n=20){
+-  const snaps=unpack(read(id('snap',i))),rows=[];
++async function compare(make,job,i,n=20,snaps=unpack(read(id('snap',i))),seedBase=100000000){
++  const rows=[];
+   if(!snaps.length)return rows;
+   const h=instance(make,job);
+   for(const [j,p] of snaps.entries()){
+     assert(j<1000);
+-    const firstSeed=100000000+i*20000+j*20;
++    const firstSeed=seedBase+i*20000+j*20;
+     const row={i,j,firstSeed,tier:p.game.yamiDifficulty,turn:p.game.turnNumber,step:p.count,
+       pattern:p.pattern,type:lineType(p),margin:p.margin,ko:p.ko,special:p.special,line:p.line,
+       same:JSON.stringify(p.base)===JSON.stringify(p.plan),a:0,b:0,draws:0,better:0,worse:0,followed:0,random:0};
+diff --git a/scripts/yami-3c-study.cjs b/scripts/yami-3c-study.cjs
+new file mode 100644
+index 0000000..dfbcd60
+--- /dev/null
++++ b/scripts/yami-3c-study.cjs
+@@ -0,0 +1,104 @@
++// Offline only. Run in a clean checkout after reading docs/yami-stage-3c-protocol.md.
++const fs=require('node:fs'),assert=require('node:assert/strict');
 +const {createHash}=require('node:crypto');
-+const {Worker,workerData,parentPort,isMainThread}=require('node:worker_threads');
-+const {compile,run}=require('./yami-study.cjs');
-+const {fixture}=require('./yami-profiles.cjs');
-+const {createBrowserStub,seededRandom}=require('../tests/integration-harness.cjs');
++const {isMainThread,parentPort,workerData}=require('node:worker_threads');
++const {fast,sub,compare,read,save,digest,pool}=require('./yami-3b-lab.cjs');
++const {run}=require('./yami-study.cjs');
 +const {describe}=require('./yami-playtest.cjs');
-+const root='stage3b/',historical='069828419b5653a6309cdbb3e455f1d5738d1aec';
-+function source(path=root+'original/index.html'){
-+  const raw=fs.readFileSync(path,'utf8').replace(/\r?\n/g,'\r\n');
-+  const hash=createHash('sha1').update('blob '+Buffer.byteLength(raw)+'\0').update(raw).digest('hex');
-+  if(path!=='index.html')assert.equal(hash,historical);
-+  return raw.replace(/\r/g,'');
-+}
-+const digest=trace=>createHash('sha256').update(JSON.stringify(trace)).digest('hex');
-+function sub(text,key,value){
-+  assert.equal(text.split(key).length,2,key);
-+  return text.replace(key,()=>value);
-+}
-+// In the fast harness abort on a rollback instead of copying the whole game
-+// for the UI. Verify the action/hand/damage digest against all original games.
-+function speed(){
-+  const noop=()=>{};
-+  render=queueMatchAutosave=captureUndoSnapshot=queueCommittedCardMovements=noop;
-+  recordDiagnostic=persistDeckStats=syncFinishedMatchHistory=noop;
-+  snapshotResolutionState=()=>({game});
-+  restoreResolutionState=(_,label)=>{throw Error('Rollback in fast runner: '+label)};
-+  // These fixtures use immutable print data. Never memoize a projection,
-+  // a copied attack, a legal-action check, suppression or a board score.
-+  function once(fn){
-+    const cache=new Map();
-+    return key=>{
-+      if(!cache.has(key))cache.set(key,fn(key));
-+      return cache.get(key);
-+    };
-+  }
-+  normalizedEnergyType=once(normalizedEnergyType);
-+  isBasicEnergy=once(isBasicEnergy);
-+  const cached=fn=>{
-+    const cache=new WeakMap();
-+    return c=>{
-+      if(!c?.meta)return fn(c);
-+      if(!cache.has(c.meta))cache.set(c.meta,fn(c));
-+      return cache.get(c.meta);
-+    };
-+  };
-+  itemEffectRuleFor=cached(itemEffectRuleFor);
-+  supporterEffectRuleFor=cached(supporterEffectRuleFor);
-+  stadiumEffectRuleFor=cached(stadiumEffectRuleFor);
-+  toolEffectRuleFor=cached(toolEffectRuleFor);
-+  isLuminousEnergyCard=cached(isLuminousEnergyCard);
-+  registeredEnergyType=cached(registeredEnergyType);
-+  const printed=(fn,key)=>{
-+    const cache=new WeakMap();
-+    return (c,a)=>{
-+      if(!a||!c?.meta?.[key]?.includes(a))return fn(c,a);
-+      const hit=cache.get(a);
-+      if(hit?.meta===c.meta)return hit.value;
-+      const value=fn(c,a);cache.set(a,{meta:c.meta,value});return value;
-+    };
-+  };
-+  attackEffectRuleFor=printed(attackEffectRuleFor,'attacks');
-+  abilityEffectRuleFor=printed(abilityEffectRuleFor,'abilities');
-+  const live=livePokemonAbilities,implemented=effectHandlerIsImplemented,checks=new WeakMap();
-+  livePokemonAbilities=c=>c?.meta?.abilities?.length?live(c):[];
-+  effectHandlerIsImplemented=(k,e)=>{
-+    if(!e || typeof e!=='object')return implemented(k,e);
-+    const hit=checks.get(e);
-+    if(hit?.kind===k)return hit.value;
-+    const value=implemented(k,e);checks.set(e,{kind:k,value});return value;
-+  };
-+  const lab=globalThis.lab;
-+  lab.budget=n=>{localAiActionCount=n};
-+  lab.reset=(snap,random,mode)=>{
-+    game=snap.game;
-+    if(snap.history)aiDepartures.set(game,snap.history);
-+    localAiActionCount=snap.count-1;controlSide='codex';selected=null;
-+    localAiEnabled=true;pendingEvolutionId=null;lastUndoSnapshot=null;
-+    attackResolutionPending=false;coinPresentationPending=false;
-+    engineTestHooks={...engineTestHooks,random};
-+    lab.mode=mode;
-+  };
-+  lab.capture=(base,move)=>{
-+    if(move && lab.mode==='collect'){
-+      lab.list.push(structuredClone({game,history:aiDepartures.get(game),count:localAiActionCount,
-+        base:lab.describe(base),plan:lab.describe(move),pattern:move.pattern,line:move.line,
-+        margin:move.value-lab.floor,ko:!!move.studyKO,special:hasIonoFanStrategy()||hasPeterDragoniteStrategy()}));
-+    }
-+    if(lab.mode==='A'||lab.mode==='B'){
-+      if(!move)throw Error('Cannot reconstruct intervention');
-+      const a=lab.mode==='A'?base:move;
-+      lab.mode='continue';
-+      return a;
-+    }
-+    return move||base;
-+  };
-+}
-+function fast(html,record=false){
-+  if(record){
-+    html=sub(html,'return aiPlanTurn(a,profile,history) || a;',
-+      'const move=aiPlanTurn(a,profile,history);return globalThis.lab.capture(a,move);');
-+    html=sub(html,'let floor=baseline.value;','let floor=baseline.value;globalThis.lab.floor=floor;');
-+    html=sub(html,'return best && best.value>floor ? best : null;',
-+      'globalThis.lab.floor=floor;return best && best.value>floor ? best : null;');
-+    html=sub(html,'best={...first,pattern,line,value,', 'best={...first,pattern,line,value,studyKO:result.ko,');
-+  }
-+  html=sub(html,'aiPlanLookups=new WeakMap();','aiPlanLookups=null;');
-+  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
-+  const factory=compile(null,'<script>'+script+'\n;('+speed.toString()+')();</script>');
-+  return (lab={})=>(...args)=>{args.at(-1).lab=lab;return factory(...args)};
-+}
-+function originals(){
-+  const {games,blob}=JSON.parse(fs.readFileSync('stage3/results/full.json','utf8'));
-+  assert.equal(blob,historical);assert.equal(games.length,1800);return games;
-+}
-+const id=(dir,i)=>root+dir+'/'+i+'.gz';
-+function save(path,data){fs.writeFileSync(path,z.gzipSync(JSON.stringify(data),{level:1}));}
-+function read(path){return JSON.parse(z.gunzipSync(fs.readFileSync(path)));}
-+function pack(snaps){
-+  return snaps.map(s=>({...s,history:s.history?{turn:s.history.turn,values:[...s.history.values]}:null}));
-+}
-+function unpack(snaps){
-+  for(const s of snaps)if(s.history)s.history.values=new Map(s.history.values);
-+  return snaps;
-+}
-+async function collect(make,job,i,check=false){
-+  const lab={mode:'collect',list:[],describe};
-+  const r=await run(make(lab),job);
-+  assert.equal(digest(r.trace),job.digest,'Trace '+i);
-+  assert.equal(r.winner,job.winner);
-+  const n=Object.values(job.timing).reduce((n,t)=>n+t.energy+t.search+t.gust,0);
-+  assert.equal(lab.list.length,n);
-+  for(const snap of lab.list)assert.ok(snap.margin>0 && Number.isFinite(snap.margin));
-+  if(check){
-+    const signature=s=>[s.count,s.base,s.plan,s.line,s.margin,s.ko,s.game.turnNumber];
-+    assert.equal(digest(lab.list.map(signature)),digest(read(id('snap',i)).map(signature)));
-+  }else save(id('snap',i),pack(lab.list));
-+  return n;
-+}
-+async function pool(mode,list,n,extra={}){
-+  assert.ok(Number.isInteger(n)&&n>0&&n<=24);
-+  let done=0,total=0;
-+  const queue=list.slice();
-+  await Promise.all(Array.from({length:n},()=>new Promise((resolve,reject)=>{
-+    const w=new Worker(extra.script||__filename,{workerData:{mode}});
-+    w.on('error',reject);
-+    w.on('message',x=>{
-+      if(x.error){console.error(x);process.exit(1);}
-+      total+=x;
-+      if(++done%100===0)console.log(mode,done,'/',list.length,total);
-+      next();
-+    });
-+    function next(){if(queue.length)w.postMessage(queue.shift());else w.terminate().then(resolve,reject);}
-+    next();
-+  })));
-+  console.log('Done',mode,done,total);
-+}
-+// Pair by decision ID and future RNG seed. The original draw pile, Prizes,
-+// seat, pivot history and turn budget are held fixed. After the intervention
-+// both arms go back through the normal Stage 3 dispatcher, including replans.
-+const preset=request=>{
-+  const c=request.candidates||[];
-+  if(request.kind==='cards')return c.slice(0,Math.max(1,Number(request.minCount||0)));
-+  if(request.kind==='prompt')return request.defaultValue;
-+  if(request.kind==='confirm')return true;
-+  return c[0]||null;
++const {jobs}=require('./yami-study-batch.cjs');
++const root='stage3c/';
++const builds={
++  s25:['stage3/stage25.html','844ba956705e05e8dc381036b5ca8da303fd5995'],
++  s3:['stage3b/original/index.html','069828419b5653a6309cdbb3e455f1d5738d1aec'],
++  s3b:[root+'original/index.html','586e9a0c34b4c5f77c14bde16b04c463e3032552'],
++  s3c:['index.html']
 +};
-+function instance(make,job){
-+  const lab={describe};
-+  const {context}=createBrowserStub();
-+  const h=make(lab)(context,fixture(job.pair),seededRandom(job.seed),preset,
-+    {yamiStyle:job.style,yamiDifficulty:'master'},context);
-+  return {...h,lab};
++function schedule(panel){
++  if(panel==='iono'){
++    const rows=[];
++    for(let seed=631201;seed<=631300;seed++)for(const style of ['aggro','balanced','control'])
++      for(const pair of ['HI','IH'])rows.push({seed,style,pair});
++    return rows;
++  }
++  const start={decisions:630700,mirrors:630800,audit:480800}[panel];
++  assert(start);
++  return jobs('original').filter(j=>j.tiers).flatMap(({seed,build,...j})=>
++    [start+seed,start+10+seed].map(seed=>({...j,seed})));
 +}
-+const label=a=>a?.card?.name||a?.name||(a?.type==='retreat'?'Retreat':a?.type);
-+function lineType(p){
-+  if(p.pattern==='search')return p.line.slice(1).map(x=>x.split(' ')[0].toLowerCase()).join('+');
-+  if(p.pattern==='gust')return 'gust+attack';
-+  return [...p.line.slice(0,-1).map(x=>x==='Energy Switch'?'transfer':x==='Switch'?'switch':
-+    x==='Retreat'?'retreat':'attach'),'attack'].join('+');
++function loadBuild(key){
++  const [path,expected]=builds[key];
++  const raw=fs.readFileSync(path,'utf8').replace(/\r?\n/g,'\r\n');
++  const blob=createHash('sha1').update('blob '+Buffer.byteLength(raw)+'\0').update(raw).digest('hex');
++  if(expected)assert.equal(blob,expected);else assert.ok(raw.includes('aiNarrowLine('));
++  return {blob,html:raw.replace(/\r/g,'')};
 +}
-+async function continuation({lab,ai,promote,get},snap,job,seed,arm){
-+  const next=seededRandom(seed);
-+  let calls=0;
-+  lab.reset(structuredClone(snap),()=>{calls++;return next()},arm);
-+  const first=ai.prepare();
-+  lab.budget(snap.count-1);
-+  const me=snap.game.yamiDifficulty,other=Object.values(job.tiers).find(t=>t!==me);
-+  assert(other);
-+  const trace=[];
-+  let own=true;
-+  for(let i=0;i<150 && get().phase!=='finished';i++){
-+    if(i)own=ai.prepare()===first;
-+    const turn=get().turnNumber;
-+    get().yamiDifficulty=own?me:other;
-+    assert.equal(get().phase,'play');
-+    for(let j=0;j<26;j++){
-+      const a=await ai.step(),g=get();
-+      if(!i && !j){
-+        assert.equal(lab.mode,'continue');
-+        assert.equal(JSON.stringify(describe(a)),JSON.stringify(arm==='A'?snap.base:snap.plan));
-+      }
-+      if(!i && trace.length<snap.line.length)trace.push(label(a));
-+      if(g.pendingPromotion==='you')await promote();
-+      if(get().phase!=='play'||get().turn!=='codex'||get().turnNumber!==turn)break;
-+      if(j===25)throw Error('Turn stalled');
++const file=(panel,key,i)=>root+panel+'-'+key+'/'+i+'.gz';
++function prepare(key,capture){
++  const {blob,html}=loadBuild(key);
++  const plain=fast(html);
++  if(!capture)return {blob,plain};
++  assert.equal(key,'s3c');
++  let code=sub(html,'return aiPlanTurn(a,profile,history) || a;',
++    'const move=aiPlanTurn(a,profile,history);return globalThis.lab.capture(a,move);');
++  code=sub(code,'const floor=baseline.value;','const floor=baseline.value;globalThis.lab.floor=floor;');
++  code=sub(code,'best={...first,pattern,line,value,','best={...first,pattern,line,value,studyKO:result.ko,');
++  return {blob,plain,observed:fast(code)};
++}
++async function play(cfg,job,i){
++  const r=await run(cfg.plain(),job);
++  const row={blob:cfg.blob,job,winner:r.winner,turns:r.turns,trace:digest(r.trace),rollbacks:r.rollbacks,
++    moves:r.actions.filter(a=>a[2]==='Energy Switch').length};
++  if(cfg.observed){
++    const lab={mode:'collect',list:[],describe};
++    const measured=await run(cfg.observed(lab),job);
++    assert.equal(digest(measured.trace),row.trace);
++    assert.equal(measured.winner,r.winner);
++    row.ab=await compare(cfg.observed,job,i,20,lab.list,300000000);
++    for(const x of row.ab){
++      assert.ok(x.margin>0 && x.type!=='retreat+attack' && x.pattern!=='search');
++      assert.ok(x.type.includes('transfer')||x.ko);
++      assert.equal(x.better-x.worse,x.b-x.a);
++      assert.equal(x.firstSeed,300000000+i*20000+x.j*20);
++      if(x.same)assert.equal(x.a,x.b);
 +    }
 +  }
-+  const g=get();
-+  assert.equal(g.phase,'finished');assert(!g.matchCancelled);
-+  return {won:Number(g.winner===(own?'codex':'you')),draw:Number(!['codex','you'].includes(g.winner)),
-+    random:calls,followed:trace.join('|')===snap.line.join('|')};
++  return row;
 +}
-+async function compare(make,job,i,n=20){
-+  const snaps=unpack(read(id('snap',i))),rows=[];
-+  if(!snaps.length)return rows;
-+  const h=instance(make,job);
-+  for(const [j,p] of snaps.entries()){
-+    assert(j<1000);
-+    const firstSeed=100000000+i*20000+j*20;
-+    const row={i,j,firstSeed,tier:p.game.yamiDifficulty,turn:p.game.turnNumber,step:p.count,
-+      pattern:p.pattern,type:lineType(p),margin:p.margin,ko:p.ko,special:p.special,line:p.line,
-+      same:JSON.stringify(p.base)===JSON.stringify(p.plan),a:0,b:0,draws:0,better:0,worse:0,followed:0,random:0};
-+    for(let rep=0;rep<n;rep++){
-+      const a=await continuation(h,p,job,firstSeed+rep,'A');
-+      const b=await continuation(h,p,job,firstSeed+rep,'B');
-+      row.a+=a.won;row.b+=b.won;row.draws+=a.draw+b.draw;
-+      row.better+=Number(b.won>a.won);row.worse+=Number(b.won<a.won);
-+      row.followed+=Number(b.followed);row.random+=Number(a.random+b.random>0);
-+      if(row.same)assert.equal(a.won,b.won);
-+    }
-+    rows.push(row);
-+  }
-+  return rows;
-+}
-+function launch(mode){
-+  const jobs=originals(),make=fast(source(),true);
-+  parentPort.on('message',async i=>{
-+    try{
-+      if(mode==='snap')return parentPort.postMessage(await collect(make,jobs[i],i));
-+      await collect(make,jobs[i],i,true);
-+      const rows=await compare(make,jobs[i],i);
-+      save(id(mode,i),rows);parentPort.postMessage(rows.length);
-+    }
-+    catch(e){parentPort.postMessage({error:e.stack,i})}
++function rows(panel,key){
++  const {blob}=loadBuild(key);
++  return schedule(panel).map((job,i)=>{
++    const row=read(file(panel,key,i));
++    assert.deepEqual(row.job,job);assert.equal(row.blob,blob);assert.equal(row.rollbacks,0);
++    assert(['you','codex','draw'].includes(row.winner));
++    return row;
 +  });
 +}
-+if(require.main===module){
-+  if(!isMainThread)launch(workerData.mode);
-+  else{
-+    const [mode='snap',n='6',limit='1800']=process.argv.slice(2);
-+    assert(['snap','ab'].includes(mode));
-+    fs.mkdirSync(root+mode,{recursive:true});
-+    const list=originals().map((_,i)=>i).slice(0,+limit).filter(i=>!fs.existsSync(id(mode,i)));
-+    pool(mode,list,+n).catch(e=>{console.error(e);process.exit(1)});
-+  }
-+}
-+module.exports={compare,instance,continuation,unpack,fast,source,sub,originals,root,id,read,save,digest,pool};
-diff --git a/scripts/yami-3b-literal.cjs b/scripts/yami-3b-literal.cjs
-new file mode 100644
-index 0000000..3215a05
---- /dev/null
-+++ b/scripts/yami-3b-literal.cjs
-@@ -0,0 +1,102 @@
-+// Literal-line sensitivity. The production A/B in yami-3b-lab lets strategy
-+// overrides run after the first action. Also measure following the proposed
-+// steps straight through, provided each is legal on the actual resulting board.
-+const fs=require('node:fs'),assert=require('node:assert/strict');
-+const {isMainThread,parentPort,workerData}=require('node:worker_threads');
-+const {fast,source,sub,originals,instance,continuation,unpack,read,save,id,root,pool}=require('./yami-3b-lab.cjs');
-+function follow(){
-+  const lab=globalThis.lab;
-+  const legacy=chooseLocalAiAction;
-+  chooseLocalAiAction=()=>{
-+    if(lab.mode==='B'){
-+      lab.pending=[];
-+      const a=legacy();
-+      lab.turn=game.turnNumber;
-+      if(a.pattern==='energy'){
-+        lab.pending=a.studySteps.slice(1);
-+        lab.pending.push({type:'attack',name:a.line.at(-1)});
-+      }else if(a.pattern==='search'){
-+        const fetched=a.targetId.searchId;
-+        for(const label of a.line.slice(1))lab.pending.push(label.startsWith('Bench ')?
-+          {type:'bench',id:fetched}:{type:'evolve',id:a.line[1]===label?fetched:null,name:label.slice(7)});
-+      }else throw Error('Review new pattern');
-+      return a;
-+    }
-+    if(lab.turn!==game.turnNumber || !lab.pending?.length)return legacy();
-+    const p=player('codex');
-+    while(lab.pending.length){
-+      const a=lab.pending.shift();
-+      if(a.type==='attack'){
-+        const hit=playableAttacks('codex').find(x=>x.attack.name===a.name);
-+        if(hit){
-+          const n=attackEffectChoiceCount(p.active,hit.attack);
-+          const discard=aiAttackDiscardPayment(p.active,n,hit.attack);
-+          if(discard?.length===n)return {type:'attack',attackerId:p.active.id,index:hit.index,
-+            name:hit.attack.name,discardEnergyIds:discard.map(e=>e.id)};
-+        }
-+      }else if(a.type==='trainer'){
-+        const card=p.hand.find(c=>c.id===a.card.id);
-+        if(card && canPlayTrainerEffect(card,'codex')){
-+          const t=a.targetId,team=[p.active,...p.bench];
-+          if(typeof t==='object' ? team.some(c=>c.id===t.sourceId && c.energy.some(e=>e.id===t.energyId)) &&
-+            team.some(c=>c.id===t.destinationId && c.id!==t.sourceId) : p.bench.some(c=>c.id===t))
-+            return {...a,card};
-+        }
-+      }else if(a.type==='retreat'){
-+        const target=p.bench.find(c=>c.id===a.target.id);
-+        if(target && canRetreatPokemon(p.active,'codex'))return {type:'retreat',target};
-+      }else if(a.type==='bench'){
-+        if(p.bench.some(c=>c.id===a.id))continue;
-+        const card=p.hand.find(c=>c.id===a.id);
-+        if(card && basicPokemon(card) && p.bench.length<5)return {type:'bench',card};
-+      }else if(a.type==='evolve'){
-+        const card=p.hand.find(c=>a.id?c.id===a.id:c.name===a.name);
-+        const target=card && [p.active,...p.bench].find(c=>canEvolveNormally('codex',card,c));
-+        if(target)return {type:'evolve',card,target};
-+      }
-+      lab.invalid++;
-+      lab.pending=[];
-+    }
-+    return legacy();
-+  };
-+}
-+function build(){
-+  let html=sub(source(),'function offer(pattern,first,line,result,adjust=0){',
-+    'function offer(pattern,first,line,result,adjust=0,steps=[]){');
-+  html=sub(html,"reason:'I can follow this with ", "studySteps:steps,reason:'I can follow this with ");
-+  html=sub(html,'result.name],result,-cost);','result.name],result,-cost,actions);');
-+  const stop=html.indexOf('</script>',html.indexOf('<script>'));
-+  return fast(html.slice(0,stop)+'\n;('+follow.toString()+')();'+html.slice(stop),true);
-+}
-+async function evaluate(make,job,i){
-+  const snaps=unpack(read(id('snap',i)));
-+  if(!snaps.length)return [];
-+  const h=instance(make,job),rows=[];
-+  for(const [j,p] of snaps.entries()){
-+    // Reuse the paired B arm only for a two-step Energy line when it already
-+    // executed the specified attack right after the identical first action.
-+    if(p.pattern==='energy' && p.line.length===2 && fs.existsSync(id('ab',i))){
-+      const raw=read(id('ab',i))[j];
-+      if(raw.followed===20){rows.push({i,j,c:raw.b,invalid:0,reused:true});continue;}
-+    }
-+    h.lab.invalid=0;
-+    let c=0;
-+    for(let n=0;n<20;n++)c+=(await continuation(h,p,job,100000000+i*20000+j*20+n,'B')).won;
-+    rows.push({i,j,c,invalid:h.lab.invalid});
-+  }
-+  return rows;
++async function batch(panel,key,n){
++  const mode=panel+'-'+key;
++  fs.mkdirSync(root+mode,{recursive:true});
++  const list=schedule(panel).map((_,i)=>i).filter(i=>!fs.existsSync(file(panel,key,i)));
++  await pool(mode,list,n,{script:__filename});
++  const all=rows(panel,key);
++  console.log(mode,all.length,'games',all.reduce((s,r)=>s+(r.ab?.length||0),0),'decisions');
 +}
 +if(require.main===module){
 +  if(isMainThread){
-+    fs.mkdirSync(root+'lines',{recursive:true});
-+    const list=originals().map((_,i)=>i).slice(0,Number(process.argv[3]||1800)).filter(i=>!fs.existsSync(id('lines',i)));
-+    pool('lines',list,Number(process.argv[2]||4),{script:__filename}).catch(e=>{console.error(e);process.exit(1)});
++    const [group='games',workers='6']=process.argv.slice(2);
++    (async()=>{
++      const panels={controls:[['mirrors','s25'],['mirrors','s3'],['iono','s25'],['iono','s3']],
++        decisions:[['decisions','s3c']],games:[['mirrors','s3c'],['iono','s3c'],['audit','s3c']],
++        historical:[['audit','s3'],['audit','s3b']]};
++      assert(panels[group]);
++      for(const [panel,key] of panels[group])await batch(panel,key,Number(workers));
++    })().catch(e=>{console.error(e);process.exit(1)});
 +  }else{
-+    const make=build(),jobs=originals();
++    const [panel,key]=workerData.mode.split('-'),cfg=prepare(key,panel==='decisions'),list=schedule(panel);
 +    parentPort.on('message',async i=>{
-+      try{const rows=await evaluate(make,jobs[i],i);save(id('lines',i),rows);parentPort.postMessage(rows.length);}
-+      catch(e){parentPort.postMessage({error:e.stack,i});}
++      try{
++        const row=await play(cfg,list[i],i);
++        save(file(panel,key,i),row);parentPort.postMessage(row.ab?.length||0);
++      }catch(e){parentPort.postMessage({i,error:e.stack});}
 +    });
 +  }
 +}
-+module.exports={build,evaluate};
-diff --git a/scripts/yami-3b-study.cjs b/scripts/yami-3b-study.cjs
++module.exports={schedule,rows,prepare,play,loadBuild};
+diff --git a/scripts/yami-3c-report.cjs b/scripts/yami-3c-report.cjs
 new file mode 100644
-index 0000000..1a373e2
+index 0000000..c522312
 --- /dev/null
-+++ b/scripts/yami-3b-study.cjs
-@@ -0,0 +1,110 @@
-+// Offline Stage 3b controlled comparisons. No experiment flags in the app.
++++ b/scripts/yami-3c-report.cjs
+@@ -0,0 +1,141 @@
++// Implements docs/yami-stage-3c-protocol.md. No production flags or tuning.
 +const fs=require('node:fs'),assert=require('node:assert/strict');
-+const {Worker,workerData,parentPort,isMainThread}=require('node:worker_threads');
-+const {fast,source,sub,root,digest}=require('./yami-3b-lab.cjs');
-+const {run}=require('./yami-study.cjs');
-+const {jobs}=require('./yami-study-batch.cjs');
-+const historical=()=>require('./yami-batch.cjs').jobs();
-+const features=['baseline','fetch','reserve','setup','targets','live','quota'];
-+const margins=[0,20,40,80],settings=margins.flatMap(m=>['open-'+m,'guard-'+m]);
-+const policies=['baseline','candidate'];
-+function ablate(html,key){
-+  assert(features.includes(key));
-+  const gate="game.yamiDifficulty==='competitor'";
-+  const insert=(fn,body)=>sub(html,fn,fn+' if('+gate+')'+body);
-+  if(key==='fetch')return sub(html,"if(!parent && stage==='stage 1' && slots>0 && searches.length)",
-+    "if(game.yamiDifficulty!=='competitor' && !parent && stage==='stage 1' && slots>0 && searches.length)");
-+  if(key==='reserve')return insert('function aiResetReserve(hand) {','return 0;');
-+  if(key==='setup'){
-+    const k="game.yamiDifficulty!=='casual' && (ionoFan || peter || gen || chien || djinn || skeleridge) && style === 'control'";
-+    return sub(insert('function aiBeforeHandReset(card) {','return null;'),k,k.replace("!=='casual'","==='master'"));
-+  }
-+  if(key==='targets')return sub(html,"return game.yamiDifficulty==='casual' ? eligible : eligible.sort",
-+    "return game.yamiDifficulty!=='master' ? eligible : eligible.sort");
-+  if(key==='quota')return sub(html,'const eligible=cards.filter(card=>score(card)>=0);',
-+    'const eligible=cards.filter(card=>'+gate+' || score(card)>=0);');
-+  if(key==='live')return insert('function aiLiveHandCount(hand) {','return hand.length;');
-+  return html;
-+}
-+function sweep(html,key){
-+  assert(settings.includes(key));
-+  const [gate,minimum]=key.split('-');
-+  const guard=gate==='guard'?
-+    "if(pattern==='energy' && (hasIonoFanStrategy() || hasPeterDragoniteStrategy()) && !result.ko)return;":"";
-+  html=sub(html,'const value=result.value+adjust;',
-+    'const value=result.value+adjust;'+guard+'if(value-floor<'+minimum+')return;');
-+  // The usual search target can raise the fallback after another offer.
-+  html=sub(html,'return best && best.value>floor ? best : null;',
-+    'return best && best.value>floor && best.value-floor>='+minimum+' ? best : null;');
-+  return html;
-+}
-+function mirrors(start){
-+  return jobs('original').filter(j=>j.tiers).flatMap(({seed,build,...rest})=>
-+    [start+seed,start+10+seed].map(seed=>({...rest,seed})));
-+}
-+function schedule(group){
-+  if(group==='tiers')return mirrors(461100).filter(j=>Object.values(j.tiers).includes('competitor'));
-+  if(group==='final')return mirrors(480800);
-+  if(group==='sweep'||group==='regression'){
-+    const fresh=[];
-+    for(let seed=501201;seed<=501300;seed++)for(const style of ['aggro','balanced','control'])
-+      for(const pair of ['HI','IH'])fresh.push({pair,style,seed});
-+    return [...historical().filter(j=>['HI','IH'].includes(j.pair)),...fresh];
-+  }
-+  throw Error(group);
-+}
-+const variants=group=>group==='tiers'?features:group==='sweep'?settings:group==='regression'?['candidate']:policies;
-+function make(group,key){
-+  const html=key==='candidate'?source('index.html'):source();
-+  const code=group==='tiers'?ablate(html,key):group==='sweep'?sweep(html,key):html;
-+  const lab={};
-+  const marker='return aiPlanTurn(a,profile,history) || a;';
-+  const measured=code.includes(marker)?sub(code,marker,
-+    'const selectedLine=aiPlanTurn(a,profile,history);if(selectedLine)globalThis.lab.count++;return selectedLine||a;'):sub(code,'return aiAcceptPlan(plan) ? plan : a;',
-+    'if(aiAcceptPlan(plan)){globalThis.lab.count++;return plan;}return a;');
-+  return {factory:fast(measured)(lab),lab};
-+}
-+async function runJob(config,job){
-+  const {factory,lab}=config;
-+  lab.count=0;
-+  const r=await run(factory,job);
-+  return {winner:r.winner,turns:r.turns,trace:digest(r.trace),moves:r.actions.filter(a=>a[2]==='Energy Switch').length,
-+    interventions:lab.count,rollbacks:r.rollbacks};
-+}
-+async function batch(group,n){
-+  const originals=schedule(group),keys=variants(group);
-+  fs.mkdirSync(root+group,{recursive:true});
-+  for(const key of keys){
-+    if(process.argv[4] && key!==process.argv[4])continue;
-+    const name=root+group+'/'+key+'.json';
-+    if(fs.existsSync(name))continue;
-+    const rows=[],queue=originals.map((job,i)=>({i,job}));
-+    await Promise.all(Array.from({length:n},()=>new Promise((resolve,reject)=>{
-+      const w=new Worker(__filename,{workerData:{group,key}});
-+      w.on('error',reject);
-+      w.on('message',({i,result,error})=>{
-+        if(error){console.error(key,i,error);process.exit(1);}
-+        assert.ok(Number.isInteger(i) && result?.winner && !rows[i]);
-+        rows[i]=result;
-+        if(queue.length && queue.length%300===0)console.log(key,queue.length,'left');
-+        next();
-+      });
-+      function next(){if(queue.length)w.postMessage(queue.shift());else w.terminate().then(resolve,reject)}
-+      next();
-+    })));
-+    assert.equal(rows.length,originals.length);
-+    fs.writeFileSync(name,JSON.stringify(rows));
-+    console.log(group,key,rows.length);
-+  }
-+}
-+if(require.main===module){
-+  if(isMainThread)batch(process.argv[2],Number(process.argv[3]||4)).catch(e=>{console.error(e);process.exit(1)});
-+  else{
-+    const cfg=make(workerData.group,workerData.key);
-+    parentPort.on('message',async ({job,i})=>{
-+      try{parentPort.postMessage({i,result:await runJob(cfg,job)});}
-+      catch(e){parentPort.postMessage({i,error:e.stack});}
-+    });
-+  }
-+}
-+module.exports={schedule,features,margins,settings,policies,variants,make,runJob,ablate,sweep};
-diff --git a/scripts/yami-3b-report.cjs b/scripts/yami-3b-report.cjs
-new file mode 100644
-index 0000000..e1a715a
---- /dev/null
-+++ b/scripts/yami-3b-report.cjs
-@@ -0,0 +1,168 @@
-+// Format the Stage 3b comparisons. Group observations that share an opening
-+// seed, including different decks, swapped seats and repeated decisions.
-+const fs=require('node:fs'),assert=require('node:assert/strict');
-+const {root,id,read,originals}=require('./yami-3b-lab.cjs');
-+const {features,settings,schedule}=require('./yami-3b-study.cjs');
++const {rows}=require('./yami-3c-study.cjs');
++const {stats}=require('./yami-compare.cjs');
++const root='stage3c/';
++const decks={I:'Iono Fan',D:'4 Seasons Djin',P:'Peter Dragonite',H:'Hisui Legends',Z:'Psy Zoo'};
++const engines=['s25','s3','s3c'];
++const styles=['aggro','balanced','control'];
 +const sum=(rows,fn)=>rows.reduce((n,r)=>n+fn(r),0);
 +const groups=(rows,fn)=>{
 +  const out=new Map();
@@ -891,339 +633,348 @@ index 0000000..e1a715a
 +const critical=[null,null,12.7062,4.3027,3.1824,2.7764,2.5706,2.4469,2.3646,2.3060,2.2622,
 +  2.2281,2.2010,2.1788,2.1604,2.1448,2.1315,2.1199,2.1098,2.1009,2.093024];
 +function interval(rows,fn,delta=true){
-+  if(!rows.length)return '—';
++  if(!rows.length)return {label:'—'};
 +  const n=rows.length,m=sum(rows,fn)/n,g=groups(rows,r=>r.seed),k=g.size;
 +  const se=k<2?0:Math.sqrt(k/(k-1)*sum([...g.values()],rs=>(sum(rs,fn)-m*rs.length)**2))/n;
 +  const t=critical[k]||(k===100?1.984217:null);
 +  const val=delta?signed(m):pct(m)+'%';
-+  if(!t||se<1e-10)return val+' [n/a]';
++  if(!t||se<1e-10)return {m,k,label:val+' [n/a]'};
 +  const fmt=x=>pct(Math.max(delta?-1:0,Math.min(1,x)));
-+  return val+' ['+fmt(m-se*t)+', '+fmt(m+se*t)+']';
++  return {m,k,lo:m-se*t,hi:m+se*t,label:val+' ['+fmt(m-se*t)+', '+fmt(m+se*t)+']'};
 +}
 +function table(header,rows){
 +  const row=r=>'| '+r.join(' | ')+' |';
 +  return [row(header),row(header.map(()=> '---')),...rows.map(row)].join('\n');
 +}
-+const band=r=>r.margin<20?'(0, 20)':r.margin<40?'[20, 40)':r.margin<80?'[40, 80)':'80+';
-+const eligible=r=>!r.same && r.margin>=40 && (r.pattern!=='energy'||!r.special||r.ko);
-+const won=rs=>sum(rs,r=>r.b-r.a)>0 && sum(rs,r=>r.c-r.a)>0;
-+function decisions(partial=false){
-+  const jobs=originals(),out=[];
-+  for(const [i,job] of jobs.entries()){
-+    if(partial&&!fs.existsSync(id('ab',i)))continue;
-+    const ab=read(id('ab',i));
-+    const literal=partial&&!fs.existsSync(id('lines',i))?[]:read(id('lines',i));
-+    if(!partial)assert.equal(ab.length,literal.length);
-+    for(const [j,r] of ab.entries()){
-+      const c=literal[j];
-+      if(c){assert.equal(c.i,i);assert.equal(c.j,j);}
-+      assert.equal(r.i,i);assert.equal(r.j,j);
-+      assert.equal(r.b-r.a,r.better-r.worse);
-+      assert.equal(r.firstSeed,100000000+i*20000+j*20);
-+      out.push({...r,...c,seed:job.seed,deck:job.pair[0]});
++
++const win=(job,winner)=>{
++  if(winner==='draw')return 0;
++  const tiers=job.tiers;
++  if(!tiers)return Number(job.pair[winner==='you'?0:1]==='I');
++  const high=Object.values(tiers).includes('master')?'master':'competitor';
++  return Number(tiers[winner==='you'?'human':'ai']===high);
++};
++function panel(name,keys=engines){
++  const runs=Object.fromEntries(keys.map(key=>[key,rows(name,key)]));
++  return runs[keys[0]].map(({job},i)=>{
++    const {seed,pair,style,tiers}=job;
++    const label=!tiers?'Iono':!Object.values(tiers).includes('master')?'C/Cas':
++      Object.values(tiers).includes('casual')?'M/Cas':'M/C';
++    const out={seed,deck:decks[pair[0]],style,label};
++    for(const key of keys){
++      const r=runs[key][i];assert.deepEqual(r.job,job);
++      out[key]={win:win(job,r.winner),moves:r.moves,turns:r.turns,draw:r.winner==='draw'};
 +    }
-+  }
-+  if(!partial)assert.equal(out.length,2209);
-+  return out;
-+}
-+function decisionTables(d){
-+  const changed=d.filter(r=>!r.same),valid=d.filter(eligible);
-+  const header=['Subset','Decisions','Seeds','A %','B %','C %','B − A pp [95%]','C − A pp [95%]'];
-+  function stat(key,rs){
-+    const rate=x=>pct(sum(rs,r=>r[x])/(rs.length*20));
-+    return [key,rs.length,groups(rs,r=>r.seed).size,rate('a'),rate('b'),rate('c'),interval(rs,r=>(r.b-r.a)/20),interval(rs,r=>(r.c-r.a)/20)];
-+  }
-+  const by=(rs,fn)=>[...groups(rs,fn)].sort(([a],[b])=>a.localeCompare(b)).map(([k,g])=>stat(k,g));
-+  const types=rs=>by(rs,r=>r.type);
-+  const selected=[...groups(valid,r=>r.type)].filter(([,rs])=>won(rs)).map(([k])=>k);
-+  const accepted=valid.filter(r=>selected.includes(r.type));
-+  return {selected,overview:table(header,[stat('All',d),stat('Same first action',d.filter(r=>r.same)),
-+    stat('Changed first action',changed),...by(changed,r=>r.tier),...by(changed,r=>r.pattern),
-+    ...by(changed,band),stat('Iono / Peter non-KO Energy',changed.filter(r=>r.special && !r.ko && r.pattern==='energy')),
-+    stat('After guard and margin',valid),stat('Retained types',accepted)]),
-+    types:table(header,types(changed)),eligible:table([...header,'Retain'],types(valid).map(row=>[...row,selected.includes(row[0])?'Yes':'No'])),
-+    counts:{same:d.length-changed.length,accepted:accepted.length,invalid:sum(d,r=>r.invalid),reused:d.filter(r=>r.reused).length,
-+      zero:d.filter(r=>!r.random).length,random:sum(d,r=>r.random),draws:sum(d,r=>r.draws),
-+      better:sum(d,r=>r.better),worse:sum(d,r=>r.worse),covered:new Set(d.map(r=>r.i)).size}};
-+}
-+const decks={I:'Iono Fan',D:'4 Seasons Djin',P:'Peter Dragonite',H:'Hisui Legends',Z:'Psy Zoo'};
-+const readJob=(group,key)=>JSON.parse(fs.readFileSync(root+group+'/'+key+'.json','utf8'));
-+function paired(group,key){
-+  const jobs=schedule(group),isDeck=group==='sweep'||group==='regression';
-+  const a=isDeck?readJob('sweep','open-0'):readJob(group,'baseline'),b=readJob(group,key);
-+  assert.equal(jobs.length,a.length);assert.equal(a.length,b.length);
-+  return jobs.map(({pair,style,seed,tiers},i)=>{
-+    const players=isDeck?[...pair]:[tiers.human,tiers.ai];
-+    const high=isDeck?'I':players.includes('master')?'master':'competitor';
-+    const win=x=>Number(x.winner!=='draw' && players[x.winner==='you'?0:1]===high);
-+    for(const r of [a[i],b[i]]){assert(['draw','codex','you'].includes(r.winner));assert.equal(r.rollbacks,0);}
-+    const label=isDeck?'Iono':high==='competitor'?'C/Cas':players.includes('casual')?'M/Cas':'M/C';
-+    return {label,style,seed,deck:decks[pair[0]],a:a[i],b:b[i],x:win(a[i]),y:win(b[i])};
++    return out;
 +  });
 +}
-+const wins=rs=>sum(rs,r=>r.y);
-+const effect=rs=>interval(rs,r=>r.y-r.x);
-+function sweepTable(final=true){
-+  const lines=[];
-+  for(const k of [...settings,...final?['candidate']:[]]){
-+    const rs=paired(k==='candidate'?'regression':'sweep',k);
-+    const old=rs.slice(0,36),fresh=rs.slice(36);
-+    assert.equal(fresh.length,600);
-+    lines.push([k,wins(old)+'/36',effect(old),wins(fresh)+'/600',interval(fresh,r=>r.y,false),
-+      effect(fresh),sum(fresh,r=>r.b.interventions)]);
++const wins=(rs,k)=>sum(rs,r=>r[k].win);
++const diff=(rs,k='s25')=>interval(rs,r=>r.s3c.win-r[k].win);
++const count=(rs,k)=>sum(rs,r=>r[k].moves);
++const sequence=(rs,fn)=>engines.map(k=>fn(rs,k)).join(' → ');
++function whole(m,iono){
++  const results=[],cells=[],switches=[],games=[],matchups=[];
++  const comparisons=groups(m,r=>r.label);
++  for(const [label,g] of comparisons){
++    assert.equal(g.length,600);
++    const dx=diff(g),passed=dx.hi>=0||g.every(r=>r.s3c.win===r.s25.win);
++    results.push([label,sequence(g,wins),interval(g,r=>r.s3c.win,false).label,dx.label,diff(g,'s3').label,
++      sequence(g,(rs,k)=>(sum(rs,r=>r[k].turns)/rs.length).toFixed(2)),sequence(g,count),passed?'Pass':'Fail']);
++    for(const [deck,rs] of groups(g,r=>r.deck)){
++      const styleRows=styles.map(s=>rs.filter(r=>r.style===s));
++      for(const ss of styleRows)assert.equal(ss.length,40);
++      cells.push([label,deck,...styleRows.map(ss=>sequence(ss,wins)),sequence(rs,wins),diff(rs).label]);
++      switches.push([label,deck,...styleRows.map(ss=>sequence(ss,count)),sequence(rs,count)]);
++    }
++    for(const [style,s] of groups(g,r=>r.style))games.push([label,style,sequence(s,wins),interval(s,r=>r.s3c.win,false).label,diff(s).label]);
 +  }
-+  return table(['Rule','Original','Δ pp [95%]','Fresh','Iono % [95%]','Δ pp [95%]','Plans'],lines);
-+}
-+function ablations(){
-+  return table(['Competitor change','M/C','M % [95%]','Δ pp [95%]','C/Cas','C % [95%]','Δ pp [95%]'],
-+    features.map(k=>[k,...[...groups(paired('tiers',k),r=>r.label).values()].flatMap(rs=>{
-+      assert.equal(rs.length,600);return [wins(rs),interval(rs,r=>r.y,false),effect(rs)];
-+    })]));
-+}
-+function mirrors(){
-+  const rows=paired('final','candidate');
-+  const main=[],detail=[];
-+  for(const [k,rs] of groups(rows,r=>r.label)){
-+    assert.equal(rs.length,600);
-+    const total=(side,key)=>sum(rs,r=>r[side][key]);
-+    const change=f=>f('a')+' → '+f('b');
-+    const stats=s=>[s.length,sum(s,r=>r.x),wins(s),interval(s,r=>r.y,false),effect(s)];
-+    main.push([k,...stats(rs),change(x=>(total(x,'turns')/600).toFixed(2)),
-+      change(x=>total(x,'moves')),change(x=>total(x,'interventions'))]);
-+    for(const by of ['deck','style'])for(const [name,s] of groups(rs,r=>r[by]))detail.push([k,name,...stats(s)]);
++  for(const [label,rs] of [...groups(iono,r=>r.style),['All',iono]]){
++    matchups.push([label,rs.length,sequence(rs,wins),interval(rs,r=>r.s3c.win,false).label,diff(rs).label,diff(rs,'s3').label,sequence(rs,count)]);
 +  }
-+  const shared=['N','Stage 3 W','3b W','3b % [95%]','Δ pp [95%]'];
-+  return {main:table(['Pair',...shared,'Turns','Energy Switch','Plans'],main),
-+    detail:table(['Pair','Slice',...shared],detail),draws:rows.filter(r=>r.b.winner==='draw').length};
++  return {main:table(['Pair','Wins / 600','3c % [95%]','Δ vs 2.5 pp [95%]','Δ vs 3 pp [95%]','Mean turns','Energy Switch','Screen'],results),
++    deckStyle:table(['Pair','Deck','Aggro','Balanced','Control','All / 120','Δ vs 2.5 pp [95%]'],cells),
++    switches:table(['Pair','Deck','Aggro','Balanced','Control','Total'],switches),
++    styles:table(['Pair','Style','Wins / 200','3c % [95%]','Δ vs 2.5 pp [95%]'],games),
++    iono:table(['Style','N','Iono wins','3c % [95%]','Δ vs 2.5 pp [95%]','Δ vs 3 pp [95%]','Energy Switch'],matchups),
++    moves:sequence(m,count),draws:sequence(m,(rs,k)=>sum(rs,r=>+r[k].draw))};
 +}
-+function diagnostics(){
-+  const {stats}=require('./yami-compare.cjs');
-+  const {jobs,file,read}=require('./yami-batch.cjs');
-+  const before='stage3/final',after=root+'master';
-+  const a=stats(before),b=stats(after);
-+  const x=jobs().map(j=>{
-+    const g=read(file(before,j)),h=read(file(after,j));
-+    const key=Object.keys(a.wins).find(k=>k===j.pair||k===j.pair[1]+j.pair[0]);
-+    const value=r=>Number(j.pair[r.winner==='you'?0:1]===key[0]);
-+    return {key,seed:j.seed,x:value(g),y:value(h)};
-+  });
++function audit(){
++  const a=panel('audit',['s3','s3b','s3c']),keys=['s3','s3b','s3c'];
++  assert.equal(count(a,'s3'),267);assert.equal(count(a,'s3b'),175);
++  return table(['Deck','3','3b','3c','Lost 3 plays recovered vs 3b','Extra above 3 per opening'],
++    [...groups(a,r=>r.deck),['All',a]].map(([d,rs])=>{
++      const missing=sum(rs,r=>Math.max(0,r.s3.moves-r.s3b.moves));
++      const recovered=sum(rs,r=>Math.max(0,Math.min(r.s3.moves,r.s3c.moves)-r.s3b.moves));
++      const extra=sum(rs,r=>Math.max(0,r.s3c.moves-r.s3.moves));
++      return [d,...keys.map(k=>count(rs,k)),missing?recovered+'/'+missing:'—',extra];
++    }));
++}
++function decisions(){
++  const games=rows('decisions','s3c');
++  const all=games.flatMap(({job,ab},i)=>ab.map((r,j)=>{
++    assert.equal(r.i,i);assert.equal(r.j,j);
++    assert.equal(r.firstSeed,300000000+i*20000+j*20);
++    assert.equal(r.b-r.a,r.better-r.worse);
++    const transfer=r.type.split('+').includes('transfer');
++    assert(transfer||r.ko);assert(!['retreat+attack','bench','evolve'].includes(r.type));
++    assert.notEqual(r.tier,'casual');
++    return {...r,transfer,family:transfer?'Transfer':'KO only',seed:job.seed,deck:job.pair[0],style:job.style};
++  }));
++  const d=all.filter(r=>!r.same);
++  const header=['Family or slice','N','Seeds','A wins','B wins','A %','B %','B − A pp [95%]','Test'];
++  function stat(name,s,test=false){
++    const f=interval(s,r=>(r.b-r.a)/20);
++    const a=sum(s,r=>r.a),b=sum(s,r=>r.b);
++    return [name,s.length,groups(s,r=>r.seed).size,a,b,s.length?pct(a/(s.length*20)):'—',s.length?pct(b/(s.length*20)):'—',
++      f.label,test?(f.lo>0?'Pass':'Fail'):'—'];
++  }
++  const primary=[stat('Transfer',d.filter(r=>r.transfer),true),stat('KO only',d.filter(r=>!r.transfer),true),
++    stat('Union',d,true),stat('Same action control',all.filter(r=>r.same))];
++  const by=key=>[...groups(d,r=>r[key])].map(([k,rs])=>stat(k,rs));
++  const csv=['i','j','seed','firstSeed','deck','style','tier','turn','step','pattern','type','transfer','ko','same','margin','a','b','better','worse','draws','random'];
++  fs.writeFileSync('docs/yami-stage-3c-decisions.csv',[csv.join(','),...all.map(r=>csv.map(k=>r[k]).join(','))].join('\n')+'\n');
++  return {primary:table(header,primary),detail:table(header,[stat('Transfer with KO',d.filter(r=>r.transfer&&r.ko)),
++      stat('Transfer without KO',d.filter(r=>r.transfer&&!r.ko)),...by('type'),...by('deck'),...by('tier'),...by('style')]),
++    facts:{games:games.filter(g=>g.ab.length).length,all:all.length,same:all.length-d.length,n:d.length,
++      gains:sum(d,r=>r.better),losses:sum(d,r=>r.worse),draws:sum(all,r=>r.draws),fixed:all.filter(r=>!r.random).length}};
++}
++function parity(){
++  const runs=['stage3/final',root+'master'].map(p=>stats(p));
 +  const ratio=r=>r?r.unused+'/'+r.drawn+' ('+pct(r.rate)+'%)':'—';
-+  const profiles=[...new Set([...a.ranked.slice(0,20),...b.ranked.slice(0,20)].map(r=>r.print))];
-+  const rank=(s,k)=>{const i=s.ranked.findIndex(r=>r.print===k);return i>=0&&i<20?i+1:'—'};
-+  return {pairs:table(['First deck vs second','Stage 3','3b','Δ pp [95%]'],
-+    [...groups(x,r=>r.key)].map(([k,rs])=>[decks[k[0]]+' vs '+decks[k[1]],a.wins[k].w+'/36',b.wins[k].w+'/36',effect(rs)])),
-+    cards:table(['Print','Old #','Old unused','3b #','3b unused'],profiles.map(k=>[k,rank(a,k),ratio(a.ranked.find(r=>r.print===k)),rank(b,k),ratio(b.ranked.find(r=>r.print===k))])),
-+    metrics:table(['Engine','Games','Mean turns','Decisions','Energy Switch','Forced','Illegal','Resolution flags'],
-+      [a,b].map((r,i)=>[i?'3b':'Stage 3',r.games,(r.turns/r.games).toFixed(2),r.decisions,r.cards['Energy Switch'],r.forced,r.illegal,r.failures]))};
++  const prints=[...new Set(runs.flatMap(r=>r.ranked.slice(0,20).map(x=>x.print)))];
++  const rank=(r,p)=>{const n=r.ranked.findIndex(x=>x.print===p);return n>=0&&n<20?n+1:'—'};
++  return {metrics:table(['Build','Games','Decisions','Mean turns','Energy Switch','Forced','Illegal','Resolution failures'],
++      runs.map((r,i)=>[i?'3c':'3',r.games,r.decisions,(r.turns/r.games).toFixed(2),r.cards['Energy Switch'],r.forced,r.illegal,r.failures])),
++    fixed:table(['First deck vs second','3 wins / 36','3c wins / 36'],Object.keys(runs[0].wins).map(k=>[decks[k[0]]+' vs '+decks[k[1]],...runs.map(s=>s.wins[k].w)])),
++    cards:table(['Print','3 rank','3 unused','3c rank','3c unused'],prints.map(p=>[p,...runs.flatMap(s=>[rank(s,p),ratio(s.ranked.find(r=>r.print===p))])]))};
 +}
-+function exportDecisions(rows,selected){
-+  // One row per decision, no private game or hand data. Include counts of
-+  // wins gained/lost on paired trials, not just their net difference.
-+  const cols=['i','j','seed','deck','tier','turn','step','pattern','type','margin','special','ko','same',
-+    'firstSeed','a','b','c','better','worse','draws','random','followed','reused','invalid','eligible','retained'];
-+  const lines=[cols.join(',')];
-+  for(const row of rows){
-+    const r={...row,reused:!!row.reused,eligible:eligible(row),retained:eligible(row)&&selected.includes(row.type)};
-+    const values=cols.map(k=>String(r[k]));
-+    assert.ok(values.every(x=>x!=='undefined'&&!/[,"\n\r]/.test(x)));
-+    lines.push(values.join(','));
-+  }
-+  fs.writeFileSync('docs/yami-stage-3b-decisions.csv',lines.join('\n')+'\n');
++function report(){
++  const output={...whole(panel('mirrors'),panel('iono')),audit:audit(),...decisions(),...parity()};
++  fs.writeFileSync(root+'tables.json',JSON.stringify(output,null,2));
++  return output;
 +}
-+function all(){
-+  const d=decisions(),report=decisionTables(d);
-+  const chosen=fs.readFileSync('index.html','utf8').match(/const aiSupportedLines=new Set\(\[([^\]]*)\]/)[1];
-+  const expected=[...chosen.matchAll(/'([^']+)'/g)].map(m=>m[1]);
-+  assert.deepEqual(expected.sort(),report.selected.slice().sort());
-+  assert(fs.readFileSync('index.html','utf8').includes('const aiPlanMinimumMargin=40;'));
-+  const data={...report,ablation:ablations(),sweep:sweepTable(),...mirrors(),...diagnostics()};
-+  fs.writeFileSync(root+'tables.json',JSON.stringify(data,null,2));
-+  exportDecisions(d,report.selected);
-+  return data;
++if(require.main===module)console.log(report().facts);
++module.exports={interval,report,whole,panel,decisions,audit};
+diff --git a/scripts/yami-3c-preview.cjs b/scripts/yami-3c-preview.cjs
+new file mode 100644
+index 0000000..2629994
+--- /dev/null
++++ b/scripts/yami-3c-preview.cjs
+@@ -0,0 +1,46 @@
++// Produce a self-contained local playtest. The same inline engine runs in
++// index.html. Only the surrounding shell, fixture bundle and network access differ.
++const fs=require('node:fs'),assert=require('node:assert/strict');
++const {fixture,profiles}=require('./yami-profiles.cjs');
++const rd=path=>fs.readFileSync(path,'utf8');
++function build(){
++  const order=[...'HDIZP'];
++  const decks=order.map(k=>profiles[k]);
++  // The interactive catalog creates print:<set>:<number> placeholders first.
++  // Replace those IDs even when the historical fixture used a verified: ID.
++  const cards=[...new Map(order.flatMap(k=>fixture(k+k).cards).map(c=>{
++    const id='print:'+String(c.setCode).toUpperCase()+':'+String(c.cardNumber).toUpperCase();
++    return [id,{...c,id}];
++  })).values()];
++  const data=JSON.stringify({schemaVersion:1,decks,cards}).replace(/</g,'\\u003c');
++  const emblem='data:image/png;base64,'+fs.readFileSync('assets/hub-emblem-192.png').toString('base64');
++  const stamp=rd('assets/hub-build.js');
++  assert.match(stamp,/[0-9a-f]{40}/);
++  const css=rd('playmat.css').replaceAll('logo.png',emblem);
++  let html=rd('index.html').replace(/<script src="[^"]+"><\/script>/g,'')
++    .replace(/<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>/g,'')
++    .replace(/<link rel="stylesheet"[^>]*>/,()=>`<style>${css}
++      .menu-online-actions,#librarySyncPanel,#reportProblemBtn{display:none!important}
++      #setupSubtitle{color:#f3c75c}
++    </style>`).replaceAll('src="logo.png"','src="'+emblem+'"');
++  const header=`<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
++    <script>
++      ${stamp}
++      globalThis.PLAYMAT_STARTER_LIBRARY=${data};
++      // Local images are optional. Use the immutable build for cosmetic assets.
++      document.addEventListener('error',event=>{
++        const img=event.target,src=img.getAttribute?.('src');
++        if(img.tagName==='IMG' && /^assets\\/[a-z0-9_./-]+$/i.test(src) && !src.includes('..'))
++          img.src='https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/'+window.TCG_HUB_COMMIT+'/'+src;
++      },true);
++    </script>`;
++  html=html.replace('<meta charset="utf-8">',x=>x+'\n'+header);
++  const start=`<script>
++    openStartGame({suggestedMatchup:{you:${JSON.stringify(profiles.H.id)},codex:${JSON.stringify(profiles.D.id)},difficulty:'master'}});
++    $('setupSubtitle').textContent=$('yamiBuildLabel').textContent+' · Local preview · Five decks · Sync off';
++  </script>`;
++  assert(!html.includes('<script src='));
++  return html.replace('</body>',()=>start+'\n</body>');
 +}
-+if(require.main===module)console.log(all().counts);
-+module.exports={exportDecisions,interval,decisionTables,decisions,ablations,sweepTable,mirrors,diagnostics,all};
-diff --git a/tests/playmat-flow.test.cjs b/tests/playmat-flow.test.cjs
-index 5e5d1fb..dba047b 100644
---- a/tests/playmat-flow.test.cjs
-+++ b/tests/playmat-flow.test.cjs
-@@ -161,7 +161,28 @@ test('paused AI still cannot reveal opponent setup cards through Control or hand
-  const h=ready(true);assert.equal(h.r.document.getElementById('controlCodex').disabled,true);await h.r.document.getElementById('controlCodex').click();assert.match(h.r.document.getElementById('handTitle').innerHTML,/Your hand/);const op=h.g.players.codex;h.r.api.selectHandCard('codex',op.hand[0].id);h.r.api.render();assert.match(h.r.document.getElementById('handCards').innerHTML,/Opponent cards stay hidden/);assert.doesNotMatch(h.r.document.getElementById('cardInspector').innerHTML,new RegExp(op.hand[0].id));
- });
- test('finishing setup reveals actual opening Pokémon and announces the first player once',()=>{
-- const h=ready(true),op=h.g.players.codex,name=op.active.name;h.r.api.finishSetup();assert.equal(h.g.phase,'play');assert.ok(h.r.document.getElementById('codexActiveZone').innerHTML.includes(op.active.id.replaceAll("'",'&#39;')));assert.ok(h.r.document.getElementById('codexActiveZone').innerHTML.includes(name.replaceAll("'",'&#39;')));assert.equal(h.r.api.snapshot().players.codex.active.name,name);assert.match(h.r.document.getElementById('turnDoneBanner').innerHTML,/Turn 1|opening Pokémon are revealed/);const timers=h.timers.size;h.r.api.render();h.r.api.render();assert.equal(h.timers.size,timers);assert.match(h.r.document.getElementById('playmatTurnStatus').innerHTML,/Turn 1/);assert.doesNotMatch(h.r.document.getElementById('turnActionStatus').textContent,/Play Trainer/);
-+ const h=ready(true),op=h.g.players.codex,name=op.active.name;h.r.api.finishSetup();assert.equal(h.g.phase,'play');assert.ok(h.r.document.getElementById('codexActiveZone').innerHTML.includes(op.active.id.replaceAll("'",'&#39;')));assert.ok(h.r.document.getElementById('codexActiveZone').innerHTML.includes(name.replaceAll("'",'&#39;')));assert.equal(h.r.api.snapshot().players.codex.active.name,name);assert.match(h.r.document.getElementById('turnDoneBanner').innerHTML,/Turn 1|opening Pokémon are revealed/);const timers=h.timers.size;h.r.api.render();h.r.api.render();assert.equal(h.timers.size,timers);assert.match(h.r.document.getElementById('playmatTurnStatus').innerHTML,/Turn 1/);
-+});
-+test('opening status distinguishes a playable Stadium from blocked first-turn Supporters',()=>{
-+ const {r,g}=ready(true);
-+ r.api.finishSetup();
-+ const status=()=>r.document.getElementById('turnActionStatus').textContent;
-+ const p=g.players.you;
-+ assert.equal(g.firstPlayer,'you');
-+ assert.equal(p.turnsTaken,0);
-+ assert.ok(p.hand.some(c=>c.name==='Levincia' && c.meta.trainerType==='Stadium'));
-+ assert.ok(p.hand.some(c=>c.name==='Judge' && c.meta.trainerType==='Supporter'));
-+ // Both card types share this label. Take away just the Stadium opportunity.
-+ assert.match(status(),/Play Trainer/);
-+ g.stadiumPlayedThisTurn=true;
-+ r.api.render();
-+ assert.doesNotMatch(status(),/Play Trainer/);
-+ assert.match(status(),/Play Item/);
-+ assert.match(status(),/Attach Energy/);
-+ // Same hand and no Stadium opportunity, but now Supporters can be used.
-+ g.firstTurn=false;g.turnNumber=3;p.turnsTaken=1;
-+ r.api.render();
-+ assert.match(status(),/Play Trainer/);
- });
- test('last-played cards persist separately for each player and inspection cannot replay the card',async()=>{
-  const h=ready();for(const side of ['you','codex']){h.g.turn=side;const c=inject(h,'Nemona','SVI',180,side);await h.r.api.playCard(side,c.id);assert.equal(h.g.lastPlayedCards[side].card.name,'Nemona');assert.ok(h.g.players[side].discard.includes(c));assert.match(h.r.document.getElementById('moveLog').innerHTML,/Inspect Nemona/)}
++if(require.main===module)fs.writeFileSync(process.argv[2]||'Yami-3c.html',build());
++module.exports={build};
+diff --git a/tests/match-history.test.cjs b/tests/match-history.test.cjs
+index 88a9da5..07dea0e 100644
+--- a/tests/match-history.test.cjs
++++ b/tests/match-history.test.cjs
+@@ -30,6 +30,7 @@ test('the replay is captured automatically and archived only when requested afte
+   assert.equal(record.yamiDifficulty,'master');
+   assert.equal(record.yamiStyle,'control');
+   assert.equal(record.hubVersion,'v2.0');
++  assert.equal(record.buildLabel,'Yami 3c');
+   assert.match(record.commitHash,/^[0-9a-f]{40}$/);
+   assert.equal(record.commitHash,r.context.window.TCG_HUB_COMMIT);
+   assert.deepEqual({...record.aiFlags},{difficulty:'master',style:'control',planner:true});
 diff --git a/tests/yami-stage3.test.cjs b/tests/yami-stage3.test.cjs
-index 6aeb158..8223b78 100644
+index 8223b78..5d41003 100644
 --- a/tests/yami-stage3.test.cjs
 +++ b/tests/yami-stage3.test.cjs
-@@ -158,18 +158,27 @@ test('Generic four-step board can pivot but Djin keeps its dedicated Switch rule
+@@ -158,27 +158,17 @@ test('Generic four-step board can pivot but Djin keeps its dedicated Switch rule
    assert.equal(alternative.line[2],S);
    assert.equal(alternative.line[1],E);
  });
--test('Hisui search sees existing bases and resolves the chosen evolution against a real target',async()=>{
-+test('Hisui search • the deck keeps a two-point tie-break, both candidates still resolve',async()=>{
+-test('Hisui search • the deck keeps a two-point tie-break, both candidates still resolve',async()=>{
++test('Hisui search • the deck chooses the evolution without a planner override',async()=>{
    const {p,card,cards,step,act,ev}=hisui();
    p.bench=cards(Q,B);p.active=card(Z,20);
    p.hand=cards('Evolution Incense');p.deck=cards(Z,O,A,R,R,R);
--  const planned=act();
-+  const planned=ev("aiPlanTurn(chooseLegacyAiAction({}),aiPlanProfile('master'))");
-   assert.equal(planned.pattern,'search');
-+  assert.equal(planned.margin,2);
-+  assert.equal(act().pattern,undefined);
-   assert.equal(planned.targetId.searchId,p.deck[0].id);
+-  const planned=ev("aiPlanTurn(chooseLegacyAiAction({}),aiPlanProfile('master'))");
+-  assert.equal(planned.pattern,'search');
+-  assert.equal(planned.margin,2);
++  assert.equal(ev("aiPlanTurn(chooseLegacyAiAction({}),aiPlanProfile('master'))"),null);
+   assert.equal(act().pattern,undefined);
+-  assert.equal(planned.targetId.searchId,p.deck[0].id);
    assert.equal(ev("stageTwoAiSearchChoice(player('codex').deck.slice(0,3),1)[0].name"),O);
    await step();
--  assert.equal(p.hand[0].name,Z);
--  assert.equal((await step()).type,'evolve');
--  assert.equal(p.bench[1].name,Z);
-+  assert.equal(p.hand[0].name,O);
-+  // Exercise the original resolver independently of the new acceptance policy.
-+  const x=hisui();
-+  x.p.bench=x.cards(Q,B);x.p.active=x.card(Z,20);
-+  x.p.hand=x.cards('Evolution Incense');x.p.deck=x.cards(Z,O,A,R,R,R);
-+  x.ev('aiAcceptPlan=plan=>!!plan');
-+  assert.equal((await x.step()).pattern,'search');
-+  assert.equal(x.p.hand[0].name,Z);
-+  assert.equal((await x.step()).type,'evolve');
-+  assert.equal(x.p.bench[1].name,Z);
+   assert.equal(p.hand[0].name,O);
+-  // Exercise the original resolver independently of the new acceptance policy.
+-  const x=hisui();
+-  x.p.bench=x.cards(Q,B);x.p.active=x.card(Z,20);
+-  x.p.hand=x.cards('Evolution Incense');x.p.deck=x.cards(Z,O,A,R,R,R);
+-  x.ev('aiAcceptPlan=plan=>!!plan');
+-  assert.equal((await x.step()).pattern,'search');
+-  assert.equal(x.p.hand[0].name,Z);
+-  assert.equal((await x.step()).type,'evolve');
+-  assert.equal(x.p.bench[1].name,Z);
++  assert.equal((await step()).type,'evolve');
++  assert.equal(p.bench[0].name,O);
  });
  test('Gust requires a KO and a legal Supporter slot. Catcher keeps its style gate',()=>{
    const {p,foe,ev,cards,card,g}=hisui();
 diff --git a/tests/yami-stage3b.test.cjs b/tests/yami-stage3b.test.cjs
-new file mode 100644
-index 0000000..3d7c99b
---- /dev/null
+index 3d7c99b..8ef07d1 100644
+--- a/tests/yami-stage3b.test.cjs
 +++ b/tests/yami-stage3b.test.cjs
-@@ -0,0 +1,99 @@
+@@ -36,9 +36,11 @@ test('Iono mirror 0, turn 6 • leave a nonlethal pivot to the deck',()=>{
+   assert.equal(ev('hasIonoFanStrategy()'),true);
+   assert.equal(ev(offer),null);
+   g.resumeManifest.codex=[];
+-  assert.deepEqual([...ev(offer).line],['Retreat','Quick Attack']);
++  assert.equal(ev(offer),null);
++  foe.active.damage=Number(foe.active.meta.hp)-10;
++  assert.equal(ev(offer),null); // Bare retreat never overrides, even for a KO.
+ });
+-test('Iono mirror 23, turn 2 • allow a projected knockout through the Energy gate',()=>{
++test('Iono mirror 23, turn 2 • allow a transfer into a projected knockout',()=>{
+   const {g,p,foe,card,cards,ev}=position('II');
+   g.turnNumber=2;
+   p.active=card("Iono's Voltorb");p.bench=[card("Iono's Wattrel",0,[L,L])];
+@@ -47,30 +49,32 @@ test('Iono mirror 23, turn 2 • allow a projected knockout through the Energy g
+   assert.equal(ev('hasIonoFanStrategy()'),true);
+   const plan=ev(offer);
+   assert.deepEqual([...plan.line],[L,E,'Chain Bolt']);
+-  assert.equal(plan.lineType,'attach+transfer+attack');
++  assert.ok(plan.projectedKO);
+ });
+-test('Peter mirror 481, turn 3 • no nonlethal transfer even with a substantial gain',()=>{
++test('Peter mirror 481, turn 3 • restore a nonlethal Energy Switch through the Peter strategy',()=>{
+   const {p,g,foe,card,cards,ev}=position('PP','competitor','aggro');
+   g.turnNumber=3;
+   p.active=card('Drampa',0,[L]);p.bench=[card('Tatsugiri',0,['Water Energy']),card('Tatsugiri')];
+   p.hand=cards('Dragonair','Dragonair',E);p.energyAttachedThisTurn=true;
+   foe.active=card('Dratini');
+   assert.equal(ev('hasPeterDragoniteStrategy()'),true);
+-  assert.equal(ev(offer),null);
++  assert.deepEqual([...ev(offer).line],[E,'Outrage']);
++  assert.equal(ev(offer).projectedKO,false);
+   foe.active.damage=50;
+   assert.deepEqual([...ev(offer).line],[E,'Outrage']);
+   foe.active.damage=0;g.resumeManifest.codex=[];
+-  assert.ok(ev(offer).margin>=40);
++  assert.deepEqual([...ev(offer).line],[E,'Outrage']);
+ });
+-test('The margin is inclusive and does not admit unvalidated lines',()=>{
+-  const {ev}=position('HD');
+-  const accepts=(margin,lineType)=>ev('aiAcceptPlan('+JSON.stringify({margin,lineType})+')');
+-  assert.equal(accepts(39.99,'switch+attack'),false);
+-  assert.equal(accepts(40,'switch+attack'),true);
+-  assert.equal(accepts(400,'bench'),false);
+-  assert.equal(accepts(400,'gust+attack'),false);
+-  assert.equal(accepts(400,'unknown'),false);
+-  assert.equal(ev('aiAcceptPlan(null)'),false);
++test('Peter mirror 485 • Switch needs a KO when there is no transfer',()=>{
++  const {p,g,foe,card,cards,ev}=position('PP','master','balanced');
++  g.turnNumber=2;
++  p.active=card('Tatsugiri');p.bench=[card('Dratini'),card('Drampa',0,['Double Dragon Energy'])];
++  p.hand=cards('Switch','Lucky Ice Pop','Water Energy','Lucky Ice Pop');p.energyAttachedThisTurn=true;
++  foe.active=card('Tatsugiri',0,['Water Energy']);
++  assert.equal(ev(offer),null);
++  foe.active.damage=Number(foe.active.meta.hp)-10;
++  assert.deepEqual([...ev(offer).line],['Switch','Outrage']);
++  assert.equal(ev(offer).projectedKO,true);
+ });
+ 
+ test('Stage 3b pools are disjoint and balance every tier, deck, style and opening seed',()=>{
+diff --git a/tests/yami-stage3c.test.cjs b/tests/yami-stage3c.test.cjs
+new file mode 100644
+index 0000000..145acb1
+--- /dev/null
++++ b/tests/yami-stage3c.test.cjs
+@@ -0,0 +1,45 @@
 +const {test}=require('node:test');
 +const assert=require('node:assert/strict');
-+const vm=require('node:vm');
-+const {fixture}=require('../scripts/yami-profiles.cjs');
-+const {createEngineRunner}=require('./integration-harness.cjs');
++const vm=require('node:vm'),fs=require('node:fs');
++const {createBrowserStub}=require('./integration-harness.cjs');
++const {build}=require('../scripts/yami-3c-preview.cjs');
++const {schedule}=require('../scripts/yami-3c-study.cjs');
 +
-+function position(pair,difficulty='master',style='control'){
-+  const f=fixture(pair),r=createEngineRunner(f,1),ev=s=>vm.runInContext(s,r.context);
-+  r.api.setup(f,r.random,r.choose,null,{yamiStyle:style,yamiDifficulty:difficulty});
-+  const g=r.api.state(),p=g.players.codex,foe=g.players.you;
-+  Object.assign(g,{turn:'codex',turnNumber:6,phase:'play',firstPlayer:'you',firstTurn:false});
-+  Object.assign(p,{turnsTaken:2,hand:[],bench:[],discard:[],energyAttachedThisTurn:false,supporterPlayedThisTurn:false});
-+  let id=0;
-+  function card(name,damage=0,energy=[]){
-+    const c=f.cards.find(c=>c.name===name);
-+    assert.ok(c,name);
-+    return {...structuredClone(c),id:'s2-'+id++,damage,energy:energy.map(x=>card(x)),
-+      conditions:[],tools:[],evolutionStack:[],enteredTurn:1,evolvedTurn:null};
-+  }
-+  const cards=(...names)=>names.map(n=>card(n));
-+  ev("controlSide='codex';render=()=>{};scheduleLocalAiTurn=()=>{}");
-+  const act=()=>r.api.aiAction();
-+  const step=async()=>{const a=act();await ev('runLocalAiStep()');return a};
-+  return {r,g,p,foe,ev,card,cards,act,step};
-+}
-+
-+const L='Lightning Energy',E='Energy Switch';
-+const offer="aiPlanTurn({type:'end_turn'},aiPlanProfile(game.yamiDifficulty))";
-+test('Iono mirror 0, turn 6 • leave a nonlethal pivot to the deck',()=>{
-+  const {g,p,foe,card,cards,ev}=position('II','master','aggro');
-+  p.active=card("Iono's Voltorb",30,[L]);
-+  p.bench=[card("Iono's Tadbulb"),card("Iono's Voltorb"),card("Iono's Wattrel",0,[L]),card("Iono's Voltorb")];
-+  p.hand=cards(L);p.energyAttachedThisTurn=true;
-+  foe.bench=[card("Iono's Tadbulb"),card("Iono's Voltorb",0,[L])];
-+  foe.active=card("Iono's Tadbulb",10,[L,L]);foe.prizes=foe.prizes.slice(0,5);
-+  assert.equal(ev('hasIonoFanStrategy()'),true);
-+  assert.equal(ev(offer),null);
-+  g.resumeManifest.codex=[];
-+  assert.deepEqual([...ev(offer).line],['Retreat','Quick Attack']);
++test('Standalone 3c preview • all five deck lists resolve and the visible build matches the recording',async()=>{
++  const html=build(),{context}=createBrowserStub(),ev=s=>vm.runInContext(s,context);
++  assert.ok(!html.includes('<script src='));
++  assert.ok(html.includes("connect-src 'none'"));
++  const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
++  assert.equal(scripts.length,3);
++  assert.equal(scripts[1],fs.readFileSync('index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1]);
++  for(const script of scripts)ev(script);
++  assert.equal(ev('registeredDecks.length'),5);
++  assert.equal(ev('registeredDecks.every(d=>deckReadiness(d).canStart)'),true);
++  assert.equal(ev("$('startBtn').disabled"),false);
++  await ev("handleStartAction({first:'you'})");
++  assert.equal(ev('game.phase'),'setup');
++  const recording=ev('matchRecording.record');
++  assert.equal(recording.kind,'pokemon-tcg-match-recording');
++  assert.equal(recording.buildLabel,'Yami 3c');
++  assert.match(recording.commitHash,/^[a-f0-9]{40}$/);
++  assert.equal(ev("$('yamiBuildLabel').textContent"),'Yami 3c · '+recording.commitHash.slice(0,7));
++  assert.equal(recording.aiFlags.difficulty,'master');
++  assert.equal(recording.aiFlags.planner,true);
 +});
-+test('Iono mirror 23, turn 2 • allow a projected knockout through the Energy gate',()=>{
-+  const {g,p,foe,card,cards,ev}=position('II');
-+  g.turnNumber=2;
-+  p.active=card("Iono's Voltorb");p.bench=[card("Iono's Wattrel",0,[L,L])];
-+  p.hand=cards('Super Rod',E,'Iono',L,'Superior Energy Retrieval');
-+  foe.active=card("Iono's Tadbulb",0,[L]);
-+  assert.equal(ev('hasIonoFanStrategy()'),true);
-+  const plan=ev(offer);
-+  assert.deepEqual([...plan.line],[L,E,'Chain Bolt']);
-+  assert.equal(plan.lineType,'attach+transfer+attack');
-+});
-+test('Peter mirror 481, turn 3 • no nonlethal transfer even with a substantial gain',()=>{
-+  const {p,g,foe,card,cards,ev}=position('PP','competitor','aggro');
-+  g.turnNumber=3;
-+  p.active=card('Drampa',0,[L]);p.bench=[card('Tatsugiri',0,['Water Energy']),card('Tatsugiri')];
-+  p.hand=cards('Dragonair','Dragonair',E);p.energyAttachedThisTurn=true;
-+  foe.active=card('Dratini');
-+  assert.equal(ev('hasPeterDragoniteStrategy()'),true);
-+  assert.equal(ev(offer),null);
-+  foe.active.damage=50;
-+  assert.deepEqual([...ev(offer).line],[E,'Outrage']);
-+  foe.active.damage=0;g.resumeManifest.codex=[];
-+  assert.ok(ev(offer).margin>=40);
-+});
-+test('The margin is inclusive and does not admit unvalidated lines',()=>{
-+  const {ev}=position('HD');
-+  const accepts=(margin,lineType)=>ev('aiAcceptPlan('+JSON.stringify({margin,lineType})+')');
-+  assert.equal(accepts(39.99,'switch+attack'),false);
-+  assert.equal(accepts(40,'switch+attack'),true);
-+  assert.equal(accepts(400,'bench'),false);
-+  assert.equal(accepts(400,'gust+attack'),false);
-+  assert.equal(accepts(400,'unknown'),false);
-+  assert.equal(ev('aiAcceptPlan(null)'),false);
-+});
-+
-+test('Stage 3b pools are disjoint and balance every tier, deck, style and opening seed',()=>{
-+  const {schedule}=require('../scripts/yami-3b-study.cjs');
-+  const old=new Set(require('../scripts/yami-stage3-study.cjs').mirrors.map(j=>j.seed));
-+  for(const name of ['tiers','final','sweep']){
-+    const batch=schedule(name).filter(j=>j.seed>12);
-+    const seeds=new Set(batch.map(j=>j.seed));
-+    assert.equal(seeds.size,name==='sweep'?100:20);
-+    for(const key of seeds){assert.ok(!old.has(key));old.add(key);}
++test('3c protocol keeps the holdout, snapshots and Iono panels disjoint and fully paired',()=>{
++  const seeds=new Set();
++  for(const [name,first,n] of [['decisions',630701,20],['mirrors',630801,20],['iono',631201,100],['audit',480801,20]]){
++    const batch=schedule(name),openings=new Set(batch.map(j=>j.seed));
++    assert.equal(openings.size,n);
++    for(let i=first;i<first+n;i++){
++      assert.ok(openings.has(i)&&!seeds.has(i));seeds.add(i);
++    }
 +    const key=({seed,pair,style,tiers})=>[seed,pair,style,tiers?.human,tiers?.ai].join('/');
 +    const ids=new Set(batch.map(key));
-+    assert.equal(ids.size,({tiers:1200,final:1800,sweep:600})[name]);
++    assert.equal(ids.size,batch.length);assert.equal(batch.length,name==='iono'?600:1800);
 +    for(const j of batch){
-+      const reverse=j.tiers?{...j,tiers:{human:j.tiers.ai,ai:j.tiers.human}}:{...j,pair:j.pair[1]+j.pair[0]};
-+      assert.ok(ids.has(key(reverse)));
++      const swapped=j.tiers?{...j,tiers:{human:j.tiers.ai,ai:j.tiers.human}}:{...j,pair:j.pair[1]+j.pair[0]};
++      assert.ok(ids.has(key(swapped)));
 +    }
 +  }
 +});
-+test('Paired intervals keep same-seed replicas together',()=>{
-+  const {interval}=require('../scripts/yami-3b-report.cjs');
-+  const sample=Array.from({length:20},(_,seed)=>({seed,change:seed%3===0?1:0}));
-+  const metric=rows=>interval(rows,r=>r.change);
-+  assert.equal(metric(sample),metric([...sample,...sample]));
-+  assert.equal(metric(sample.map(r=>({...r,change:0}))),'0.0 [n/a]');
-+});
 diff --git a/assets/hub-build.js b/assets/hub-build.js
-index 23a86ed..981c58b 100644
+index 981c58b..72b2c1d 100644
 --- a/assets/hub-build.js
 +++ b/assets/hub-build.js
 @@ -1,2 +1,2 @@
  // Generated by scripts/stamp-hub-build.cjs from the last index.html commit.
--window.TCG_HUB_COMMIT = '67063aaae8c40e330bca4d40b5509d486f17eae4';
-+window.TCG_HUB_COMMIT = 'b52fabc929623bca7d413fdd4281cc66f2d612d5';
+-window.TCG_HUB_COMMIT = 'b52fabc929623bca7d413fdd4281cc66f2d612d5';
++window.TCG_HUB_COMMIT = 'ae24725d67d486da9c4831bf152f2034cb523488';

@@ -1,5 +1,14 @@
 # Yami AI changes • Phase 2B
 
+## 2026-12-13 · Stage 3c · Narrow planner
+
+**Review only. The transfer family failed the preregistered decision test.** [Protocol](yami-stage-3c-protocol.md) · [Full report](yami-stage-3c.md) · [Engine ae24725](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/ae24725d67d486da9c4831bf152f2034cb523488) · [Playable ZIP](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/Yami-3c.zip) · [Decision CSV](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-3c-decisions.csv) · [Changelog, report and code](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
+
+- Started from 67063aa. Allowed Energy Switch transfers or projected knockouts, excluded bare retreat → attack and planner search overrides. No extra score margin, deck restriction or tier change. No-undo remains active on all tiers.
+- On 720 fresh changed decisions, B minus A was +6.2 points overall, +10.2 for KO-only and −0.4 for transfers. Only the last interval failed to clear zero.
+- All three fresh 600-game mirrors cleared the regression check against 2.5. Iono Fan won 76/600 against Hisui. On the historical audit Energy Switch totals were 267 → 175 → 303.
+- Added a downloadable five-deck local preview with a visible recording stamp. All 368 tests passed. All 216 Master games matched with diagnostics on and off and had zero transaction rollbacks.
+
 ## 2026-12-13 · Stage 3b · Planner margin and decision replays
 
 **Review only. Hold promotion.** [Full report](yami-stage-3b.md) · [2,209 decisions](yami-stage-3b-decisions.csv) · [Engine b52fabc](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/b52fabc929623bca7d413fdd4281cc66f2d612d5) · [Opening test f4b62bd](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/f4b62bd29e1b0ecb4d251f9c2bd44add3ffeadf5) · [Plain-text report and code changes](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
