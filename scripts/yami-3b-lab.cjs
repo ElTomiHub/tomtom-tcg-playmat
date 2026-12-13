@@ -105,7 +105,8 @@ function fast(html,record=false){
       'globalThis.lab.floor=floor;return best && best.value>floor ? best : null;');
     html=sub(html,'best={...first,pattern,line,value,', 'best={...first,pattern,line,value,studyKO:result.ko,');
   }
-  html=sub(html,'aiPlanLookups=new WeakMap();','aiPlanLookups=null;');
+  // The Stage 2.5 control predates planner-local caches.
+  if(html.includes('function aiPlanTurn('))html=sub(html,'aiPlanLookups=new WeakMap();','aiPlanLookups=null;');
   const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const factory=compile(null,'<script>'+script+'\n;('+speed.toString()+')();</script>');
   return (lab={})=>(...args)=>{args.at(-1).lab=lab;return factory(...args)};
@@ -212,13 +213,13 @@ async function continuation({lab,ai,promote,get},snap,job,seed,arm){
   return {won:Number(g.winner===(own?'codex':'you')),draw:Number(!['codex','you'].includes(g.winner)),
     random:calls,followed:trace.join('|')===snap.line.join('|')};
 }
-async function compare(make,job,i,n=20){
-  const snaps=unpack(read(id('snap',i))),rows=[];
+async function compare(make,job,i,n=20,snaps=unpack(read(id('snap',i))),seedBase=100000000){
+  const rows=[];
   if(!snaps.length)return rows;
   const h=instance(make,job);
   for(const [j,p] of snaps.entries()){
     assert(j<1000);
-    const firstSeed=100000000+i*20000+j*20;
+    const firstSeed=seedBase+i*20000+j*20;
     const row={i,j,firstSeed,tier:p.game.yamiDifficulty,turn:p.game.turnNumber,step:p.count,
       pattern:p.pattern,type:lineType(p),margin:p.margin,ko:p.ko,special:p.special,line:p.line,
       same:JSON.stringify(p.base)===JSON.stringify(p.plan),a:0,b:0,draws:0,better:0,worse:0,followed:0,random:0};

@@ -30,6 +30,7 @@ test('the replay is captured automatically and archived only when requested afte
   assert.equal(record.yamiDifficulty,'master');
   assert.equal(record.yamiStyle,'control');
   assert.equal(record.hubVersion,'v2.0');
+  assert.equal(record.buildLabel,'Yami 3c');
   assert.match(record.commitHash,/^[0-9a-f]{40}$/);
   assert.equal(record.commitHash,r.context.window.TCG_HUB_COMMIT);
   assert.deepEqual({...record.aiFlags},{difficulty:'master',style:'control',planner:true});

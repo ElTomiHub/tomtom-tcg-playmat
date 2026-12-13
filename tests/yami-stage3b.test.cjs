@@ -36,9 +36,11 @@ test('Iono mirror 0, turn 6 • leave a nonlethal pivot to the deck',()=>{
   assert.equal(ev('hasIonoFanStrategy()'),true);
   assert.equal(ev(offer),null);
   g.resumeManifest.codex=[];
-  assert.deepEqual([...ev(offer).line],['Retreat','Quick Attack']);
+  assert.equal(ev(offer),null);
+  foe.active.damage=Number(foe.active.meta.hp)-10;
+  assert.equal(ev(offer),null); // Bare retreat never overrides, even for a KO.
 });
-test('Iono mirror 23, turn 2 • allow a projected knockout through the Energy gate',()=>{
+test('Iono mirror 23, turn 2 • allow a transfer into a projected knockout',()=>{
   const {g,p,foe,card,cards,ev}=position('II');
   g.turnNumber=2;
   p.active=card("Iono's Voltorb");p.bench=[card("Iono's Wattrel",0,[L,L])];
@@ -47,30 +49,32 @@ test('Iono mirror 23, turn 2 • allow a projected knockout through the Energy g
   assert.equal(ev('hasIonoFanStrategy()'),true);
   const plan=ev(offer);
   assert.deepEqual([...plan.line],[L,E,'Chain Bolt']);
-  assert.equal(plan.lineType,'attach+transfer+attack');
+  assert.ok(plan.projectedKO);
 });
-test('Peter mirror 481, turn 3 • no nonlethal transfer even with a substantial gain',()=>{
+test('Peter mirror 481, turn 3 • restore a nonlethal Energy Switch through the Peter strategy',()=>{
   const {p,g,foe,card,cards,ev}=position('PP','competitor','aggro');
   g.turnNumber=3;
   p.active=card('Drampa',0,[L]);p.bench=[card('Tatsugiri',0,['Water Energy']),card('Tatsugiri')];
   p.hand=cards('Dragonair','Dragonair',E);p.energyAttachedThisTurn=true;
   foe.active=card('Dratini');
   assert.equal(ev('hasPeterDragoniteStrategy()'),true);
-  assert.equal(ev(offer),null);
+  assert.deepEqual([...ev(offer).line],[E,'Outrage']);
+  assert.equal(ev(offer).projectedKO,false);
   foe.active.damage=50;
   assert.deepEqual([...ev(offer).line],[E,'Outrage']);
   foe.active.damage=0;g.resumeManifest.codex=[];
-  assert.ok(ev(offer).margin>=40);
+  assert.deepEqual([...ev(offer).line],[E,'Outrage']);
 });
-test('The margin is inclusive and does not admit unvalidated lines',()=>{
-  const {ev}=position('HD');
-  const accepts=(margin,lineType)=>ev('aiAcceptPlan('+JSON.stringify({margin,lineType})+')');
-  assert.equal(accepts(39.99,'switch+attack'),false);
-  assert.equal(accepts(40,'switch+attack'),true);
-  assert.equal(accepts(400,'bench'),false);
-  assert.equal(accepts(400,'gust+attack'),false);
-  assert.equal(accepts(400,'unknown'),false);
-  assert.equal(ev('aiAcceptPlan(null)'),false);
+test('Peter mirror 485 • Switch needs a KO when there is no transfer',()=>{
+  const {p,g,foe,card,cards,ev}=position('PP','master','balanced');
+  g.turnNumber=2;
+  p.active=card('Tatsugiri');p.bench=[card('Dratini'),card('Drampa',0,['Double Dragon Energy'])];
+  p.hand=cards('Switch','Lucky Ice Pop','Water Energy','Lucky Ice Pop');p.energyAttachedThisTurn=true;
+  foe.active=card('Tatsugiri',0,['Water Energy']);
+  assert.equal(ev(offer),null);
+  foe.active.damage=Number(foe.active.meta.hp)-10;
+  assert.deepEqual([...ev(offer).line],['Switch','Outrage']);
+  assert.equal(ev(offer).projectedKO,true);
 });
 
 test('Stage 3b pools are disjoint and balance every tier, deck, style and opening seed',()=>{
