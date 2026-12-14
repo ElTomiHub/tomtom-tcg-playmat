@@ -1,5 +1,14 @@
 # Yami AI changes • Phase 2B
 
+## 2026-12-14 · Yami 3d release preparation
+
+**Review only.** [Draft PR #1](https://github.com/ElTomiHub/tomtom-tcg-playmat/pull/1) · [Release checklist results](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-release-prep.txt) · [Browser timings](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-rollout-feasibility.txt) · [Runtime changes](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-3d-runtime.diff.txt)
+
+- Verified GitHub Pages serves 0aa882a and prepared the annotated rollback tag locally. No release, remote tag or database change.
+- Six Chrome matches passed with the correct build and tier flags. Undo emitted no old messages. Two older recordings reopened and exported unchanged.
+- Reran 200 diagnostics parity checks and 8,240 follow-up checks. All 136 focused tests passed. The complete suite has 26 failures shared with the deployed build and one new static-title failure. Hold for review.
+- Thirty full browser rollouts averaged 3.19 seconds. Full-game sampling cannot reliably fit a one-second decision. Engine 97cfb00 remains unchanged.
+
 ## 2026-12-14 · Stage 5 · Fresh validation and promotion review
 
 **Review only. Yami 3d remains unchanged.** [Stage 5 report](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5.txt) · [Protocol](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5-protocol.txt) · [Decision CSV](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5-decisions.csv) · [Promotion checklist](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-promotion-checklist.txt) · [Offline changes](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/caac67a4726405a2433005e4d858cf36a525cad8) · [Claude packet](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)

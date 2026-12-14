@@ -1,788 +1,1517 @@
-Tomtom TCG Hub • Yami review
-Baseline cb72a72b79e46664b9e99f6faa163323710aa969
+Tomtom TCG Hub · Yami 3d release review
+Production 0aa882af0184a7a2d0ef90e2e51a5b3bbfa71055
 Engine 97cfb006081970fd09973f5abc37f671ed023510
+Tested branch head before release notes 7a479ced53c75bb2a94ed9592f655bb7cf0cbc31
+https://github.com/ElTomiHub/tomtom-tcg-playmat/pull/1
 
 UPDATED CHANGELOG
-## 2026-12-14 · Stage 5 · Fresh validation and promotion review
+## 2026-12-14 · Yami 3d release preparation
 
-**Review only. Yami 3d remains unchanged.** [Stage 5 report](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5.txt) · [Protocol](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5-protocol.txt) · [Decision CSV](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5-decisions.csv) · [Promotion checklist](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-promotion-checklist.txt) · [Offline changes](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/caac67a4726405a2433005e4d858cf36a525cad8) · [Claude packet](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
+**Review only.** [Draft PR #1](https://github.com/ElTomiHub/tomtom-tcg-playmat/pull/1) · [Release checklist results](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-release-prep.txt) · [Browser timings](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-rollout-feasibility.txt) · [Runtime changes](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-3d-runtime.diff.txt)
 
-- The setup policy fell 0.2 pp [−1.7, +1.4] on 280 validation decisions from 68 openings. No Master change or conditional mirror run. All 8,240 setup sequences preserved the same follow-up move.
-- Drop the Rare Candy proposal. Only one of 25 Dragonair evolutions offered Candy in 20 fresh Peter games. The 17/20 vs 19/20 result lacks an independent opening interval.
-- In 60 additional games, Hatterene V, Lucky Ice Pop and Psy Zoo’s Pokémon Catcher all had intervals crossing zero. No new card rule. Across the study, 200 opening games passed diagnostics parity, 34,240 paired trials completed and 390 review tests passed.
-- Published separate plain-text reports for [3d](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-3d.txt), [Stage 4](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-4.txt) and [Stage 5](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5.txt). The packet builder now exports a text copy for Markdown reports and handles offline-only reviews. Production and tags remain untouched.
+- Verified GitHub Pages serves 0aa882a and prepared the annotated rollback tag locally. No release, remote tag or database change.
+- Six Chrome matches passed with the correct build and tier flags. Undo emitted no old messages. Two older recordings reopened and exported unchanged.
+- Reran 200 diagnostics parity checks and 8,240 follow-up checks. All 136 focused tests passed. The complete suite has 26 failures shared with the deployed build and one new static-title failure. Hold for review.
+- Thirty full browser rollouts averaged 3.19 seconds. Full-game sampling cannot reliably fit a one-second decision. Engine 97cfb00 remains unchanged.
 
-REPORT
-# Yami Stage 5 · Does playing one more card help?
+RELEASE REPORT
+# Yami 3d release preparation
 
-14 December 2026 · Review branch only · [Frozen 3d engine 97cfb00](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/97cfb006081970fd09973f5abc37f671ed023510) · [Offline changes](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/caac67a4726405a2433005e4d858cf36a525cad8)
+14 December 2026 JST · [Draft PR #1](https://github.com/ElTomiHub/tomtom-tcg-playmat/pull/1) · [Promotion checklist](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/7a479ced53c75bb2a94ed9592f655bb7cf0cbc31/docs/yami-promotion-checklist.txt) · [Rollout feasibility](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-rollout-feasibility.txt)
 
-**Keep the 3d engine unchanged.** In 90 validation games, playing one setup card before the same attack or end turn lost nine net wins in 5,600 paired trials. The estimate was **−0.2 percentage points, 95% CI −1.7 to +1.4**. The adoption threshold was missed. No Master override was added, so the conditional tier mirrors were skipped. The narrow Rare Candy proposal did not establish replication. None of the three additional card tests supported a new rule.
+**Hold for review.** The six browser checks and 136 focused tests passed. The full suite has 27 failures. One assertion is new to this comparison and expects the old page title. The other 26 also failed on the deployed commit. No merge, deployment, remote tag, main push or Supabase change was made. Release preparation adds documentation and evidence only.
 
-[Preregistered protocol](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5-protocol.txt) · [Decision CSV](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5-decisions.csv) · [Promotion checklist](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-promotion-checklist.txt) · [Changelog](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-phase-2b.txt) · [Combined review packet](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
+## What players will see
 
-## What was tested
+- The Hub shows v2.0, Yami 3d and a short build ID. New recordings include the full engine revision, difficulty, style and planner status.
+- Yami avoids poor search targets, considers usable cards when drawing, protects a thin Bench and handles more evolution and setup opportunities.
+- Casual plays without lookahead. Competitor can plan two steps. Master can plan four and check a possible reply. Yami avoids immediately undoing a switch or retreat unless it improves the board.
+- Undo keeps the restored board in the recording without repeating earlier messages. Previously saved recordings keep their original contents.
 
-The [protocol commit 029b09a](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/029b09a0881eeb59912fa5383da15eccee61917f) preceded sampling. All four panels used disjoint opening seeds, both seats and all three styles at Master. The test used the same five deck fixtures and game engine as [Stage 4](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-4.txt). All 200 source games produced identical traces and winners with diagnostics enabled and disabled.
+The planner covers selected projected knockouts and attach → Energy Switch → attack sequences. It can still miss useful actions. Master won 54.7% against Competitor in the [3d mirror study](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/7a479ced53c75bb2a94ed9592f655bb7cf0cbc31/docs/yami-stage-3d.txt). A clear difficulty gap is still unproven. No Stage 5 proposal qualified.
 
-| Panel | Games | Seeds | Decision positions | Card comparisons | Matched pairs |
-| --- | --- | --- | --- | --- | --- |
-| Setup discovery | 30 | 851001–851030 | 106 | 107 | 2,140 |
-| Setup validation | 90 | 852001–852090 | 280 | 305 | 6,100 |
-| Peter evolution choice | 20 | 853001–853020 | 1 | 1 | 20 |
-| Psy Zoo vs Peter | 60 | 854001–854060 | 1,194 | 1,299 | 25,980 |
-| **Total** | **200** | | **1,581** | **1,712** | **34,240** |
+## Checklist results
 
-Each comparison uses 20 matched future streams. A is the actual 3d move. B is the specified intervention. Both arms use normal 3d play afterwards. The two arms start with the same deck order, prize cards, action budget, pivot history and random seed. Different actions can consume the stream differently. A is shared across alternative cards only at the same decision. This gives 65,860 distinct continuation runs. The actor’s win is the outcome. No draws or transaction rollbacks were observed in these trials.
+The numbers below follow the four verification items, six preparation items and two release or recovery items in the original checklist.
 
-Differences are B minus A in percentage points. Gains and losses count pairs that changed win status. Each card-decision contributes its mean difference over 20 pairs. Uncertainty clusters all repeated observations by original opening seed, using the Stage 4 centered cluster totals, K/(K−1) correction and a two-sided Student t interval with K−1 degrees of freedom. A single opening cannot supply this interval. These conditional effects do not estimate the win rate of repeatedly intervening throughout a game.
+| Item | Result | Evidence or outstanding action |
+|---|---|---|
+| 1. Engine identity | Pass | Last commit touching index.html is [97cfb00](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/97cfb006081970fd09973f5abc37f671ed023510). Git blob cf07978349051a3c093c131db959ea089a56b3f6. Only the stamp and offline materials followed the engine commit. |
+| 2. Stamp and ZIP | Pass | Build script and standalone verifier agree on the full engine SHA. Five decks ready. The preview shows the label and exports a matching Master recording. Digests below. |
+| 3. Stage 5 parity and follow-up | Pass | Reran 200 openings. Diagnostics on and off gave identical traces and winners. All 200 trace hashes matched the originals. All 8,240 locked follow-ups matched. Combining these results with the archived continuation results reproduced all 1,712 decision CSV rows. No policy was adopted. |
+| 4. Review evidence | Supplied | [Changelog](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-phase-2b.txt) · [Review packet](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt) · [Decisions](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/7a479ced53c75bb2a94ed9592f655bb7cf0cbc31/docs/yami-stage-5-decisions.csv) · [Stage 5 report](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/7a479ced53c75bb2a94ed9592f655bb7cf0cbc31/docs/yami-stage-5.txt) |
+| 5. Branches and deployed revision | Pass | Fetched main and yami-phase-2b-stage-1. Before these notes the [review head](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/7a479ced53c75bb2a94ed9592f655bb7cf0cbc31) was 20 commits ahead and zero behind. The last successful Pages deployment and live file both agree with main. |
+| 6. Annotated rollback tag | Local only | Prepared pre-yami-v2-0aa882a at the verified deployment. Remote name absent. Publication and verification of a remote tag are intentionally deferred. |
+| 7. Entire change set | Reviewed | [Production-to-candidate comparison](https://github.com/ElTomiHub/tomtom-tcg-playmat/compare/0aa882af0184a7a2d0ef90e2e51a5b3bbfa71055...7a479ced53c75bb2a94ed9592f655bb7cf0cbc31) and [runtime changes as text](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-3d-runtime.diff.txt). No database migration, new credential, deployment workflow or hosted-service configuration found. |
+| 8. Preserve commit, check stamp and run all tests | **Full suite failed** | Clean checkouts, original engine SHA preserved. Stamp passed. Full test results below. Do not squash, rebase or resolve index.html conflicts without checking the final engine identity and restamping if needed. |
+| 9. Rebuild and extract | Pass | Regenerated the preview, repackaged and extracted it, and verified the full stamp. Also verified the original ZIP contents against an exact Git checkout. The original ZIP remains unchanged. |
+| 10. Browser, saved data and scenarios | Pass within tested scope | Six matches, six verified downloads, two legacy replay checks. Djin turn 15, Iono turn 14 and both historical undo positions passed. See below. |
+| 11. Publish and check fresh and cached clients | Deferred | Requires release approval. No release took place. After promotion, check both clients and verify a new export against the approved stamp, difficulty, style and planner flags. |
+| 12. Recovery | Prepared, not executed | If a blocker appears, stop rollout. Restore the tagged revision through the existing Pages process or a reviewed revert that preserves unrelated work. Verify the deployed SHA, match start and export, then record the incident and both deployment SHAs. |
 
-## 1 · Setup before the same move
+## Verified rollback point
 
-Every validation deck appeared in 36 games, including six per seat and style. The five pairings were Hisui–Iono, Iono–Psy Zoo, Psy Zoo–Djin, Djin–Peter and Peter–Hisui. Of the 90 validation games, 68 supplied at least one testable position. The other 22 contributed no interventions.
+- **0aa882af0184a7a2d0ef90e2e51a5b3bbfa71055** is the production rollback target. The [GitHub Pages deployment](https://api.github.com/repos/ElTomiHub/tomtom-tcg-playmat/deployments/8493142909) names this revision. [Status 24631058193](https://api.github.com/repos/ElTomiHub/tomtom-tcg-playmat/deployments/8493142909/statuses) records success on 12 December at 18:31:20 JST. [Pages job](https://github.com/ElTomiHub/tomtom-tcg-playmat/actions/runs/48958056258/job/150580724565).
+- Two cache-revalidation requests to the [live Hub](https://eltomihub.github.io/tomtom-tcg-playmat/) on 14 December returned HTTP 200. Both response bodies hashed to Git blob fc4416811eeefb2aa2e0212fba366d0c43083fac, identical to index.html at that deployment. A matching file alone cannot distinguish two commits with the same HTML, so the deployment record establishes the SHA.
+- Local annotated tag object 94114de769d7c776d7906cb41257fa1a8542c0aa resolves to that exact commit. A local tag-only Git bundle was successfully imported in a separate repository with access to the underlying commit. The tag stays off GitHub. Recheck the deployed revision and remote tag name before publishing any tag. Never overwrite a tag.
 
-B plays one legal setup card, resolves the real cost and search, then immediately executes the same attack with its original attacker, attack index and Energy payments, or ends the turn as originally chosen. The procedure reserves resources that the saved action requires. Clavel spends the Supporter slot when allowed. There were no separate qualifying non-attack knockouts or positions excluded by the action cap. Knockouts below refer to the outcome of the original attack. The label “setup” does not imply a zero resource cost.
+## Change review and build
 
-At each decision the primary comparison takes the first eligible card in the preregistered order Nest Ball, Electric Generator, Energy Search, Great Ball, Clavel, Ultra Ball. The all-card comparison includes every eligible distinct card independently. Duplicates in hand count once. The first-spot analysis checks sensitivity to repeated decisions in one opening.
+Across the original 83 changed paths, 27 are documents or evidence, 39 are offline scripts and 15 are test files or fixtures. The two runtime files are index.html and assets/hub-build.js. Changes cover branding, recording metadata and log handling, choice and search routines, exact effect lookup caching, hand and Bench evaluation, prize setup, evolution, tier gates, the narrow planner and same-turn move tracking. The production diff adds 766 lines and removes 85 across those two files. Inspection of added runtime lines and a credential-pattern check on changed text found no new secrets. No card set, account flow or schema update is part of this release.
 
-| Comparison | Decisions | Openings | Pairs | A wins | B wins | Gains / losses | B − A, pp [95% CI] |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Discovery · first eligible | 106 | 22 | 2120 | 1620 | 1614 | 102 / 108 | -0.3 [-2.1, 1.5] |
-| Discovery · all cards | 107 | 22 | 2140 | 1623 | 1619 | 106 / 110 | -0.2 [-2.0, 1.6] |
-| Discovery · first spot per opening | 22 | 22 | 440 | 306 | 299 | 32 / 39 | -1.6 [-7.8, 4.6] |
-| Validation · first eligible | 280 | 68 | 5600 | 3617 | 3608 | 425 / 434 | -0.2 [-1.7, 1.4] |
-| Validation · all cards | 305 | 68 | 6100 | 4019 | 3999 | 451 / 471 | -0.3 [-1.8, 1.1] |
-| Validation · first spot per opening | 68 | 68 | 1360 | 759 | 746 | 160 / 173 | -1.0 [-4.6, 2.6] |
+The recording SHA identifies the commit that last changed index.html. It is distinct from the later review and documentation commits. The checked-in stamp and test exports all use **97cfb006081970fd09973f5abc37f671ed023510**.
 
-**Decision.** The primary analysis exceeded the minimum 20 decisions and eight independent openings. A won 3,617/5,600 (64.6%) and B won 3,608/5,600 (64.4%). The lower bound had to be strictly above zero. Neither the primary nor the all-card estimate met that condition. There is no new tier result to report. The [3d mirror comparison](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-3d.txt) remains the relevant prior result.
+- Original [Yami-3d.zip](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/7a479ced53c75bb2a94ed9592f655bb7cf0cbc31/docs/Yami-3d.zip) SHA-256 · 6E2521C5D3677E5F8474D10BEDA8F1D8ABD4DA67C9625D1D959E81C46E44BE93
+- Extracted Yami-3d.html SHA-256 · BE8F8C4B7718A5CDA1FD3F05E4E6DDADCD029FE86B9E1413F813A1BCB0926082
+- Local Windows verification ZIP SHA-256 · 8B51C348CE56589FE53B6096315E074B5E3BEF8900FA64CB12A61B5DE3EEFF70. Git line-ending conversion changed the two stamp lines. Rebuilding with core.autocrlf=false produced HTML byte-identical to the distributed file. Neither archive was substituted for the published preview.
 
-### Individual cards
+Checks used node scripts/stamp-hub-build.cjs --check, node scripts/yami-3c-preview.cjs Yami-3d.html and node scripts/yami-3d-verify.cjs Yami-3d.html with the full engine SHA as the final argument to the verifier.
 
-| Card | Discovery spots / openings | Discovery, pp [95% CI] | Validation spots / openings | A → B wins | No card taken | Validation, pp [95% CI] |
-| --- | --- | --- | --- | --- | --- | --- |
-| Nest Ball | 38 / 8 | +0.3 [-1.4, 2.0] | 143 / 33 | 1979 → 1952 | 320 / 2860 | -0.9 [-3.1, 1.2] |
-| Electric Generator | 1 / 1 | 0.0 [n/a] | 17 / 9 | 260 → 252 | 180 / 340 | -2.4 [-6.4, 1.7] |
-| Energy Search | 5 / 3 | 0.0 [-7.5, 7.5] | 23 / 12 | 309 → 325 | 0 / 460 | +3.5 [0.2, 6.7] |
-| Great Ball | 12 / 4 | -0.8 [-7.3, 5.6] | 13 / 9 | 168 → 169 | 40 / 260 | +0.4 [-14.3, 15.1] |
-| Clavel | 2 / 2 | -2.5 [-34.3, 29.3] | 9 / 6 | 108 → 100 | 0 / 180 | -4.4 [-26.8, 17.9] |
-| Ultra Ball | 49 / 15 | -0.3 [-4.0, 3.4] | 100 / 36 | 1195 → 1201 | 140 / 2000 | +0.3 [-2.0, 2.6] |
+## Full Node results
 
-“No card taken” counts B trials where the acting player’s deck count did not decrease during the setup card. It includes searches without a result and Generator misses. It does not establish that the play had no effect. For instance, a shuffle or discard can still change what happens next.
+Both clean checkouts used Node v24.22.3 and ran every tests/*.test.cjs file using the same Node runner, five concurrent files and the spec reporter. The earlier 390-test subset did not cover the whole repository.
 
-- **Energy Search** gained 16 net wins in 460 validation pairs, all with Iono Fan. Its interval excluded zero in this secondary slice. Discovery had five spots in three games with zero net gain. The gate applied to the pooled policy. This observation is exploratory and receives no rule.
-- **Nest Ball** accounted for 143 validation comparisons and 27 net losses. The pattern varied by deck. Djin lost 32 net wins over 103 decisions and Peter gained five over 40. At seed 852008, turn 15, Landorus used Gaia Crush into Xerneas. Playing Nest Ball first changed 20/20 wins to 9/20. At 852079, turn 5, Dragonite’s Dragon Pulse into Tornadus went from 8/20 to 20/20.
-- **Ultra Ball** gained only six net wins over 2,000 pairs. Its result also depended on timing. At 852047, turn 2, using it before Abra’s Psyshot moved 11/20 to 3/20. At 852037, turn 13, using it before ending the turn moved 3/20 to 14/20. These are illustrative positions selected after analysis.
-- **Clavel** had nine validation positions from six games. That is too little evidence to infer a general rule from the December Iono recording. Generator failed to reduce the deck count in nine of its 17 validation positions.
+| Checkout / scope | Passed | Failed | Skipped or cancelled | Total |
+|---|---:|---:|---:|---:|
+| Deployed 0aa882a | 1,679 | 29 | 0 | 1,708 |
+| Review 7a479ce, engine 97cfb00 | 1,776 | 27 | 0 | 1,803 |
+| Review, Yami and match history only | 136 | 0 | 0 | 136 |
 
-### Validation by original action, deck and style
+The only newly failing test begins at line 54 of tests/attached-energy-display.test.cjs. It expects exactly “Tomtom TCG Hub” in the static title. This candidate adds “· Yami 3d”. The manifest identity assertions pass. Decide whether to update this expectation before promotion. No test was weakened or skipped.
 
-The rows below are overlapping slices of the primary 280 decisions. A knockout attack and a different attack are separate groups. The style comparisons and individual card estimates have no multiple-testing adjustment.
+The 26 shared failures by test file are Brave Bangle (5), Checkup sequencing (1), Darkness deck (1), Dragonair attack (2), Dragonite SIT attack (2), Dratini attack (2), full-match integration (6), hand Energy motion (5), Metal full-match integration (1) and Nemona/Youngster (1). Matching test names establish that these failures were also observed on the deployed revision. They do not establish that gameplay is unaffected. Three failures seen only on the baseline concerned forfeiting, AI Basic selection and the opening announcement. Triage the shared failures before signing off.
 
-| Comparison | Decisions | Openings | Pairs | A wins | B wins | Gains / losses | B − A, pp [95% CI] |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Other attack | 73 | 39 | 1460 | 933 | 907 | 125 / 151 | -1.8 [-5.3, 1.8] |
-| KO attack | 165 | 58 | 3300 | 2367 | 2381 | 228 / 214 | +0.4 [-1.4, 2.2] |
-| end | 42 | 25 | 840 | 317 | 320 | 72 / 69 | +0.4 [-3.7, 4.4] |
-| Iono Fan | 55 | 24 | 1100 | 607 | 611 | 84 / 80 | +0.4 [-2.4, 3.1] |
-| 4 Seasons Djin | 103 | 25 | 2060 | 1509 | 1477 | 139 / 171 | -1.6 [-3.9, 0.8] |
-| Psy Zoo | 55 | 19 | 1100 | 657 | 662 | 92 / 87 | +0.5 [-2.9, 3.8] |
-| Peter Dragonite | 46 | 16 | 920 | 544 | 555 | 91 / 80 | +1.2 [-4.1, 6.5] |
-| Hisui Legends | 21 | 12 | 420 | 300 | 303 | 19 / 16 | +0.7 [-3.8, 5.2] |
-| balanced | 100 | 24 | 2000 | 1245 | 1207 | 102 / 140 | -1.9 [-3.7, -0.1] |
-| control | 86 | 22 | 1720 | 1106 | 1099 | 136 / 143 | -0.4 [-2.9, 2.1] |
-| aggro | 94 | 22 | 1880 | 1266 | 1302 | 187 / 151 | +1.9 [-1.7, 5.6] |
+## Browser smoke tests
 
-An independent replay check repeated the first two B moves in all 8,240 setup trials, including secondary cards. The checker verifies that the setup card left hand, that the saved move was issued exactly and that the attack or end turn resolved. This covers an implicit Active attacker and an explicit Benched attacker. Discovery seed 851008, turn 6, used Ultra Ball while Mr. Mime was Active and then attacked with Alakazam ex’s Dimensional Hand from the Bench. The first version of the offline checker assumed an explicit Active ID. It was corrected before completing the trials. No position was removed to resolve that harness error.
+Google Chrome 158.0.8127.108, headless on Windows, with separate browser storage per case. The full Hub files were served locally to the browser at a loopback origin. Requests to outside services were blocked. Each case used saved 4 Seasons Djin versus Iono Fan decks, Balanced style and the same opening. The player attached Psychic Energy to Tornadus, undid it, attached again, ended the turn and waited for Yami to play. At the start of turn 3 the player forfeited to reach the end screen, saved to history and downloaded the JSON. On phone width, the result and download controls are in Log.
 
-## 2 · Peter Dragonite and Rare Candy
+| Width | Tier | Planner exported | Recording steps | Undo messages | Reattach messages | Result |
+|---|---|---|---:|---:|---:|---|
+| 1440 × 950 | Casual | Off | 12 | 0 | 2 | Pass |
+| 1440 × 950 | Competitor | On | 12 | 0 | 2 | Pass |
+| 1440 × 950 | Master | On | 12 | 0 | 2 | Pass |
+| 390 × 844 | Casual | Off | 12 | 0 | 2 | Pass |
+| 390 × 844 | Competitor | On | 12 | 0 | 2 | Pass |
+| 390 × 844 | Master | On | 12 | 0 | 2 | Pass |
 
-The 20 new Peter games produced **25 natural Dragonair evolutions**. Just one also offered a legal Rare Candy acceleration. The offline comparison used Stage 4’s attack improvement, remaining HP and Peter development terms. It doubled Active attack improvement, used 3d’s visible reply and prize exposure penalties, deducted the existing three-point hand resource value for Candy, and credited available Evolutionary Guidance with the engine’s keep score for its ranked search result. It rejected reductions in a ready Active attack. A tie retains Dragonair. Bench rescue and winning attacks are unaffected because this test only activates at an actual Dratini → Dragonair decision.
+All six downloads carried v2.0, Yami 3d, the full 97cfb00 engine hash, the selected difficulty and Balanced style. The visible lobby stamp was Yami 3d · 97cfb00. Each undo restored the four-entry log and an Active with zero attached Energy. Step 5 recorded the restored board with an empty messages array. Step 6 contained only the two fresh attachment messages. No step carried more than two messages in these matches.
 
-At **853015, turn 4**, Peter had an Active Dratini without Energy against Mr. Mime. The comparator scored Dragonair at 118 versus 217 for Rare Candy into Dragonite on the same Dratini. Guidance was unavailable. A won 17/20 and B won 19/20, with two gains and no losses. That is +10.0 pp in one opening, with **no estimable opening-clustered 95% interval**.
+The recorder compares chronological timestamp and message pairs, keeping only the suffix after the common prefix. The December 13 undo cases at steps 62 and 115 passed. The recorded Djin turn 15 step 96 transfer into Corkscrew Dive and Iono turn 14 step 100 transfer into a 180-damage Chain Bolt knockout passed in the scenario suite.
 
-**Drop the proposed rule.** One opening cannot replicate the earlier finding. This result is insufficient to infer either a general advantage or a disadvantage. Stage 4’s broader +4.2 pp estimate came from 42 legal Candy holds. Its five Dragonair comparisons were a post-hoc subset. Neither is pooled into this test.
+For each width, a separate session running the deployed build locally saved an unstamped game to browser history. Loading 3d at the same origin preserved the saved deck list. Deck Manager opened the old replay and the downloaded JSON matched the old export field for field. These checks used isolated fixture data. They did not exercise a physical phone, live account sync, remote artwork or a deployed 3d cache upgrade.
 
-## 3 · Three card checks on 60 fresh games
+SEPARATE FEASIBILITY NOTE
+# Can Master finish a simulated game in one second?
 
-Peter Dragonite and Psy Zoo faced each other with 30 games per seat and ten per seat and style. Hatterene V and Pokémon Catcher were measured for Psy Zoo. Lucky Ice Pop was measured for Peter. Each B arm plays the held card with the Stage 4 legal target selector and resumes normal play. Catcher and Ice Pop keep their real coin flips. These checks allow Yami to choose its next move freely after B.
+14 December 2026 · [Yami 3d](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/97cfb006081970fd09973f5abc37f671ed023510) · [Individual timings](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-rollouts.csv)
 
-| Comparison | Decisions | Openings | Pairs | A wins | B wins | Gains / losses | B − A, pp [95% CI] |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Hatterene V | 306 | 30 | 6120 | 3387 | 3268 | 341 / 460 | -1.9 [-4.2, 0.4] |
-| Lucky Ice Pop | 359 | 42 | 7180 | 3467 | 3498 | 485 / 454 | +0.4 [-0.6, 1.5] |
-| Pokémon Catcher | 634 | 55 | 12680 | 6825 | 6785 | 1094 / 1134 | -0.3 [-2.2, 1.6] |
+**Budget for zero guaranteed full games per decision.** Chrome took 3.19 seconds on average for one Master versus Master game. Only 5 of 30 finished within a second. At that speed a single browser thread averages 0.31 full games per second. Comparing just two candidate moves with one full game each would cost about 6.38 seconds on average.
 
-| Card | Stage 4, pp [95% CI] | Stage 5, pp [95% CI] | First hold each turn, pp [95% CI] | Most common non-play reason |
-| --- | --- | --- | --- | --- |
-| Hatterene V | +1.9 [−5.0, +8.9] | -1.9 [-4.2, 0.4] | -1.5 [-4.9, 1.8] | NO_RULE × 168 |
-| Lucky Ice Pop | +3.9 [−3.1, +10.8] | +0.4 [-0.6, 1.5] | +1.1 [-0.2, 2.4] | OUTRANKED × 257 |
-| Pokémon Catcher | +2.7 [+0.2, +5.2] | -0.3 [-2.2, 1.6] | -0.9 [-2.9, 1.2] | OUTRANKED × 419 |
+| Elapsed time | Mean | Median | 95th percentile | Slowest |
+|---|---:|---:|---:|---:|
+| Setup through game end | 3.19 s | 3.53 s | 6.69 s | 6.97 s |
+| After opening setup | 2.97 s | 3.32 s | 6.19 s | 6.72 s |
 
-Catcher’s earlier positive Psy Zoo interval did not repeat. Its Stage 4 comparison covered different opponents. This new sample estimates Psy Zoo against Peter specifically. Hatterene V frequently had no firing rule, yet forcing it lost 119 net wins. Lucky Ice Pop gained 31 net wins, with uncertainty extending below zero. All three first-hold-per-turn sensitivity intervals also include zero. **No rule qualifies.**
+**How I measured it.** Headless Google Chrome 158.0.8127.108 on Windows, Ryzen 9 6900HX, one game at a time. The extracted 3d preview ran its own rules and Master decisions for both seats. The existing test harness supplied seeded setup, scripted prompts and seat changes. Rendering, animations and deliberate thinking delays were disabled. Browser performance.now() measured the game inside the page, excluding navigation and the automation connection. No engine or planner code changed.
 
-## 4 · Verification and review boundary
+After three warm-ups, seeds 1426030–1426059 covered Djin/Iono, Iono/Hisui, Hisui/Psy Zoo, Psy Zoo/Peter and Peter/Djin (DI, IH, HZ, ZP, PD). Each matchup used all three styles twice. All 30 games finished with zero rollbacks, averaging 15.7 turns and 61 dispatcher steps. Percentiles use nearest rank.
 
-- All 390 review tests passed with zero skips. Seven new tests cover sampling, setup priority, eligibility and thresholds, the Benched attack, end turn, Candy and plain-text review exports.
-- The extracted standalone 3d preview matched the packaged build, loaded five ready deck lists and produced a Master recording with the full 97cfb00 hash and planner flag in the browser test harness. No new browser build was needed.
-- The review code changes are offline only. No changes were made to production, difficulty tiers, card behavior, the planner, database or tags. The conditional mirror seeds 855001–855020 remain unused. See the [promotion checklist](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-promotion-checklist.txt) for the remaining release checks.
+These are opening-to-finish costs on one desktop. Late-game continuations may be shorter. Hidden-card sampling, copying a decision state and phone hardware were not measured. If more lookahead is worth exploring, benchmark short continuations with a time limit and keep the existing choice when time runs out. Full games remain useful offline.
 
-## Reproduce
-
-From a clean review checkout with Node and a fresh stage5 directory, run the following. Worker count affects throughput only. The scripts pin the 3d engine blob, verify saved actions and check snapshot identities. Resume only with the same engine and scripts.
-
-```sh
-node scripts/yami-stage5-collect.cjs 9
-node scripts/yami-stage5-trials.cjs 12
-node scripts/yami-stage5-verify.cjs
-node scripts/yami-stage5-report.cjs
-node --test tests/*.test.cjs
-```
-
-Each CSV row identifies the panel, opening seed, ordered pairing, style, deck, turn, decision and first continuation seed. Pairing codes H, I, Z, D and P denote Hisui, Iono, Psy Zoo, Djin and Peter. The first continuation seed is 610000000 + 20 × (1000 × zero-based game index + snapshot index). Priority 1 identifies the primary setup choice. Columns a and b are wins out of 20. The repeated and fromBench fields count verified repetitions. A resolver target means no specific target had to be supplied before the engine applied that card’s normal selection procedure.
-
-**Review stop.** Keep the current build and review these results before any promotion.
-
-
-# Stage 5 protocol · frozen before sampling
-
-13 December 2026 · Review branch only · Baseline cb72a72b79e46664b9e99f6faa163323710aa969 · Yami 3d engine 97cfb006081970fd09973f5abc37f671ed023510
-
-## Fixed samples
-
-Use the five Stage 4 fixtures H (Hisui Legends), I (Iono Fan), Z (Psy Zoo), D (4 Seasons Djin), P (Peter Dragonite). Both sides play Master. Rotate aggro, balanced and control. Alternate seats. Use each opening seed once.
-
-| Panel | New seed range | Design |
-| --- | --- | --- |
-| Setup discovery | 851001–851030 | Six rounds of HI, IZ, ZD, DP, PH |
-| Setup validation | 852001–852090 | Eighteen rounds of the same pairs, 36 games per deck |
-| Dragonair vs Rare Candy | 853001–853020 | Peter against H, I, Z, D five times each |
-| Card extensions | 854001–854060 | Peter vs Psy Zoo, 60 games, 30 seats each |
-| Conditional mirrors | 855001–855020 | Only if setup qualifies. Reuse each opening across five decks, three styles, two seats and both builds for each tier pair. |
-
-Do not tune the decision logic on either panel. Keep the discovery and validation estimates separate. Collect using the 3d decision pipeline, then compare traces and winners with diagnostics off. Use 20 matched future streams per eligible comparison, indexed from 610000000 by (global opening index × 1000 + within-game snapshot index) × 20. Preserve deck order, prizes, perspective, turn budget and no-undo history. Reuse A only within the same decision. An illegal action, mismatched baseline or rollback is a data integrity error to investigate before reporting.
-
-## Before an attack or end turn
-
-For each actual attack (including KOs), immediate knockout action or explicit end turn, consider each distinct legal named setup card. An earlier setup step toward a possible future KO does not itself count as a knockout. Reserve any Supporter slot and cards required for A. Require room for both actions in the engine budget. A executes the saved decision. B uses one eligible card through the real resolver and immediately repeats A, with the same attacker, attack index and payments or the same end turn. Preserve the move even on a whiff. Resume ordinary 3d policy after that. Never insert another setup action between those moves.
-
-The primary pool represents one implementable choice per decision. Take the first eligible card in the fixed order Nest Ball, Electric Generator, Energy Search, Great Ball, Clavel, Ultra Ball. This ordering puts direct development first and pays a Supporter slot or two discards last. Test all other eligible cards independently against the same A as secondary comparisons. Report both the one-per-decision and all-card pools. No selection by simulated outcome.
-
-**Adoption requires a validation lower two-sided 95% confidence bound strictly above zero, at least 20 distinct decisions and eight independent opening games in the primary pool.** Only on success, implement the locked order for Master on the review branch and compare against 3d over 600 paired games per tier matchup, using swapped seats. Otherwise leave gameplay and tiers untouched and skip the conditional mirrors.
-
-## Rare Candy and card extensions
-
-- Evaluate only legal Candy alternatives when the actual Peter action is a normal Dratini → Dragonair evolution. Keep higher priorities including Bench rescue and guaranteed prizes. Rank legal accelerations using the Stage 4 attack, HP and Peter development comparison, accounting for prize exposure, the extra card spent and available Evolutionary Guidance. Require strict improvement over the actual Dragonair target. Do not force an unrelated Candy play. Record no-op and trigger counts. Retire the proposal unless the independent triggered comparison has a positive lower 95% bound across multiple openings. No trigger or one opening cannot establish replication.
-- Separately test Hatterene V and Pokémon Catcher for Psy Zoo and Lucky Ice Pop for Peter. Use the Stage 4 legal-hold definition and targets. B plays the card immediately and then resumes normal policy. Preserve flips. Evaluate the 60 new games alone. No proposal without a positive lower 95% bound. Report Stage 4 alongside, without pooling old trials into a new estimate.
-
-## Inference and release
-
-Measure the original actor’s win indicator, with draws a non-win. Compute B minus A per decision over the 20 pairs. Use the Stage 4 cluster estimator, grouping all repeats within an opening seed and using Student t with K−1 degrees of freedom. A missing or degenerate interval cannot pass. Report sample sizes, wins, paired gains and losses, confidence intervals, diagnostics parity and rollbacks. Secondary comparisons are descriptive. Publish the checklist and review evidence. Stop before any production promotion.
-
-
-# Yami promotion checklist · Stage 5
-
-13 December 2026 · Review candidate [Yami 3d, 97cfb00](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/97cfb006081970fd09973f5abc37f671ed023510) · [Evidence](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5.txt)
-
-**Status · awaiting review.** Stage 5 did not qualify a gameplay change. This checklist covers a possible promotion of the already tested 3d engine. Production, deployments, tags and Supabase have not been changed.
-
-## Verified on the review branch
-
-- [x] Confirm the candidate engine is `97cfb006081970fd09973f5abc37f671ed023510`. The Git blob for index.html is `cf07978349051a3c093c131db959ea089a56b3f6`. The Stage 5 work changes only offline scripts, tests and review documents.
-- [x] Verify the stamp in assets/hub-build.js and the extracted preview using the full engine hash. All five decks are ready in the browser test harness. A new Master recording reports the same hash, Yami 3d and planner enabled. The preview ZIP SHA-256 is `6E2521C5D3677E5F8474D10BEDA8F1D8ABD4DA67C9625D1D959E81C46E44BE93`.
-- [x] Compare Stage 5 opening traces and winners with diagnostics enabled and disabled. Verify the exact follow-up move for every setup comparison. Keep the Stage 5 proposals out of the candidate.
-- [x] Supply the [changelog](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-phase-2b.txt), [review packet](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt) and [decision evidence](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5-decisions.csv).
-
-## Before promotion, only after approval
-
-- [ ] Fetch the current main and review heads. Main was `0aa882af0184a7a2d0ef90e2e51a5b3bbfa71055` during this review. Verify the actual deployed Pages commit separately. Reconcile any differences before selecting a rollback point.
-- [ ] Create an annotated rollback tag on the verified, known-good production SHA. Use a unique name such as `pre-yami-v2-0aa882a` only if that is still the deployed SHA. Push that tag and verify its dereferenced SHA on GitHub. Record the Pages run and rollback tag in the release notes. Never overwrite an existing tag.
-- [ ] Review the full production-to-candidate diff, including earlier phases. Keep public release notes focused on visible changes, version, recording fix and known limitations. Retain the review changelog and plain-text evidence. Confirm there are no database migrations or new credentials in the release.
-- [ ] Preserve the tested index.html commit where possible. In a clean checkout, run `node scripts/stamp-hub-build.cjs --check` and the complete Node test suite. A squash, rebase or conflict resolution can change the commit attached to index.html. In that case regenerate the stamp after committing the engine, commit the stamp separately and verify the new candidate again.
-- [ ] Regenerate the standalone build, extract the release ZIP and run `node scripts/yami-3d-verify.cjs Yami-3d.html FULL_ENGINE_SHA`. Confirm the file, visible label and exported recording agree. Recheck the ZIP digest if repackaged.
-- [ ] Smoke-test desktop and phone in a real browser. Start a match at each tier, confirm the planner flag is off for Casual, play through a turn, undo and export. Confirm undo saves only new log messages. Check Djin T15 and Iono T14 against the recorded scenarios. Verify saved decks and existing recordings still open.
-
-## Release and recovery
-
-- [ ] After release approval, publish the reviewed revision via the existing Pages process. Verify the deployed build in a fresh tab and in an existing cached session. Start another match, export the recording and compare the full hash, label, difficulty, style and planner flags with the approved candidate.
-- [ ] If gameplay blocks, the stamp is wrong, recordings fail or a major regression appears, pause rollout. Restore the known-good tagged revision through the existing deployment path or a reviewed revert. Preserve unrelated later work and avoid rewriting main history. Verify the restored build, match start and export, then document the incident and both deployment SHAs.
+EARLIER REVIEW
+https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/7a479ced53c75bb2a94ed9592f655bb7cf0cbc31/docs/yami-review-latest.txt
+https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/7a479ced53c75bb2a94ed9592f655bb7cf0cbc31/docs/yami-stage-3d.txt
+https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/7a479ced53c75bb2a94ed9592f655bb7cf0cbc31/docs/yami-stage-4.txt
+https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/7a479ced53c75bb2a94ed9592f655bb7cf0cbc31/docs/yami-stage-5.txt
 
 CODE CHANGES
-Unified diff of the engine and related files. Documentation is above.
-
-diff --git a/scripts/yami-review.cjs b/scripts/yami-review.cjs
-index b8b1495..85cce04 100644
---- a/scripts/yami-review.cjs
-+++ b/scripts/yami-review.cjs
-@@ -4,22 +4,32 @@
- const fs=require('node:fs'),{execFileSync}=require('node:child_process');
- function packet(base,engine,report,changelog,patch){
-   const entry=changelog.split(/^## /m)[1];
--  if(!entry || !patch.includes('diff --git a/index.html'))throw Error('Missing changelog or engine diff');
-+  if(!entry || !/^diff --git a\/(?:index\.html |scripts\/|tests\/|assets\/hub-build\.js )/m.test(patch))
-+    throw Error('Missing changelog or code diff');
-   return ['Tomtom TCG Hub • Yami review', 'Baseline '+base, 'Engine '+engine,
-     '', 'UPDATED CHANGELOG', '## '+entry.trim(), '', 'REPORT', report.trim(), '',
--    'CODE CHANGES', 'Unified diff of the engine, scripts, tests and recording stamp. Documentation is above.', '',
-+    'CODE CHANGES', patch.includes('diff --git a/index.html') ?
-+      'Unified diff of the engine and related files. Documentation is above.' :
-+      'The engine is unchanged. The diff covers the offline tools, tests and any stamp changes.', '',
-     patch.trimEnd(),''].join('\n');
- }
-+function writeReview(base,engine,report,changelog,patch,out){
-+  const content=fs.readFileSync(report,'utf8');
-+  const data=packet(base,engine,content,changelog,patch);
-+  // Raw text is readable by reviewers without access to GitHub's HTML view.
-+  if(/\.md$/i.test(report))fs.writeFileSync(report.replace(/\.md$/i,'.txt'),content);
-+  fs.writeFileSync(out,data);
-+}
- if(require.main===module){
-   const [baseline,report,revision='HEAD',out='docs/yami-review-latest.txt']=process.argv.slice(2);
-   if(!baseline||!report)throw Error('Usage: node scripts/yami-review.cjs BASE docs/report.md [ENGINE] [output.txt]');
-   const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:8*1024*1024});
-   const rev=ref=>git('rev-parse','--verify','--end-of-options',ref+'^{commit}').trim();
--  const base=rev(baseline),engine=rev(revision);
-+  const base=rev(baseline),code=rev(revision);
-+  const engine=git('log','-1','--format=%H',code,'--','index.html');
-   const diff=(...args)=>git('diff','--no-color','--no-ext-diff',...args);
--  const patch=diff(base,engine,'--','index.html','scripts','tests')+
-+  const patch=diff(base,code,'--','index.html','scripts','tests')+
-     diff(base,'--','assets/hub-build.js');
--  fs.writeFileSync(out,packet(base,engine,fs.readFileSync(report,'utf8'),
--    fs.readFileSync('docs/yami-phase-2b.md','utf8'),patch));
-+  writeReview(base,engine,report,fs.readFileSync('docs/yami-phase-2b.md','utf8'),patch,out);
- }
--module.exports={packet};
-+module.exports={packet,writeReview};
-diff --git a/scripts/yami-stage5-collect.cjs b/scripts/yami-stage5-collect.cjs
+Release preparation adds no application or test changes. The following is the cumulative runtime diff from the verified Pages revision to the review build, including the stamp. Offline studies, fixtures and documentation are separate.
+diff --git a/assets/hub-build.js b/assets/hub-build.js
 new file mode 100644
-index 0000000..c569341
+index 0000000..5dec3de
 --- /dev/null
-+++ b/scripts/yami-stage5-collect.cjs
-@@ -0,0 +1,92 @@
-+// Offline only. See docs/yami-stage-5-protocol.md for the locked samples.
-+const fs=require('node:fs'),assert=require('node:assert/strict');
-+const {createHash}=require('node:crypto');
-+const {isMainThread,parentPort}=require('node:worker_threads');
-+const {play}=require('./yami-playtest.cjs');
-+const {fixture}=require('./yami-profiles.cjs');
-+const {instrument}=require('./yami-audit.cjs');
-+const {pack,pending,finish}=require('./yami-stage4-collect.cjs');
-+const {read,save,pool,digest}=require('./yami-3b-lab.cjs');
-+const setup=['Nest Ball','Electric Generator','Energy Search','Great Ball','Clavel','Ultra Ball'];
-+const extensions=['Hatterene V','Lucky Ice Pop','Pokémon Catcher'];
-+const games=[],root='stage5/';
-+const file=(dir,id)=>root+dir+'/'+id+'.gz';
-+function schedule(panel,start,pairs,rounds){
-+  for(let i=0;i<rounds;i++)for(const [k,pair] of pairs.entries()){
-+    games.push({panel,seed:start+i*pairs.length+k,style:['aggro','balanced','control'][(i+k)%3],
-+      pair:(i+k)%2?pair[1]+pair[0]:pair});
-+  }
-+}
-+for(const [panel,start,n] of [['discovery',851001,6],['validation',852001,18]])
-+  schedule(panel,start,['HI','IZ','ZD','DP','PH'],n);
-+schedule('candy',853001,['PH','PI','PZ','PD'],5);
-+schedule('extension',854001,['PZ'],60);
-+function pin(){
-+  const html=fs.readFileSync('index.html','utf8').replace(/\r?\n/g,'\r\n');
-+  const blob=createHash('sha1').update('blob '+Buffer.byteLength(html)+'\0').update(html).digest('hex');
-+  assert.equal(blob,'cf07978349051a3c093c131db959ea089a56b3f6','Run in a clean Yami 3d checkout');
-+  return blob;
-+}
-+function keep(s,a,step,job,after){
-+  const p=s.game.players.codex;
-+  const legal=s.observations.filter(x=>x.legal&&x.reason!=='SELECTED');
-+  if(job.panel==='extension')return legal.filter(o=>o.card==='Lucky Ice Pop'?p.deckName==='Peter Dragonite':/Psy Zoo/.test(p.deckName));
-+  if(job.panel==='candy')return a.type==='evolve'&&a.card.name==='Dragonair'&&a.target.name==='Dratini'?
-+    legal.filter(x=>x.card==='Rare Candy'):[];
-+  const ko=step.log.some(m=>/was Knocked Out/i.test(m))&&after.players.codex.prizes.length<p.prizes.length;
-+  s.ko=ko;s.guaranteed=!!a.guaranteedKnockout;
-+  if(!['attack','end_turn'].includes(a.type)&&!ko)return [];
-+  s.kind=a.type==='attack'?'attack':a.type==='end_turn'?'end':'otherKO';
-+  if(s.count>=24)return [];
-+  return legal.filter(x=>!(x.card==='Clavel'&&a.type==='supporter')&&x.id!==a.card?.id)
-+    .sort((a,b)=>setup.indexOf(a.card)-setup.indexOf(b.card));
-+}
-+async function collect(i){
-+  const job=games[i],snaps=[],info={dragonair:0,attacks:0,ends:0,otherKO:0,capped:0};
-+  const wanted=job.panel==='candy'?['Rare Candy']:job.panel==='extension'?extensions:setup;
-+  const settings={cache:true,yamiDifficulty:'master',yamiStyle:job.style};
-+  const r=await play(fixture(job.pair),job.seed,true,{...settings,audit:h=>{
-+    const audit=instrument(h);let snap;
-+    return {before(s){
-+      const q=audit.before(s);
-+      snap=pending(h,q.options,wanted);
-+      return q;
-+    },after(q,a,step){
-+      const classified=audit.after(q,a,step);
-+      if(a?.type==='evolve'&&a.card.name==='Dragonair')info.dragonair++;
-+      if(a?.type==='attack')info.attacks++;
-+      if(a?.type==='end_turn')info.ends++;
-+      if(snap&&a){
-+        finish(snap,classified,a);
-+        snap.observations=keep(snap,a,step,job,h.api.state());
-+        if(snap.kind==='otherKO')info.otherKO++;
-+        if(snap.kind&&snap.count>=24)info.capped++;
-+        if(snap.observations.length)snaps.push(pack(snap));
-+      }
-+      return classified;
-+    }};
-+  }});
-+  assert(!r.error,r.error);
-+  const plain=await play(fixture(job.pair),job.seed,false,settings);
-+  assert(!plain.error,plain.error);
-+  assert.equal(digest(plain.trace),digest(r.trace));assert.equal(plain.winner,r.winner);
-+  save(file('snap',i),{job,info,snaps,digest:digest(r.trace)});
-+  return snaps.length;
-+}
-+function batches(){
-+  return games.map((job,i)=>{
-+    const batch=read(file('snap',i));assert.deepEqual(batch.job,job);
-+    assert(batch.snaps.length<1000);return batch;
-+  });
-+}
-+if(require.main===module){
-+  if(isMainThread){
-+    pin();fs.mkdirSync(root+'snap',{recursive:true});
-+    const queue=games.map((_,i)=>i).filter(i=>!fs.existsSync(file('snap',i)));
-+    pool('collect',queue,Number(process.argv[2]||6),{script:__filename})
-+      .catch(e=>{console.error(e);process.exit(1)});
-+  }else parentPort.on('message',async i=>{
-+    try{parentPort.postMessage(await collect(i));}catch(e){parentPort.postMessage({i,error:e.stack})}
-+  });
-+}
-+module.exports={games,root,file,keep,setup,extensions,pin,batches};
-diff --git a/scripts/yami-stage5-action.cjs b/scripts/yami-stage5-action.cjs
-new file mode 100644
-index 0000000..5866a78
---- /dev/null
-+++ b/scripts/yami-stage5-action.cjs
-@@ -0,0 +1,89 @@
-+// Offline VM only. Installed after the existing Stage 4 target adapter.
-+function intervene(){
-+  const lab=globalThis.lab, choose=chooseLocalAiAction;
-+  function candy(base,id){
-+    const p=player('codex'),foe=player('you'),board=[p.active,...p.bench];
-+    const item=p.hand.find(c=>c.id===id),natural=p.hand.find(c=>c.id===base.card);
-+    const dratini=board.find(c=>c.id===base.target);
-+    if(base.type!=='evolve'||natural?.name!=='Dragonair'||dratini?.name!=='Dratini'||
-+       !hasPeterDragoniteStrategy()||!canEvolveNormally('codex',natural,dratini)||
-+       !item||!canPlayTrainerEffect(item,'codex'))throw Error('Invalid Candy comparator');
-+    const hp=c=>effectivePokemonHp(c)-Number(c.damage||0);
-+    const attack=c=>Math.max(0,aiBestAttackScore(c));
-+    function score(c,t){
-+      const next={...c,id:t.id,energy:t.energy,tools:t.tools,damage:t.damage,conditions:[],
-+        cannotAttackUntilTurn:t.cannotAttackUntilTurn,evolutionStack:[...t.evolutionStack,t],evolvedTurn:game.turnNumber};
-+      const active=t===p.active;
-+      const nextBoard={...p,active:active?next:p.active,bench:p.bench.map(x=>x===t?next:x),
-+        hand:p.hand.filter(x=>x!==c&&(c===natural||x!==item))};
-+      const exposure=x=>!active||hp(x)>aiVisibleReplyDamage(x,true)?0:
-+        (!p.bench.length||foe.prizes.length<=prizeCountFor(x)?2000:90*prizeCountFor(x));
-+      const oldRisk=exposure(t),oldAttack=attack(t);
-+      const development=peterDragoniteDevelopmentScore(c,board);
-+      return aiProjectBoard(nextBoard,foe,()=>{
-+        const gain=attack(next)-oldAttack;
-+        // Use the existing Peter search rank and keep score for usable Guidance.
-+        let guidance=0;
-+        if(c===natural&&next.energy.length&&availablePokemonAbilities(next,'codex')
-+          .some(a=>pokemonAbilityEffectType(next,a)==='search_evolution_pokemon')){
-+          const pick=rankPeterDragoniteSearch(p.deck.filter(x=>x.meta?.category==='Pokemon'&&!basicPokemon(x)),1)[0];
-+          if(pick)guidance=Math.max(0,aiCardKeepScore(pick));
++++ b/assets/hub-build.js
+@@ -0,0 +1,2 @@
++// Generated by scripts/stamp-hub-build.cjs from the last index.html commit.
++window.TCG_HUB_COMMIT = '97cfb006081970fd09973f5abc37f671ed023510';
+diff --git a/index.html b/index.html
+index fc44168..cf07978 100644
+--- a/index.html
++++ b/index.html
+@@ -6,11 +6,12 @@
+   <meta name="apple-mobile-web-app-title" content="Tomtom TCG Hub">
+   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+   <meta name="theme-color" content="#082d5f">
+-  <title>Tomtom TCG Hub</title>
++  <title>Tomtom TCG Hub · Yami 3d</title>
+   <script src="assets/recovery-redirect.js"></script>
+   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
+   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
+   <link rel="manifest" href="manifest.webmanifest?v=2">
++  <script src="assets/hub-build.js?v=stage3d"></script>
+   <link rel="stylesheet" href="playmat.css?v=hub41">
+ </head>
+ <body>
+@@ -21,7 +22,7 @@
+   <main class="app-shell">
+     <svg class="type-symbol-definitions" width="0" height="0" aria-hidden="true"><defs><symbol id="lobby-fire" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2c1 5-4 5-3 9-2-1-3-3-3-4-4 5-4 10 0 13 5 4 13 1 13-5 0-4-3-7-5-9 1 4-1 5-2 5 2-4 1-7 0-9Z"/></symbol><symbol id="lobby-water" viewBox="0 0 24 24"><path fill="currentColor" d="M19 2C9 5 4 11 4 16a8 8 0 0 0 16 0c0-5-5-5-4-9l3-5Z"/></symbol><symbol id="lobby-grass" viewBox="0 0 24 24"><path fill="currentColor" d="M20 3C9 3 4 8 4 15c0 3 2 5 5 5l3-5-5-1 1-2 5 1 3-4 1 1-3 5 4-1v2l-5 1-3 5c9-2 13-9 10-19Z"/></symbol><symbol id="lobby-lightning" viewBox="0 0 24 24"><path fill="currentColor" d="M14 1 4 14h7l-2 9 11-14h-7Z"/></symbol><symbol id="lobby-psychic" viewBox="0 0 24 24"><path fill="currentColor" d="M1 12q11-13 22 0Q12 25 1 12Zm3 0q8 8 16 0Q12 4 4 12Zm4 0a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z"/></symbol><symbol id="lobby-fighting" viewBox="0 0 24 24"><path fill="currentColor" d="M3 11h4V5h3v7h2V3h3v9h2V5h3v7l-2 8H7l-5-5v-3Z"/></symbol><symbol id="lobby-metal" viewBox="0 0 24 24"><path fill="currentColor" d="M4 5h7L8 8H5l-2 4-2-3Zm9 0h7l3 4-2 3-2-4h-3Zm8 9 2 3-3 4h-6l2-3h3ZM3 14l2 4h3l2 3H4l-3-4ZM9 9h6l2 4-5 6-5-6Z"/></symbol><symbol id="lobby-darkness" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10c0-2-1-5-3-7 1 5-4 8-8 6C7 9 8 4 12 2Z"/></symbol><symbol id="lobby-dragon" viewBox="0 0 24 24"><path fill="currentColor" d="M22 5C12 2 3 7 3 13c0 6 7 9 13 8l-5-5 6 3-2-5 5 1-3-5 5-2Z"/></symbol><symbol id="lobby-colorless" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/></symbol><symbol id="lobby-fairy" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13Z"/></symbol></defs></svg>
+     <header class="topbar">
+-      <a class="brand" id="homeBtn" href="./" aria-label="Tomtom TCG Hub home"><img class="brand-mark" src="logo.png" alt=""><div>Tomtom TCG Hub</div></a>
++      <a class="brand" id="homeBtn" href="./" aria-label="Tomtom TCG Hub v2.0 · Yami 3d home"><img class="brand-mark" src="logo.png" alt=""><div>Tomtom TCG Hub&nbsp;<span class="hub-version" style="color:#f3c75c;font-size:.85em;letter-spacing:.03em">v2.0</span><span id="yamiBuildLabel" style="display:block;color:#f3c75c;font-size:11px;letter-spacing:.04em;line-height:1.25">Yami 3d</span></div></a>
+       <div class="top-actions"><details class="playmat-settings" id="playmatSettings">
+         <summary class="btn small" id="playmatSettingsLabel">Settings</summary>
+         <div class="playmat-settings-panel">
+@@ -518,6 +519,10 @@
+   <script src="assets/library-sync.js?v=11"></script>
+   <script>
+     const $ = (id) => document.getElementById(id);
++    const YAMI_BUILD_LABEL = 'Yami 3d';
++    if (window.TCG_HUB_COMMIT && $('yamiBuildLabel')) {
++      $('yamiBuildLabel').textContent = YAMI_BUILD_LABEL + ' · ' + window.TCG_HUB_COMMIT.slice(0,7);
++    }
+     const requestedDuelRoom = window.location?.search ? new URLSearchParams(window.location.search).get('duel') : '';
+     const onlineDuelRoom = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(requestedDuelRoom || '') ? requestedDuelRoom : '';
+     if (onlineDuelRoom) {
+@@ -7912,6 +7917,10 @@
+         });
+       } finally { db.close(); }
+     }
++    function matchAiFlags() {
++      return {difficulty:game.yamiDifficulty || (game.yamiStyle ? 'competitor' : null),
++        style:game.yamiStyle || null,planner:!!aiPlanProfile(game.yamiDifficulty || (game.yamiStyle?'competitor':null))};
++    }
+     function startMatchRecording() {
+       if (!game?.matchHistory?.id || !['setup','play'].includes(game.phase) ||
+           matchCheckpointBusy() || matchRecording?.record.id === game.matchHistory.id) return;
+@@ -7919,9 +7928,10 @@
+       matchRecording = {
+         record: {
+           kind:'pokemon-tcg-match-recording', version:1, id:game.matchHistory.id,
++          hubVersion:'v2.0',buildLabel:YAMI_BUILD_LABEL,commitHash:window.TCG_HUB_COMMIT || null,aiFlags:matchAiFlags(),
+           recordedAt:new Date().toISOString(), decks:{...game.deckIds}, cards:[], steps:[]
+         },
+-        cardKeys:new Map(), lastState:'', lastLog:'', nextStep:Date.now()*1000,
++        cardKeys:new Map(), lastState:'', recordedLog:[], nextStep:Date.now()*1000,
+         knockoutIds:new Set(game.matchHistory.knockouts.map(event=>event.id).filter(Boolean))
+       };
+     }
+@@ -7964,11 +7974,14 @@
+       const knockoutIds = game.matchHistory.knockouts.map(event=>event.id).filter(Boolean);
+       const newKnockouts = knockoutIds.filter(id=>!draft.knockoutIds.has(id));
+       const stateKey = JSON.stringify([state,knockoutIds]);
+-      const logKey = entry => entry ? JSON.stringify([entry.time,entry.message]) : '';
+-      const newest = logKey(game.log[0]);
+-      if (stateKey !== draft.lastState || newest !== draft.lastLog) {
+-        const prior = game.log.findIndex(entry=>logKey(entry)===draft.lastLog);
+-        const messages = draft.lastState ? game.log.slice(0,prior < 0 ? undefined : prior).reverse().map(entry=>entry.message) :
++      // The live log is newest-first. Undo can remove the last recorded
++      // event entirely. Compare the chronological prefix instead of resending
++      // the whole log when that event disappears. Equal repeated entries count.
++      const keys = game.log.map(entry=>JSON.stringify([entry.time,entry.message])).reverse();
++      let shared = 0;
++      while (shared < keys.length && keys[shared] === draft.recordedLog[shared]) shared++;
++      if (stateKey !== draft.lastState || shared !== keys.length || shared !== draft.recordedLog.length) {
++        const messages = draft.lastState ? game.log.slice(0,keys.length-shared).reverse().map(entry=>entry.message) :
+           ['Recording started'];
+         // Preserve the opening and final state if a very long match reaches the limit.
+         if (record.steps.length >= 2000) { record.steps.splice(1,1); record.truncated = true; }
+@@ -7976,7 +7989,7 @@
+           ...(newKnockouts.length ? {knockoutIds:newKnockouts} : {})});
+         draft.knockoutIds = new Set(knockoutIds);
+         draft.lastState = stateKey;
+-        draft.lastLog = newest;
++        draft.recordedLog = keys;
+       }
+       if (game.phase !== 'finished') return;
+       matchRecording = null;
+@@ -7986,6 +7999,7 @@
+         record.yamiStyle = game.yamiStyle;
+         record.yamiDifficulty = game.yamiDifficulty || 'competitor';
+       }
++      record.aiFlags=matchAiFlags();
+       pendingRecording = record;
+       $('saveMatchRecordingBtn').hidden = false;
+       $('saveMatchRecordingBtn').disabled = false;
+@@ -10954,14 +10968,14 @@
+       const deck = player(side)?.deck || [];
+       return cards.length && cards.every(card => deck.includes(card)) ? deck.slice() : cards.slice();
+     }
+-    function aiInspectedCardChoices(cards, count) {
++    function aiInspectedCardChoices(cards, count, minimum = 0) {
+       if (game?.yamiDifficulty === 'casual') return cards.slice(0,count);
+       const selected = [];
+       while (selected.length < Math.min(count,cards.length)) {
+         const score = card => aiCardKeepScore(card) - selected.filter(pick => cleanCardKey(pick.name) === cleanCardKey(card.name)).length *
+           (game?.yamiDifficulty === 'master' ? 4 : 2);
+         const next = cards.filter(card => !selected.includes(card)).sort((a,b) => score(b)-score(a))[0];
+-        if (!next) break;
++        if (!next || selected.length>=minimum && score(next)<0) break;
+         selected.push(next);
+       }
+       return selected;
+@@ -10999,7 +11013,7 @@
+       maxCount = Math.min(maxCount, cards.length);
+       const scripted = engineTestChoice('cards', { side, title, candidates: cards, visibleCards, minCount, maxCount });
+       if (scripted.handled) return Promise.resolve(scripted.value).then(value => normalizeScriptedCards(value, cards, minCount, maxCount));
+-      if (side === 'codex' && localAiEnabled) return Promise.resolve(visibleCards.some(card => player(side)?.deck.includes(card)) ? aiInspectedCardChoices(cards,maxCount) : cards.slice(0,maxCount));
++      if (side === 'codex' && localAiEnabled) return Promise.resolve(visibleCards.some(card => player(side)?.deck.includes(card)) ? aiInspectedCardChoices(cards,maxCount,minCount) : cards.slice(0,maxCount));
+       const inspectingDeck = visibleCards.some(card=>player(side)?.deck.includes(card));
+       if (inspectingDeck) markDeckInformationRevealed(side);
+       const mustFinish = required || resolutionInformationRevealed;
+@@ -11033,13 +11047,13 @@
+         if (typeof renderPlaymatTurnStatus === 'function') renderPlaymatTurnStatus();
+       }).then(value=>{if(value===null && (Number(runResolutionTransaction.depth || 0)>0 || attackResolutionPending))throw cancelledCardAction();return value;});
+     }
+-    async function pickEffectCard(side, title, cards, preferred = null, visibleCards = null) {
++    async function pickEffectCard(side, title, cards, preferred = null, visibleCards = null, optionalSearch = false) {
+       if (!cards.length) {
+         if (visibleCards?.length) await chooseCardsInApp(side,title,[],0,0,visibleCards);
+         return null;
+       }
+-      if (side === 'codex' && localAiEnabled) return preferred?.(cards) ||
+-        (choiceInspectionCards(side,cards,visibleCards).some(card => player(side)?.deck.includes(card)) ? aiInspectedCardChoices(cards,1)[0] : cards[0]);
++      if (side === 'codex' && localAiEnabled) return optionalSearch && preferred ? preferred(cards) : preferred?.(cards) ||
++        (choiceInspectionCards(side,cards,visibleCards).some(card => player(side)?.deck.includes(card)) ? aiInspectedCardChoices(cards,1,1)[0] : cards[0]);
+       // Only live board objects use board targeting; deck and discard cards stay in the picker.
+       if (typeof choosePokemonOnBoard === 'function' && typeof game !== 'undefined' && game?.players) {
+         const board = ['you', 'codex'].flatMap(owner => [game.players[owner]?.active, ...(game.players[owner]?.bench || [])]).filter(Boolean);
+@@ -11388,10 +11402,28 @@
+       return cards.length;
+     }
+     function matchEffectRule(rules, card, text, actionName = '') {
++      let cache,key;
++      if(typeof aiPlanLookups!=='undefined' && aiPlanLookups && card?.meta){
++        let index=aiPlanLookups.get(rules);
++        if(!index){
++          index={bySet:new Map(),matches:new Map()};
++          for(const rule of rules){
++            const set=String(rule.setCode).toUpperCase();
++            if(!index.bySet.has(set))index.bySet.set(set,[]);
++            index.bySet.get(set).push(rule);
++          }
++          aiPlanLookups.set(rules,index);
 +        }
-+        // Same attack and HP terms as Stage 4. Exposure and spare-card
-+        // weights come from the 3d planner. Don't downgrade a ready Active.
-+        const value=(active?2:1)*gain+hp(next)-hp(t)+development+oldRisk-exposure(next)
-+          +guidance-(c===natural?0:3);
-+        return {value,gain,guidance,card:c.name,target:t.id,evolution:c.id};
-+      });
-+    }
-+    const a=score(natural,dratini);
-+    let best;
-+    for(const t of board.filter(x=>x.name==='Dratini'&&basicPokemon(x)&&pokemonCanUseRareCandyTarget(x))){
-+      for(const c of p.hand.filter(x=>normalizePokemonStage(x.meta?.stage)==='stage 2'&&pokemonCanEvolveFrom(x,t,'codex'))){
-+        const b=score(c,t);
-+        if(t===p.active&&b.gain<0)continue;
-+        if(!best||b.value>best.value)best=b;
++        cache=index.matches;
++        rules=index.bySet.get(String(card.setCode||'').toUpperCase()) || [];
++        key=JSON.stringify([card.name,card.setCode,card.cardNumber,card.language,card.meta.language,card.meta.lang,
++          card.meta.textLanguage,card.meta.translationSource,card.meta.translationStatus,card.meta.sourceUrl,actionName,text]);
++        if(cache.has(key))return cache.get(key);
 +      }
-+    }
-+    return {a,b:best,trigger:!!best&&best.value>a.value};
-+  }
-+  lab.candy=candy;
-+  function locked(base){
-+    const p=player('codex');
-+    if(base.type==='end_turn')return {type:'end_turn'};
-+    if(base.type==='attack'){
-+      const attacker=[p.active,...p.bench].find(c=>c.id===lab.attacker);
-+      const hit=attacker&&playableAttacks('codex',false,attacker).find(x=>x.index===base.index&&x.attack.name===base.name);
-+      if(!hit||base.payment?.some(id=>!attacker.energy.some(e=>e.id===id)))
-+        throw Error('Lost the original attack or payment');
-+      return {type:'attack',name:base.name,index:base.index,attackerId:base.pokemon,discardEnergyIds:base.payment};
-+    }
-+    // Direct non-attack knockout. Retain the exact source and target IDs.
-+    const own=[p.active,...p.bench],card=p.hand.find(c=>c.id===base.card);
-+    const pokemon=own.find(x=>x.id===base.pokemon);
-+    if(base.card&&!card||base.pokemon&&!pokemon)throw Error('Missing KO resource');
-+    if(base.type==='ability')return {type:base.type,pokemon,abilityName:base.name,targetId:base.target};
-+    if(['trainer','supporter'].includes(base.type)&&canPlayTrainerEffect(card,'codex'))
-+      return {type:base.type,card,targetId:base.target};
-+    throw Error('Unsupported immediate KO '+base.type);
-+  }
-+  chooseLocalAiAction=()=>{
-+    if(lab.pending){
-+      const move=locked(lab.pending);
-+      lab.pending=null;
-+      lab.repeated=lab.describe(move);
-+      return move;
-+    }
-+    if(lab.first&&lab.id&&lab.plan){
-+      lab.first=false;
-+      const card=player('codex').hand.find(c=>c.id===lab.id),b=lab.plan.b;
-+      if(!lab.plan.trigger||!card)throw Error('Unqualified Candy');
-+      lab.target='Dratini → '+b.card;
-+      return {type:'trainer',card,targetId:{pokemonId:b.target,evolutionId:b.evolution}};
-+    }
-+    const first=lab.first,move=choose();
-+    if(first&&lab.id&&lab.repeat)lab.pending=lab.repeat;
-+    return move;
-+  };
-+}
-+module.exports={intervene};
-diff --git a/scripts/yami-stage5-trials.cjs b/scripts/yami-stage5-trials.cjs
-new file mode 100644
-index 0000000..b21abfc
---- /dev/null
-+++ b/scripts/yami-stage5-trials.cjs
-@@ -0,0 +1,75 @@
-+const fs=require('node:fs'),assert=require('node:assert/strict');
-+const {isMainThread,parentPort}=require('node:worker_threads');
-+const {source,fast,read,save,instance,pool}=require('./yami-3b-lab.cjs');
-+const {root,games,file,pin}=require('./yami-stage5-collect.cjs');
-+const {adapt}=require('./yami-stage4-action.cjs');
-+const {unpack}=require('./yami-stage4-collect.cjs');
-+const {rollout}=require('./yami-stage4-trials.cjs');
-+const {intervene}=require('./yami-stage5-action.cjs');
-+function factory(){
-+  const html=source('index.html'),stop=html.indexOf('</script>',html.indexOf('<script>'));
-+  const extra=[adapt,intervene].map(f=>'\n;('+f.toString()+')();').join('');
-+  return fast(html.slice(0,stop)+extra+html.slice(stop));
-+}
-+function plan(h,s){
-+  h.lab.reset(structuredClone(s),()=>{throw Error('Random target choice')},'run');
-+  return h.lab.candy(s.base,s.observations[0].id);
-+}
-+async function evaluate(h,s,seed,panel){
-+  const lab=h.lab,setup=panel==='discovery'||panel==='validation';
-+  lab.plan=panel==='candy'?plan(h,s):null;
-+  // Some legacy attacks omit attackerId and dispatch from the Active.
-+  lab.attacker=s.base.pokemon||s.game.players.codex.active.id;
-+  lab.repeat=setup?s.base:null;lab.pending=null;
-+  const rows=s.observations.map(x=>({...x,a:0,b:0,gain:0,loss:0,draw:0,repeated:0}));
-+  for(let k=0;k<20;k++){
-+    const a=await rollout(h,s,seed+k);
-+    for(const row of rows){
-+      lab.repeated=null;
-+      // A non-triggering rule leaves the saved decision untouched.
-+      const noop=lab.plan&&!lab.plan.trigger;
-+      const b=noop?a:await rollout(h,s,seed+k,row);
-+      if(setup){
-+        assert(!lab.pending&&lab.repeated,'Setup failed to reach the locked move');
-+        assert.equal(JSON.stringify(lab.repeated),JSON.stringify(s.base));
-+        row.repeated++;
-+      }
-+      if(!k){row.target=noop?'Keep Dragonair':b.target;row.action=a.action;}
-+      row.a+=a.won;row.b+=b.won;row.gain+=+(a.won<b.won);row.loss+=+(a.won>b.won);
-+      row.draw+=a.draw+b.draw;
-+    }
-+  }
-+  return {rows,plan:lab.plan};
-+}
-+function queue(panel){
-+  const ids=[];
-+  for(const [i,job] of games.entries()){
-+    if(panel&&job.panel!==panel)continue;
-+    const batch=read(file('snap',i));assert.deepEqual(batch.job,job);
-+    assert(batch.snaps.length<1000);
-+    for(let j=0;j<batch.snaps.length;j++)ids.push(i*1000+j);
-+  }
-+  if(panel)assert(games.some(j=>j.panel===panel));
-+  return ids;
-+}
-+if(require.main===module){
-+  if(isMainThread){
-+    pin();fs.mkdirSync(root+'ab',{recursive:true});
-+    const list=queue(process.argv[3]).filter(n=>!fs.existsSync(file('ab',n)));
-+    pool('stage5',list,Number(process.argv[2]||6),{script:__filename}).catch(e=>{console.error(e);process.exit(1)});
-+  }else{
-+    const make=factory();
-+    let prior=-1,h,batch;
-+    parentPort.on('message',async n=>{
-+      const i=Math.floor(n/1000),j=n%1000;
-+      try{
-+        if(prior!==i){batch=read(file('snap',i));h=instance(make,batch.job);prior=i;}
-+        const snap=unpack(batch.snaps[j]),seed=610000000+n*20;
-+        const result=await evaluate(h,snap,seed,batch.job.panel);
-+        save(file('ab',n),{i,j,seed,trace:batch.digest,...result});
-+        parentPort.postMessage(result.rows.length);
-+      }catch(e){parentPort.postMessage({i,j,error:e.stack})}
-+    });
-+  }
-+}
-+module.exports={factory,evaluate,queue,plan};
-diff --git a/scripts/yami-stage5-report.cjs b/scripts/yami-stage5-report.cjs
-new file mode 100644
-index 0000000..a803617
---- /dev/null
-+++ b/scripts/yami-stage5-report.cjs
-@@ -0,0 +1,86 @@
-+// All confidence intervals use opening-game clusters. Read the protocol
-+// before interpreting any breakdown by card, style, or action type.
-+const assert=require('node:assert/strict'),fs=require('node:fs');
-+const {stats}=require('./yami-stage4-report.cjs');
-+const {games,file,pin,root,setup,extensions}=require('./yami-stage5-collect.cjs');
-+const {read}=require('./yami-3b-lab.cjs');
-+function summarize(rows){
-+  if(!rows.length)return {n:0,k:0,pass:false,label:'n/a'};
-+  const {n,k,a,b,m,lo,hi,gained,lost,label,reason}=stats(rows);
-+  return {n,k,a,b,m,lo,hi,gained,lost,label,reason,pass:lo!==null&&lo>0,
-+    misses:rows.reduce((n,r)=>n+(r.misses||0),0)};
-+}
-+const qualifies=x=>x.n>=20&&x.k>=8&&x.pass;
-+function gather(onlySetup=false){
-+  pin();
-+  const out=[],counts={},seen=new Set();
-+  const prefix=JSON.parse(fs.readFileSync(root+'prefix.json'));
-+  for(const [i,job] of games.entries()){
-+    const {panel,pair,style,seed:opening}=job;
-+    if(onlySetup&&['extension','candy'].includes(panel))continue;
-+    const batch=read(file('snap',i));assert.deepEqual(batch.job,job);
-+    assert(batch.snaps.length<1000&&!seen.has(opening));seen.add(opening);
-+    const count=counts[panel]??={games:0,decisions:0,attacks:0,ends:0,otherKO:0,capped:0,dragonair:0};
-+    count.games++;count.decisions+=batch.snaps.length;
-+    for(const key of Object.keys(batch.info))count[key]+=batch.info[key];
-+    for(const [j,s] of batch.snaps.entries()){
-+      const id=i*1000+j,r=read(file('ab',id));
-+      assert.equal(r.i,i);assert.equal(r.j,j);assert.equal(r.trace,batch.digest);
-+      assert.equal(r.seed,610000000+id*20);
-+      assert.equal(r.rows.length,s.observations.length);
-+      const p=s.game.players.codex;
-+      for(const [z,row] of r.rows.entries()){
-+        const {card,action,a,b,gain,loss,draw,reason,detail,target,repeated}=row;
-+        assert.equal(row.id,s.observations[z].id);assert.equal(card,s.observations[z].card);
-+        assert(row.legal&&reason!=='SELECTED');assert.equal(a,r.rows[0].a);
-+        assert.equal(b-a,gain-loss);assert(gain+loss<=20&&Math.min(a,b)>=0&&Math.max(a,b)<=20);
-+        const first=prefix[id+'/'+card];
-+        if(s.kind){
-+          assert(first);assert.equal(repeated,20);
-+          assert.equal(action,s.action);
-+        }else assert.equal(repeated,0);
-+        out.push({panel,opening,pair,style,deck:p.deckName,decision:id,firstSeed:r.seed,turn:s.game.turnNumber,
-+          step:s.count,active:p.active?.name,foe:s.game.players.you.active?.name,
-+          branch:s.kind==='attack'?(s.ko?'KO attack':'Other attack'):s.kind||panel,
-+          priority:s.kind?z+1:'',card,print:row.print,action,target,reason,detail,a,b,gain,loss,draw,
-+          repeated,misses:first?.misses,fromBench:first?.bench,trigger:r.plan?.trigger,
-+          natural:r.plan?.a?.value,candy:r.plan?.b?.value});
-+      }
-+    }
-+  }
-+  assert.equal(out.filter(r=>r.priority).length,Object.keys(prefix).length);
-+  return {out,counts};
-+}
-+function by(rows,col,keys=[...new Set(rows.map(x=>x[col]))]){
-+  return Object.fromEntries(keys.map(k=>[k,summarize(rows.filter(x=>x[col]===k))]));
-+}
-+function setupPanel(rows){
-+  const chosen=rows.filter(r=>r.priority===1);
-+  const first=chosen.filter((r,i)=>chosen.findIndex(x=>x.opening===r.opening)===i);
-+  return {primary:summarize(chosen),all:summarize(rows),firstOpening:summarize(first),
-+    byCard:by(rows,'card',setup),byDeck:by(chosen,'deck'),byStyle:by(chosen,'style'),byAction:by(chosen,'branch')};
-+}
-+function analyze(out){
-+  const panel=k=>out.filter(r=>r.panel===k);
-+  const discovery=setupPanel(panel('discovery')),validation=setupPanel(panel('validation'));
-+  const candy=panel('candy').filter(r=>r.trigger);
-+  const sensitivity=panel('extension').filter((r,i,rows)=>rows.findIndex(s=>s.opening===r.opening&&s.card===r.card&&s.turn===r.turn)===i);
-+  return {discovery,validation,adopt:qualifies(validation.primary),candy:summarize(candy),
-+    candyAll:summarize(panel('candy')),extensions:by(panel('extension'),'card',extensions),
-+    extensionFirstTurn:by(sensitivity,'card',extensions),draws:out.reduce((n,r)=>n+r.draw,0)};
-+}
-+function csv(rows){
-+  const cols=Object.keys(rows[0]);
-+  const quote=v=>'"'+String(v??'').replaceAll('"','""')+'"';
-+  return [cols.join(','),...rows.map(r=>cols.map(k=>quote(r[k])).join(','))].join('\n')+'\n';
-+}
-+function run(onlySetup=false){
-+  const {out,counts}=gather(onlySetup),summary=analyze(out);
-+  const result={counts,...summary};
-+  fs.writeFileSync(root+(onlySetup?'setup':'summary')+'.json',JSON.stringify(result,null,2));
-+  if(!onlySetup)fs.writeFileSync('docs/yami-stage-5-decisions.csv',csv(out));
-+  console.log(JSON.stringify({adopt:result.adopt,discovery:result.discovery.primary,
-+    validation:result.validation.primary,extensions:result.extensions,candy:result.candy}));
-+}
-+if(require.main===module)run(process.argv.includes('--setup'));
-+module.exports={summarize,qualifies,gather,setupPanel,analyze,csv};
-diff --git a/scripts/yami-stage5-verify.cjs b/scripts/yami-stage5-verify.cjs
-new file mode 100644
-index 0000000..7cdea85
---- /dev/null
-+++ b/scripts/yami-stage5-verify.cjs
-@@ -0,0 +1,53 @@
-+// Independent prefix check. Stop just after B's locked move and check the
-+// actual turn transition, including attacks from the Bench and promotions.
-+const assert=require('node:assert/strict'),fs=require('node:fs');
-+const {factory}=require('./yami-stage5-trials.cjs');
-+const {games,file,pin,root}=require('./yami-stage5-collect.cjs');
-+const {unpack}=require('./yami-stage4-collect.cjs');
-+const {read,instance}=require('./yami-3b-lab.cjs');
-+const {describe}=require('./yami-playtest.cjs');
-+const {seededRandom}=require('../tests/integration-harness.cjs');
-+async function check(h,s,card,seed){
-+  const {lab,get,ai}=h;
-+  lab.reset(structuredClone(s),seededRandom(seed),'run');
-+  lab.id=card.id;lab.first=true;lab.repeat=s.base;lab.repeated=lab.plan=lab.pending=null;
-+  lab.attacker=s.base.pokemon||get().players.codex.active.id;
-+  ai.prepare();lab.budget(s.count-1);
-+  const p=get().players.codex,n=p.deck.length;
-+  const move=await ai.step();
-+  assert.equal(move.card.id,card.id);
-+  assert(!p.hand.find(c=>c.id===card.id));
-+  const whiff=n===p.deck.length;
-+  assert.equal(get().turnNumber,s.game.turnNumber);
-+  assert.equal(get().turn,'codex');
-+  const repeated=await ai.step(),g=get();
-+  assert.deepEqual(JSON.parse(JSON.stringify(describe(repeated))),s.base);
-+  assert(!lab.pending);
-+  if(s.kind!=='otherKO')assert(g.phase==='finished'||g.turnNumber!==s.game.turnNumber||
-+    g.turn!=='codex'||g.pendingPromotion||p.attackedThisTurn,'Move did not resolve');
-+  return {whiff,bench:lab.attacker!==s.game.players.codex.active.id};
-+}
-+async function run(){
-+  pin();const make=factory(),result={};
-+  for(const [i,job] of games.entries()){
-+    if(!['discovery','validation'].includes(job.panel))continue;
-+    const {snaps}=read(file('snap',i));
-+    if(!snaps.length)continue;
-+    const h=instance(make,job);
-+    for(const [j,raw] of snaps.entries()){
-+      const s=unpack(raw),id=i*1000+j;
-+      for(const o of s.observations){
-+        let misses=0,bench=0;
-+        for(let k=0;k<20;k++){
-+          const r=await check(h,s,o,610000000+20*id+k);
-+          misses+=+r.whiff;bench+=+r.bench;
-+        }
-+        result[id+'/'+o.card]={misses,bench};
-+      }
-+    }
-+  }
-+  fs.writeFileSync(root+'prefix.json',JSON.stringify(result));
-+  console.log('Verified',Object.keys(result).length*20,'setup sequences');
-+}
-+if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1});
-+module.exports={check};
-diff --git a/tests/yami-stage5.test.cjs b/tests/yami-stage5.test.cjs
-new file mode 100644
-index 0000000..4b41543
---- /dev/null
-+++ b/tests/yami-stage5.test.cjs
-@@ -0,0 +1,102 @@
-+const assert=require('node:assert/strict'),{test}=require('node:test');
-+const {games,setup,keep}=require('../scripts/yami-stage5-collect.cjs');
-+const {factory,plan}=require('../scripts/yami-stage5-trials.cjs');
-+const {check}=require('../scripts/yami-stage5-verify.cjs');
-+const {instance}=require('../scripts/yami-3b-lab.cjs');
-+const {fixture}=require('../scripts/yami-profiles.cjs');
-+const {summarize,qualifies}=require('../scripts/yami-stage5-report.cjs');
-+const {packet,writeReview}=require('../scripts/yami-review.cjs');
-+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+       const normalizeText = value => cleanCardKey(String(value || '').replace(/[\[{]([GWRLPFDMCYN])[\]}]/g, (_, symbol) => ({ G: 'Grass', W: 'Water', R: 'Fire', L: 'Lightning', P: 'Psychic', F: 'Fighting', D: 'Darkness', M: 'Metal', C: 'Colorless', Y: 'Fairy', N: 'Dragon' })[symbol] || symbol));
+       const normalizedText = normalizeText(text), name = cleanCardKey(card?.name), action = cleanCardKey(actionName);
+       const cardLanguage = String(card?.language || card?.meta?.language || card?.meta?.lang || '').trim().toLowerCase();
+-      return rules.find(rule => rule.effectTextExact && rule.setCode && rule.cardNumber && normalizedText &&
++      const match=rules.find(rule => rule.effectTextExact && rule.setCode && rule.cardNumber && normalizedText &&
+         cleanCardKey(rule.cardName) === name &&
+         String(card?.setCode || '').toUpperCase() === String(rule.setCode).toUpperCase() &&
+         normalizeCollectorNumber(card?.cardNumber) === normalizeCollectorNumber(rule.cardNumber) &&
+@@ -11401,6 +11433,8 @@
+         (!rule.attackName || cleanCardKey(rule.attackName) === action) &&
+         (!rule.abilityName || cleanCardKey(rule.abilityName) === action) &&
+         normalizedText === normalizeText(rule.effectTextExact)) || null;
++      if(cache)cache.set(key,match);
++      return match;
+     }
+     function supporterEffectRuleFor(card) {
+       return matchEffectRule(CARD_EFFECT_REGISTRY.supporters, card, card?.meta?.effect || '');
+@@ -11905,11 +11939,14 @@
+           candidates.length && candidates.every(card=>card.meta?.category === 'Pokemon')) {
+         picked = [];
+         while (picked.length < Math.min(max,candidates.length,Math.max(0,p.deck.length-1))) {
+-          picked.push(genAiSearchCard(candidates.filter(card=>!picked.includes(card))));
++          const next=genAiSearchCard(candidates.filter(card=>!picked.includes(card)));
++          if(!next)break;
++          picked.push(next);
+         }
+       } else {
+         picked = max ? await chooseUpToEffectCards(side, `${title}: choose up to ${max} eligible cards ${toBench ? 'to Bench' : 'to reveal and add to hand'}.`, candidates, max, p.deck) : [];
+       }
++      picked=aiIncludeBasic(side,candidates,picked,max);
+       if (!picked || !stillLegal() || picked.length > limit() || new Set(picked).size !== picked.length ||
+           picked.some(card => !p.deck.includes(card) || !eligible(card))) return false;
+       p.deck = shuffled(p.deck.filter(card => !picked.includes(card)),p);
+@@ -11969,8 +12006,9 @@
+         const strategy = side==='codex' && localAiEnabled && typeof hasChienPaoStrategy==='function' && hasChienPaoStrategy() ?
+           chienPaoIridaPlan(...filters.map(filter=>p.deck.filter(filter.eligible))).cards : null;
+         for (const filter of filters) {
+-          const selection = strategy ? strategy.filter(filter.eligible) :
++          let selection = strategy ? strategy.filter(filter.eligible) :
+             await chooseUpToEffectCards(side,card.name + ': choose up to 1 ' + filter.label + '.',p.deck.filter(filter.eligible),1,p.deck);
++          selection=aiIncludeBasic(side,p.deck.filter(filter.eligible),selection,1);
+           if (selection === null || selection.length > 1 || selection.some(item => !p.deck.includes(item) || !filter.eligible(item))) return false;
+           chosen.push(...selection);
+         }
+@@ -11983,7 +12021,8 @@
+         const chosen = [], groups = [];
+         for (const type of ['Item','Tool']) {
+           const candidates = p.deck.filter(card => card.meta?.category === 'Trainer' && (type === 'Tool' ? /tool/i.test(card.meta.trainerType) : String(card.meta.trainerType).toLowerCase() === 'item'));
+-          const selected = side==='codex' && localAiEnabled && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ?
++          const rescue=type==='Item' && aiRescueItem(side,candidates,card);
++          const selected = rescue ? [rescue] : side==='codex' && localAiEnabled && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ?
+             candidates.slice().sort((a,b)=>ethanAiArvenScore(b)-ethanAiArvenScore(a)).slice(0,p.deck.length>chosen.length+1 ? 1 : 0) :
+             await chooseUpToEffectCards(side, `${card.name}: choose up to 1 ${type} card.`, candidates, 1,p.deck);
+           if (selected === null) return false; chosen.push(...selected); groups.push(...selected.map(card=>({card,type})));
+@@ -11996,7 +12035,7 @@
+       const djinn = side === 'codex' && localAiEnabled && hasDjinnStrategy();
+       if (effect.type === 'search_basic_pokemon_or_energy') {
+         const options = [{id:'pokemon',name:'Basic Pokémon',meta:{}},{id:'energy',name:'Basic Energy',meta:{}}];
+-        const plan = djinn ? djinnSoniaPlan(effect.count) : null;
++        const plan = djinn && !aiRescueTarget(side,p.deck) ? djinnSoniaPlan(effect.count) : null;
+         const mode = plan ? options[plan.mode === 'pokemon' ? 0 : 1] : side === 'codex' && localAiEnabled ? options[p.bench.length < 2 ? 0 : 1] : await pickEffectCard(side, `${card.name}: choose Pokémon OR Basic Energy; the two types cannot be mixed.`, options);
+         if (!mode || !options.includes(mode)) return false;
+         eligible = card => mode.id === 'pokemon' ? basicPokemon(card) && normalizePokemonStage(card.meta?.stage) === 'basic' : isBasicEnergyCard(card);
+@@ -12005,7 +12044,8 @@
+       const candidates = p.deck.filter(eligible);
+       const toBench = effect.type === 'search_basic_without_rulebox_to_bench';
+       if (djinn && toBench) djinnPicks = djinnMissingChoices(candidates,Math.min(effect.count,5-p.bench.length,Math.max(0,p.deck.length-1)));
+-      const selected = djinnPicks ?? await chooseUpToEffectCards(side, `${card.name}: choose up to ${effect.count} ${toBench ? 'Basic Pokémon without a Rule Box for your Bench' : 'cards to reveal and add to your hand'}.`, candidates, toBench ? Math.min(effect.count,5-p.bench.length) : effect.count,p.deck);
++      let selected = djinnPicks ?? await chooseUpToEffectCards(side, `${card.name}: choose up to ${effect.count} ${toBench ? 'Basic Pokémon without a Rule Box for your Bench' : 'cards to reveal and add to your hand'}.`, candidates, toBench ? Math.min(effect.count,5-p.bench.length) : effect.count,p.deck);
++      selected=aiIncludeBasic(side,candidates,selected,toBench ? Math.min(effect.count,5-p.bench.length) : effect.count);
+       if (selected === null || new Set(selected).size !== selected.length || selected.some(item=>!p.deck.includes(item) || !candidates.includes(item) || !eligible(item)) || toBench && selected.length > 5-p.bench.length) return false;
+       p.deck = shuffled(p.deck.filter(item=>!selected.includes(item)),p);
+       if (toBench) for (const pokemon of selected) { pokemon.enteredTurn = game.turnNumber; benchBasicFromOutsidePlay(side,pokemon); recordMatchActivity('pokemon',side,pokemon); }
+@@ -12180,9 +12220,9 @@
+       return card?.meta?.category==='Pokemon' && (card.meta.tera===true ||
+         (card.meta.rules || []).some(rule=>matchEffectRule(CARD_EFFECT_REGISTRY.pokemonRules,card,rule)?.effect?.type==='prevent_bench_attack_damage'));
+     }
+-    async function resolveFilteredDeckSearch(card, side, effect) {
+-      const p = player(side);
+-      const eligible = item => {
++    function matchesDeckSearch(item,effect) {
 +
-+test('Stage 5 schedules use disjoint seeds, all decks, styles and seats',()=>{
-+  assert.equal(games.length,200);
-+  assert.equal(new Set(games.map(g=>g.seed)).size,200);
-+  const panel=k=>games.filter(g=>g.panel===k);
-+  for(const [k,first,n] of [['discovery',851001,30],['validation',852001,90],['candy',853001,20],['extension',854001,60]]){
-+    const jobs=panel(k);assert.equal(jobs.length,n);
-+    for(const [i,j] of jobs.entries())assert.equal(j.seed,first+i);
-+  }
-+  for(const deck of 'HIZDP')for(const seat of [0,1])for(const style of ['aggro','balanced','control'])
-+    assert.equal(panel('validation').filter(g=>g.pair[seat]===deck&&g.style===style).length,6);
-+  assert(panel('candy').every(g=>g.pair.includes('P')));
-+  assert(panel('extension').every(g=>['ZP','PZ'].includes(g.pair)));
-+});
-+test('Stage 5 setup preserves order, required Supporter slot, budget and Bench rescue',()=>{
-+  const observations=setup.map((card,id)=>({card,id:String(id),legal:true,reason:'OUTRANKED'})).reverse();
-+  const p={prizes:[1,2]},s={game:{players:{codex:p}},count:23,observations};
-+  const run=(a,panel='validation')=>keep({...s},a,{log:['Target was Knocked Out.']},{panel},{players:{codex:{prizes:[1]}}});
-+  assert.deepEqual(run({type:'attack'}).map(x=>x.card),setup);
-+  assert(!run({type:'supporter'}).some(x=>x.card==='Clavel'));
-+  s.count=24;assert.equal(run({type:'attack'}).length,0);
-+  s.observations=[{card:'Rare Candy',legal:true,reason:'OUTRANKED'}];
-+  assert.equal(run({type:'bench',card:{name:'Tatsugiri'}},'candy').length,0);
-+});
-+test('Stage 5 acceptance uses a strictly positive clustered lower bound and both minimum counts',()=>{
-+  const rows=Array.from({length:20},(_,i)=>({opening:i%8,a:10,b:16+i%2,gain:6+i%2,loss:0,reason:'OUTRANKED'}));
-+  assert(qualifies(summarize(rows)));
-+  assert(!qualifies(summarize(rows.slice(0,19))));
-+  assert(!qualifies(summarize(rows.map((x,i)=>({...x,opening:i%7})))));
-+  assert(!qualifies(summarize(rows.map((x,i)=>({...x,b:i%2?17:4})))));
-+  assert(!qualifies(summarize([])));
-+});
-+const make=factory();
-+function board(pair,style,turn){
-+  const h=instance(make,{pair,style,seed:851008});
-+  const g=structuredClone(h.get()),p=g.players.codex,q=g.players.you;
-+  Object.assign(g,{phase:'play',turn:'codex',firstTurn:false,firstPlayer:'you',turnNumber:turn,stadium:null,pendingPromotion:null,pendingCheckup:null});
-+  for(const owner of [p,q])Object.assign(owner,{turnsTaken:turn/2-1,attackedThisTurn:false,energyAttachedThisTurn:false,
-+    supporterPlayedThisTurn:false,bench:[],hand:[],discard:[]});
-+  const f=fixture(pair);let id=0;
-+  const card=(name,n)=>{
-+    const source=f.cards.find(c=>c.name===name&&(n===undefined||c.cardNumber===String(n)));
-+    assert.ok(source,name);
-+    return {...structuredClone(source),id:'stage5-'+id++,energy:[],tools:[],evolutionStack:[],conditions:[],damage:0,enteredTurn:1,evolvedTurn:null};
-+  };
-+  const cards=(...names)=>names.map(n=>card(n));
-+  return {h,g,p,q,card,cards};
-+}
-+test('851008 T6 • use Ultra Ball then the original Dimensional Hand from the Bench',async()=>{
-+  const {h,g,p,q,card,cards}=board('DZ','aggro',6);
-+  p.active=card('Mr. Mime');p.active.energy=cards('Psychic Energy');
-+  p.bench=cards('Alakazam ex','Abra');
-+  const attacker=p.bench[0];attacker.energy=cards('Psychic Energy','Psychic Energy');
-+  p.hand=cards('Jacinthe','Psychic Energy','Hatterene V','Switch','Ancient Cemetery','Dawn','Ultra Ball',"Lillie's Determination");
-+  q.active=card('Enamorus');q.active.damage=60;q.active.energy=cards('Luminous Energy','Psychic Energy');
-+  q.bench=cards('Thundurus','Tornadus','Enamorus');
-+  const s={game:g,kind:'attack',count:3,base:{type:'attack',pokemon:attacker.id,name:'Dimensional Hand',index:1}};
-+  assert.equal((await check(h,s,p.hand[6],610140020)).bench,true);
-+  assert(h.get().log.some(x=>x.message.includes('Dimensional Hand')));
-+});
-+test('Iono Fan • Ultra Ball followed by the saved end turn cannot launch another action',async()=>{
-+  const {h,g,p,q,card,cards}=board('ZI','control',16);
-+  p.active=card("Iono's Bellibolt ex");p.active.energy=cards('Lightning Energy');
-+  p.hand=cards('Ultra Ball','Iono','Levincia');
-+  p.bench=cards("Iono's Wattrel","Iono's Bellibolt ex","Iono's Voltorb");
-+  q.active=card('Giratina');
-+  const s={game:g,kind:'end',count:2,base:{type:'end_turn'}};
-+  await check(h,s,p.hand[0],610120000);assert.equal(h.get().turn,'you');
-+});
-+test('853015 T4 • compare Candy with the actual Dragonair and require a strict improvement',()=>{
-+  const {h,g,p,q,card,cards}=board('ZP','control',4);
-+  p.active=card('Dratini');p.bench=cards('Drampa','Dratini','Dratini','Drampa');
-+  p.hand=[card('Dragonair'),card('Dragonite',149),...cards('Nemona','Lance','Water Energy','Water Energy','Rare Candy','Lightning Energy')];
-+  q.active=card('Mr. Mime');q.bench=cards('Giratina','Xerneas','Flutter Mane');
-+  g.stadium={card:card('Ancient Cemetery'),owner:'you'};
-+  const s={game:g,count:2,base:{type:'evolve',card:p.hand[0].id,target:p.active.id},observations:[{id:p.hand[6].id}]};
-+  const result=plan(h,s);assert(result.trigger);assert(result.b.value>result.a.value);
-+  assert.equal(result.b.card,'Dragonite');
-+  assert.equal(result.b.target,p.active.id);
-+  assert.equal(p.active.name,'Dratini');
-+});
-+test('Plain-text review packets accept an offline-only diff and keep the engine label',t=>{
-+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'yami-review-'));
-+  const report=path.join(folder,'review.md'),out=path.join(folder,'packet.txt'),txt=path.join(folder,'review.txt');
-+  t.after(()=>{for(const p of [report,out,txt])if(fs.existsSync(p))fs.unlinkSync(p);fs.rmdirSync(folder);});
-+  fs.writeFileSync(report,'# Evidence\n');
-+  const diff='diff --git a/scripts/test.cjs b/scripts/test.cjs\n+ok';
-+  writeReview('base','97cfb00',report,'## Stage 5\nNotes',diff,out);
-+  assert.equal(fs.readFileSync(report,'utf8'),fs.readFileSync(txt,'utf8'));
-+  const data=fs.readFileSync(out,'utf8');
-+  for(const part of ['UPDATED CHANGELOG','Engine 97cfb00','CODE CHANGES',diff,'engine is unchanged'])assert(data.includes(part));
-+  assert.throws(()=>packet('a','b','text','## Stage 5',''));
-+});
++
+         if (effect.filter === 'basic_psychic_or_energy') return basicEnergyHasType(item, 'psychic') || basicPokemon(item) && pokemonHasType(item, 'psychic');
+         if (effect.filter === 'basic_fighting_or_energy') return basicEnergyHasType(item,'fighting') || basicPokemon(item) && pokemonHasType(item,'fighting');
+         if (effect.filter==='tera') return isTeraSearchTarget(item);
+@@ -12193,7 +12233,9 @@
+         if (effect.filter === 'no_rulebox') return withoutRuleBox(item);
+         if (effect.filter === 'mega_ex') return isPokemonEx(item) && /^mega .+ ex$/.test(cleanCardKey(item.name));
+         return effect.filter === 'future' && pokemonHasEraTag(item, 'Future');
+-      };
++    }
++    async function resolveFilteredDeckSearch(card, side, effect, plan = null) {
++      const p = player(side), eligible=item=>matchesDeckSearch(item,effect);
+       const payment = effect.discardCount ? await pickEffectCard(side, `${card.name}: discard another card from your hand.`, p.hand.filter(item => item !== card),
+         list => side==='codex' && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ?
+           list.slice().sort((a,b)=>aiCardKeepScore(a)-aiCardKeepScore(b))[0] : list[0]) : null;
+@@ -12201,10 +12243,15 @@
+       markDeckInformationRevealed(side);
+       const candidates = p.deck.filter(eligible);
+       const stageTwo = side==='codex' && localAiEnabled && typeof stageTwoAiProfile==='function' && stageTwoAiProfile();
+-      const chosen = stageTwo ? stageTwoAiSearchChoice(candidates,Math.min(effect.count,Math.max(0,p.deck.length-1))) :
++      let chosen = stageTwo ? stageTwoAiSearchChoice(candidates,Math.min(effect.count,Math.max(0,p.deck.length-1))) :
+         side==='codex' && localAiEnabled && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ?
+         ethanAiSearchChoice(candidates,Math.min(effect.count,Math.max(0,p.deck.length-1))) :
+         await chooseUpToEffectCards(side, `${card.name}: reveal up to ${effect.count} eligible card(s).`, candidates, effect.count,p.deck);
++      if(side==='codex' && localAiEnabled && plan?.searchId && effect.count===1){
++        const requested=candidates.find(c=>c.id===plan.searchId);
++        if(requested)chosen=[requested];
++      }
++      chosen=aiIncludeBasic(side,candidates,chosen,effect.count);
+       if (!chosen || !p.hand.includes(card) || payment && !p.hand.includes(payment) || chosen.some(item => !p.deck.includes(item) || !eligible(item))) return false;
+       if (payment) {
+         p.discard.push(removeCardFromHand(p, payment.id));
+@@ -12222,8 +12269,9 @@
+         markDeckInformationRevealed(side);
+         const future = ai && stageTwoAiProfile()==='future_princess';
+         const candidates = p.deck.filter(basicPokemon);
+-        const chosen = future ? stageTwoAiSearchChoice(candidates,Math.min(1,Math.max(0,p.deck.length-1))) :
++        let chosen = future ? stageTwoAiSearchChoice(candidates,Math.min(1,Math.max(0,p.deck.length-1))) :
+           await chooseUpToEffectCards(side, `${card.name}: choose a Basic Pokémon to Bench.`, candidates, 1,p.deck);
++        chosen=aiIncludeBasic(side,candidates,chosen,1);
+         const target = chosen?.[0];
+         if (!chosen || target && (!p.deck.includes(target) || !basicPokemon(target) || p.bench.length >= 5)) return false;
+         p.deck = shuffled(p.deck.filter(item => item !== target),p);
+@@ -12274,7 +12322,7 @@
+         markDeckInformationRevealed(side);
+         const categories = ['Pokemon', 'Trainer'];
+         const candidates = windowCards.filter(item => categories.includes(item.meta?.category));
+-        const found = ai ? categories.map(category => candidates.find(item => item.meta.category === category)).filter(Boolean) :
++        const found = ai ? categories.map(category => category==='Pokemon' && aiRescueTarget(side,candidates) || candidates.find(item => item.meta.category === category)).filter(Boolean) :
+           await chooseCardsInApp(side, `${card.name}: choose up to one Pokémon and one Trainer.`, candidates, 0, 2, windowCards, { onePerCategory: true });
+         if (!found || found.some(item => !candidates.includes(item)) ||
+             new Set(found.map(item => item.meta.category)).size !== found.length) return false;
+@@ -12302,8 +12350,8 @@
+       const p=player(side);
+       if (effect.type==='recover_pokemon_or_basic_energy') {
+         const candidate=await pickEffectCard(side,card.name+': choose a Pokémon or Basic Energy from your discard pile.',p.discard.filter(isRecoverablePokemonOrEnergy),
+-          list => side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile() ? stageTwoAiSearchChoice(list,1)[0] :
+-            side==='codex' && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ? ethanAiSearchChoice(list,1)[0] : list[0]);
++          list => aiRescueTarget(side,list) || (side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile() ? stageTwoAiSearchChoice(list,1)[0] :
++            side==='codex' && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ? ethanAiSearchChoice(list,1)[0] : list[0]));
+         if (!candidate || !p.discard.includes(candidate) || !isRecoverablePokemonOrEnergy(candidate)) return false;
+         p.discard.splice(p.discard.indexOf(candidate),1);
+         if(candidate.meta.category==='Pokemon') {
+@@ -12341,7 +12389,9 @@
+         markDeckInformationRevealed(side);
+         const chosen=[];
+         for (const [label,filter] of [['Energy',card=>card.meta?.category==='Energy'],['Darkness Pokémon',card=>pokemonHasType(card,effect.pokemonType)]]) {
+-          const candidates=p.deck.filter(filter),selection=await chooseUpToEffectCards(side,card.name+': choose up to 1 '+label+'.',candidates,1,p.deck);
++          const candidates=p.deck.filter(filter);
++          let selection=await chooseUpToEffectCards(side,card.name+': choose up to 1 '+label+'.',candidates,1,p.deck);
++          selection=aiIncludeBasic(side,candidates,selection,1);
+           if (selection===null || selection.length>1 || selection.some(card=>!p.deck.includes(card) || !filter(card))) return false;chosen.push(...selection);
+         }
+         if (new Set(chosen).size!==chosen.length || chosen.some(card=>!p.deck.includes(card))) return false;
+@@ -12542,8 +12592,9 @@
+         for (const group of newRule.groups) {
+           const candidates = owner.deck.filter(item=>supporterSearchGroup(group,item) && !picked.includes(item));
+           const tailored = side==='codex' && localAiEnabled && ['stellar_snow','rafa_psy_zoo'].includes(stageTwoAiProfile());
+-          const chosen = tailored ? stageTwoAiSearchChoice(candidates,Math.min(1,Math.max(0,owner.deck.length-picked.length-1)),[],picked) :
++          let chosen = tailored ? stageTwoAiSearchChoice(candidates,Math.min(1,Math.max(0,owner.deck.length-picked.length-1)),[],picked) :
+             await chooseUpToEffectCards(side,card.name + ': choose a ' + group + ' card.',candidates,1,owner.deck);
++          chosen=aiIncludeBasic(side,candidates,chosen,1);
+           if (!chosen || chosen.length>1 || chosen.some(item=>!candidates.includes(item) || !owner.deck.includes(item))) return false;
+           picked.push(...chosen);
+         }
+@@ -12821,10 +12872,11 @@
+           : basicPokemon(item) && Number(item.meta?.hp) > 0 && Number(item.meta.hp) <= effect.maxHp;
+         const candidates = p.deck.filter(eligible);
+         const limit = Math.min(effect.count, candidates.length);
+-        const chosen = side === 'codex' && localAiEnabled
++        let chosen = side === 'codex' && localAiEnabled
+           ? hasIonoFanStrategy() ? rankIonoFanSearch(candidates,limit)
+             : hasPeterDragoniteStrategy() ? rankPeterDragoniteSearch(candidates,limit) : await pickEffectCardsUpTo(side, card.name, candidates, limit)
+           : await chooseCardsInApp(side, `${card.name}: choose up to ${effect.count} ${effect.type === 'search_dragon_pokemon' ? 'Dragon Pokémon' : 'Basic Pokémon with 120 HP or less'} to reveal and add to your hand.`, candidates, 0, limit,p.deck);
++        chosen=aiIncludeBasic(side,candidates,chosen,limit);
+         if (!Array.isArray(chosen) || chosen.length > limit || new Set(chosen.map(item => item.id)).size !== chosen.length ||
+             chosen.some(item => !candidates.includes(item) || !p.deck.includes(item) || !eligible(item))) return false;
+         const ids = new Set(chosen.map(item => item.id));
+@@ -12836,7 +12888,7 @@
+       if (effect.type === 'search_item_and_lightning_energy') {
+         const p = player(side), itemCards = p.deck.filter(item => item.meta?.category === 'Trainer' && String(item.meta?.trainerType || '').toLowerCase() === 'item');
+         const lightning = p.deck.filter(item => item.meta?.category === 'Energy' && isBasicEnergy(item.name) && normalizedEnergyType(item.meta?.energyType || item.name) === 'lightning');
+-        const item = await pickEffectCard(side, `${card.name}: choose an Item card to reveal and add to your hand.`, itemCards, list => list.find(candidate => !p.hand.some(handCard => cleanCardKey(handCard.name) === cleanCardKey(candidate.name))) || list[0],p.deck);
++        const item = await pickEffectCard(side, `${card.name}: choose an Item card to reveal and add to your hand.`, itemCards, list => aiRescueItem(side,list,card,Number(!!lightning.length)) || list.find(candidate => !p.hand.some(handCard => cleanCardKey(handCard.name) === cleanCardKey(candidate.name))) || list[0],p.deck);
+         if (itemCards.length && !item) return false;
+         const energy = await pickEffectCard(side, `${card.name}: choose a Lightning Energy card to reveal and add to your hand.`, lightning, list => list[0],p.deck);
+         if (lightning.length && !energy) return false;
+@@ -12854,7 +12906,8 @@
+         if (!discard) return false;
+         const lightningPokemon = item => item.meta?.category === 'Pokemon' && (item.meta?.types || []).some(type => normalizedEnergyType(type) === 'lightning');
+         const candidates = p.deck.filter(lightningPokemon);
+-        const chosen = side === 'codex' && localAiEnabled ? hasIonoFanStrategy() ? rankIonoFanSearch(candidates,effect.count,discard) : await pickEffectCardsUpTo(side, card.name, candidates, effect.count) : await chooseCardsInApp(side, `${card.name}: choose up to ${effect.count} Lightning Pokémon to reveal and add to your hand.`, candidates, 0, Math.min(effect.count, candidates.length),p.deck);
++        let chosen = side === 'codex' && localAiEnabled ? hasIonoFanStrategy() ? rankIonoFanSearch(candidates,effect.count,discard) : await pickEffectCardsUpTo(side, card.name, candidates, effect.count) : await chooseCardsInApp(side, `${card.name}: choose up to ${effect.count} Lightning Pokémon to reveal and add to your hand.`, candidates, 0, Math.min(effect.count, candidates.length),p.deck);
++        chosen=aiIncludeBasic(side,candidates,chosen,effect.count);
+         if (!Array.isArray(chosen) || chosen.some(item => !p.deck.includes(item) || !lightningPokemon(item)) || !p.hand.includes(discard)) return false;
+         removeCardFromHand(p, discard.id); p.discard.push(discard);
+         const ids = new Set(chosen.map(item => item.id));
+@@ -13051,7 +13104,7 @@
+       if (['search_any_once_per_turn','active_draw_once_per_turn'].includes(effect.type)) {
+         if (effect.type === 'search_any_once_per_turn') {
+           const chosen = await pickEffectCard(side,ability.name + ': choose a card from your deck.',p.deck,
+-            list=>side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile()==='dracaufeu' ? stageTwoAiSearchChoice(list,1)[0] : list[0]);
++            list=>aiRescueTarget(side,list) || (side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile()==='dracaufeu' ? stageTwoAiSearchChoice(list,1)[0] : list[0]));
+           if (!chosen || !p.deck.includes(chosen) || !canUsePokemonAbility(pokemon,ability,side)) return false;
+           p.deck = shuffled(p.deck.filter(item=>item!==chosen),p);
+           p.hand.push(chosen);
+@@ -13634,7 +13687,13 @@
+       if (!p || !p.hand.some(item => item.id === card.id) || p.bench.length >= definition.benchCapacity) return false;
+       const choices = p.deck.filter(item => basicPokemon(item));
+       const chosen = await pickEffectCard(side, `Choose a Basic Pokémon for ${card.name}.`, choices, list => {
+-        if (side==='codex' && typeof hasSkeleridgeStrategy==='function' && hasSkeleridgeStrategy()) return skeleridgeSearchChoice(list);
++          const rescue=aiRescueTarget(side,list);
++          if(rescue)return rescue;
++        if(side==='codex' && localAiEnabled && context.targetId?.searchId){
++          const requested=list.find(c=>c.id===context.targetId.searchId);
++          if(requested)return requested;
++        }
++        if (side==='codex' && typeof hasSkeleridgeStrategy==='function' && hasSkeleridgeStrategy()) return skeleridgeSearchChoice(list,[],true);
+         if (side==='codex' && typeof hasDjinnStrategy==='function' && hasDjinnStrategy()) return djinnMissingChoices(list,1)[0] || list[0];
+         if (side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile()) return stageTwoAiSearchChoice(list,1)[0];
+         if (side==='codex' && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy()) return ethanAiSearchChoice(list,1)[0];
+@@ -13642,11 +13701,11 @@
+         if (side === 'codex' && typeof genAiProfile === 'function' && genAiProfile()) return genAiSearchCard(list);
+         if (side === 'codex' && typeof hasPeterDragoniteStrategy === 'function' && hasPeterDragoniteStrategy()) {
+           const board = [p.active,...p.bench].filter(Boolean);
+-          return list.slice().sort((a,b) => peterDragoniteDevelopmentScore(b,board) - peterDragoniteDevelopmentScore(a,board))[0];
++          return list.filter(c=>peterDragoniteDevelopmentScore(c,board)>=0).sort((a,b) => peterDragoniteDevelopmentScore(b,board) - peterDragoniteDevelopmentScore(a,board))[0];
+         }
+         return list.find(item => p.hand.some(evo => cleanCardKey(evo.meta?.evolveFrom) === cleanCardKey(item.name))) || list[0];
+-      },p.deck);
+-      if (choices.length && !chosen) return false;
++      },p.deck,true);
++      if (choices.length && !chosen && !(side==='codex' && localAiEnabled)) return false;
+       return runEffectTransaction(() => {
+         const currentPlayer = player(side);
+         if (!currentPlayer || !currentPlayer.hand.some(item => item.id === card.id) || currentPlayer.bench.length >= definition.benchCapacity) return false;
+@@ -13664,7 +13723,7 @@
+         if (!consumeResolvedItem(side, card)) return false;
+         logEvent(selectedPokemon
+           ? `${currentPlayer.name} searched the deck with ${card.name}, revealed ${selectedPokemon.name}, played it to the Bench, and shuffled the deck.`
+-          : `${currentPlayer.name} searched the deck with ${card.name} but found no Basic Pokémon; the deck was shuffled.`);
++          : `${currentPlayer.name} searched the deck with ${card.name} but ${choices.length?'took':'found'} no Basic Pokémon; the deck was shuffled.`);
+         return true;
+       }, { label: card.name });
+     }
+@@ -13763,7 +13822,7 @@
+         return true;
+       }, { label: card.name });
+     }
+-    async function resolvePokemonSearchToHand(card, side, effect) {
++    async function resolvePokemonSearchToHand(card, side, effect, plan = null) {
+       const owner = player(side);
+       if (!owner || !owner.hand.some(item => item.id === card.id)) return false;
+       const lookCount = Number(effect.look || 0), discardCount = Number(effect.discardCount || 0);
+@@ -13786,17 +13845,28 @@
+           chosenPokemon = selection[0] || null;
+         } else {
+           chosenPokemon = await pickEffectCard(side, `${card.name}: choose a Pokémon to reveal and put into your hand.`, pokemonCandidates, list => {
+-            if (side==='codex' && typeof hasSkeleridgeStrategy==='function' && hasSkeleridgeStrategy()) return skeleridgeSearchChoice(list,chosenDiscards);
+-            if (side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile()) return stageTwoAiSearchChoice(list,1,chosenDiscards)[0];
++          const rescue=aiRescueTarget(side,list);
++          if(rescue)return rescue;
++            if(side==='codex' && localAiEnabled && !lookCount && plan?.searchId){
++              const requested=list.find(c=>c.id===plan.searchId);
++              if(requested)return requested;
++            }
++            if (side==='codex' && typeof hasSkeleridgeStrategy==='function' && hasSkeleridgeStrategy()) return skeleridgeSearchChoice(list,chosenDiscards,true);
++            if (side==='codex' && typeof stageTwoAiProfile==='function' && stageTwoAiProfile()) {
++            const profile=stageTwoAiProfile();
++            const viable=discardCount && profile==='free_hisui' && owner.bench.length<=1
++              ? stageTwoAiUltraTargets(list,profile,chosenDiscards) : list;
++            return stageTwoAiSearchChoice(viable,1,chosenDiscards)[0];
++          }
+             if (side==='codex' && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy()) return ethanAiSearchChoice(list,1,chosenDiscards)[0];
+             if (side==='codex' && typeof hasChienPaoStrategy==='function' && hasChienPaoStrategy()) return chienPaoSearchChoice(list,chosenDiscards);
+             if (side === 'codex' && typeof genAiProfile === 'function' && genAiProfile()) return genAiSearchCard(list,chosenDiscards);
+             return side === 'codex' && hasIonoFanStrategy() ? rankIonoFanSearch(list,1)[0] :
+               list.find(item => !owner.hand.some(handCard => cleanCardKey(handCard.name) === cleanCardKey(item.name))) || list[0];
+-          },sourceCards);
++          },sourceCards,true);
+         }
+       }
+-      if (pokemonCandidates.length && !lookCount && !chosenPokemon) return false;
++      if (pokemonCandidates.length && !lookCount && !chosenPokemon && !(side==='codex' && localAiEnabled)) return false;
+       if (chosenPokemon && !pokemonCandidates.some(item => item.id === chosenPokemon.id)) return false;
+ 
+       // Choices are gathered before mutation. Revalidate the Item, discard cost, search scope,
+@@ -13832,7 +13902,7 @@
+         : `${live.name} used ${card.name}; no Pokémon was taken and the looked-at cards were shuffled back.`);
+       else logEvent(chosenPokemon
+         ? `${live.name} discarded ${paid.map(item => item.name).join(' and ')}, revealed ${chosenPokemon.name}, added it to hand with ${card.name}, and shuffled.`
+-        : `${live.name} discarded ${paid.map(item => item.name).join(' and ')} with ${card.name}; no Pokémon remained in the deck, and the deck was shuffled.`);
++        : `${live.name} discarded ${paid.map(item => item.name).join(' and ')} with ${card.name}; ${pokemonCandidates.length?'no Pokémon was taken':'no Pokémon remained in the deck'}, and the deck was shuffled.`);
+       return true;
+     }
+     async function resolveEscapeRope(card, side, effect) {
+@@ -13977,7 +14047,7 @@
+         logEvent(p.name + ' used ' + card.name + ': Fighting Pokémon attacks do ' + effect.amount + ' more damage to the opposing Active this turn.');
+         return true;
+       }
+-      if (effect.type === 'filtered_deck_search') return resolveFilteredDeckSearch(card,side,effect);
++      if (effect.type === 'filtered_deck_search') return resolveFilteredDeckSearch(card,side,effect,targetId);
+       if (effect.type==='heal_typed_active') {
+         if (!p.active?.damage || !pokemonHasType(p.active,effect.pokemonType)) return false;
+         const healed = Math.min(effect.amount,p.active.damage);
+@@ -14001,7 +14071,7 @@
+         return resolvePokemonSearchToHand(card, side, effect);
+       }
+       if (effect.type === 'discard_two_search_pokemon') {
+-        return resolvePokemonSearchToHand(card, side, effect);
++        return resolvePokemonSearchToHand(card, side, effect, targetId);
+       }
+       if (effect.type === 'search_basic_energy_to_hand') {
+         const candidates = p.deck.filter(item => item.meta?.category === 'Energy' && isBasicEnergy(item.name));
+@@ -14059,7 +14129,7 @@
+         const heads = typeof flipEffectCoin === 'function' ? await flipEffectCoin(card.name) : randomCoin(); logEvent(`${card.name}: ${heads ? 'heads' : 'tails'}.`);
+         if (!heads) return true;
+         const candidates = p.deck.filter(item => item.meta?.category === 'Pokemon');
+-        const chosen = await pickEffectCard(side, `${card.name}: choose a Pokémon to reveal and put into your hand.`, candidates, list => list.find(item => !p.hand.some(handCard => cleanCardKey(handCard.name) === cleanCardKey(item.name))) || list[0],p.deck);
++        const chosen = await pickEffectCard(side, `${card.name}: choose a Pokémon to reveal and put into your hand.`, candidates, list => aiRescueTarget(side,list) || list.find(item => !p.hand.some(handCard => cleanCardKey(handCard.name) === cleanCardKey(item.name))) || list[0],p.deck);
+         if (candidates.length && !chosen) return false;
+         if (chosen) {
+           p.deck.splice(p.deck.findIndex(item => item.id === chosen.id), 1); addRevealedDeckCardsToHand(side, p, [chosen]);
+@@ -17612,10 +17682,18 @@
+       if (supporter && !p.supporterPlayedThisTurn && !hand.some(item=>supporterEffectRuleFor(item))) return 77 + Math.max(0,aiSupporterScore(card))*.4;
+       return 18;
+     }
++    // Optional targets keep their deck-specific eligibility and duplicate penalties.
++    // Casual accepts the first non-negative choice in the effect's candidate order.
++    function aiSearchOrder(cards, score) {
++      const eligible=cards.filter(card=>score(card)>=0);
++      return game.yamiDifficulty==='casual' ? eligible : eligible.sort((a,b)=>score(b)-score(a));
++    }
+     function stageTwoAiSearchChoice(cards, count, excluded = [], earlierPicks = []) {
+       const chosen = [];
+       while (chosen.length<Math.min(count,cards.length)) {
+-        const next = cards.filter(card=>!chosen.includes(card)).sort((a,b)=>stageTwoAiSearchScore(b,[...earlierPicks,...chosen],excluded)-stageTwoAiSearchScore(a,[...earlierPicks,...chosen],excluded))[0];
++        const picks=[...earlierPicks,...chosen];
++        const next=aiSearchOrder(cards.filter(card=>!chosen.includes(card)),card=>stageTwoAiSearchScore(card,picks,excluded))[0];
++        if(!next)break;
+         chosen.push(next);
+       }
+       return chosen;
+@@ -18004,8 +18082,9 @@
+       if (name==='mew') return (p.active && !aiHasDamagingAttack(p.active) ? 54 : 26)-copies*35-held*24;
+       return 20;
+     }
+-    function skeleridgeSearchChoice(cards, discards = []) {
+-      return cards.map(card=>({card,score:skeleridgePokemonScore(card,discards)})).sort((a,b)=>b.score-a.score)[0]?.card;
++    function skeleridgeSearchChoice(cards, discards = [], optionalSearch = false) {
++      if(optionalSearch && game.yamiDifficulty==='casual')return cards.find(card=>skeleridgePokemonScore(card,discards)>=0);
++      return cards.map(card=>({card,score:skeleridgePokemonScore(card,discards)})).filter(item=>!optionalSearch || item.score>=0).sort((a,b)=>b.score-a.score)[0]?.card;
+     }
+     function skeleridgeFireTargetScore(target, source = 'hand') {
+       const p = player('codex'), name = cleanCardKey(target?.name), active = target===p.active;
+@@ -18264,8 +18343,9 @@
+       const chosen = [];
+       const limit = Math.min(count,cards.length);
+       while (chosen.length < limit) {
+-        const best = cards.filter(card=>!chosen.includes(card)).sort((a,b)=>
+-          ethanAiSearchScore(b,chosen,excluded)-ethanAiSearchScore(a,chosen,excluded))[0];
++        const best=aiSearchOrder(cards.filter(card=>!chosen.includes(card)),
++          card=>ethanAiSearchScore(card,chosen,excluded))[0];
++        if(!best)break;
+         chosen.push(best);
+       }
+       return chosen;
+@@ -18461,7 +18541,7 @@
+       const score = card => chienPaoDevelopmentScore(card,board) +
+         (board.some(target=>canEvolveNormally('codex',card,target)) ? 60 : 0) -
+         (p.hand.some(item=>!excluded.includes(item) && chienPaoRole(item)===chienPaoRole(card)) ? 55 : 0);
+-      return cards.slice().sort((a,b)=>score(b)-score(a))[0];
++      return aiSearchOrder(cards,score)[0];
+     }
+     function chienPaoIridaPlan(eligiblePokemon, eligibleItems) {
+       const p = player('codex'), board = chienPaoBoard(), hand = p.hand;
+@@ -19070,7 +19150,7 @@
+       const p = player('codex'), board = [p.active,...p.bench].filter(Boolean);
+       const key = card => [cleanCardKey(card.name),...(card.meta?.attacks || []).map(attack => attackEffectRuleFor(card,attack)?.effect?.type)].join(':');
+       const held = new Set(p.hand.map(key));
+-      const ranked = cards.slice().sort((a,b) => peterDragoniteDevelopmentScore(b,board) - peterDragoniteDevelopmentScore(a,board));
++      const ranked = aiSearchOrder(cards,c=>peterDragoniteDevelopmentScore(c,board));
+       const picked = [];
+       for (const card of ranked) {
+         if (held.has(key(card))) continue;
+@@ -19156,7 +19236,7 @@
+     function rankIonoFanSearch(cards, count, discarded = null) {
+       const owner = player('codex'), board = [owner.active,...owner.bench].filter(Boolean);
+       const seen = new Set(owner.hand.filter(card => card !== discarded).map(card => cleanCardKey(card.name)));
+-      const ranked = cards.slice().sort((a,b) => ionoFanDevelopmentScore(b,board) - ionoFanDevelopmentScore(a,board));
++      const ranked = aiSearchOrder(cards,c=>ionoFanDevelopmentScore(c,board));
+       const chosen = [];
+       for (const card of ranked) {
+         const key = cleanCardKey(card.name);
+@@ -19296,7 +19376,7 @@
+       const score = card => genAiDevelopmentScore(profile,card,board,hand) -
+         (hand.some(item => cleanCardKey(item.name) === cleanCardKey(card.name)) ? 45 : 0) +
+         (board.some(target => cleanCardKey(card.meta?.evolveFrom) === cleanCardKey(target.name)) ? 45 : 0);
+-      return cards.slice().sort((a,b) => score(b)-score(a))[0];
++      return cards.filter(c=>score(c)>=0).sort((a,b) => score(b)-score(a))[0];
+     }
+     function genAiEnergyScore(profile, energy, target, base) {
+       const p = player('codex'), name = cleanCardKey(target.name);
+@@ -19552,9 +19632,165 @@
+       const score = target=>aiBestAttackScore(target)+Math.min(25,(effectivePokemonHp(target)-(target.damage || 0))/10);
+       return candidates.slice().sort((a,b)=>score(b)-score(a))[0];
+     }
++    // Optional searches may stop early. Keep exact costs and mandatory picks separate.
++    function stageTwoAiUltraTargets(cards,profile,excluded=[]) {
++      const pokemon=cards.filter(c=>c.meta?.category==='Pokemon');
++      if(profile!=='free_hisui' || player('codex').bench.length>1)
++        return pokemon.filter(c=>stageTwoAiSearchScore(c,[],excluded)>=100);
++      // The three distinct Hisui Basics rank 94, 80 and 66 before duplicate penalties.
++      return pokemon.filter(c=>stageTwoAiSearchScore(c,[],excluded)>=(basicPokemon(c)?66:100));
++    }
++    function stageTwoAiWantsSearch(card,effect,profile) {
++      const p=player('codex');
++      if(effect.type==='discard_two_search_pokemon')
++        return p.hand.filter(item=>item!==card && aiCardKeepScore(item)<13).length>=2 &&
++          stageTwoAiUltraTargets(p.deck,profile).length>0;
++      const eligible=effect.operation==='searchAndMove'?basicPokemon:
++        c=>c.meta?.category==='Pokemon' && !basicPokemon(c);
++      const limit=effect.operation==='searchAndMove'?1:Math.min(1,Math.max(0,p.deck.length-1));
++      return stageTwoAiSearchChoice(p.deck.filter(eligible),limit).length>0;
++    }
++    // Optional searches can be legal even with an empty target pool. A positive
++    // generic search bonus alone must not put such a card first on Casual.
++    function aiCasualSearchAvailable(effect,p) {
++      switch(effect?.type) {
++        case 'search_basic_pokemon_by_hp': return p.deck.some(c=>basicPokemon(c) && Number(c.meta.hp)>0 && Number(c.meta.hp)<=effect.maxHp);
++        case 'search_basic_without_rulebox_to_bench': return p.bench.length<5 && p.deck.some(basicWithoutRuleBox);
++        case 'search_basic_pokemon_or_energy': return p.deck.some(c=>basicPokemon(c) || isBasicEnergyCard(c));
++        case 'search_ruleless_evolutions': return p.deck.some(rulelessEvolutionPokemon);
++        case 'search_item_and_lightning_energy': return p.deck.some(c=>isBasicLightningEnergy(c) || c.meta?.trainerType?.toLowerCase()==='item');
++        case 'discard_one_search_lightning_pokemon': return p.deck.some(c=>pokemonHasType(c,'lightning'));
++        default: return true;
++      }
++    }
++    function aiChooseSupporter(candidates) {
++      if(game.yamiDifficulty==='casual')return candidates.find(item=>item.score>0);
++      return candidates.filter(item=>item.score>0).sort((a,b)=>b.score-a.score)[0];
++    }
++
++    // Count current actions on Casual. Higher tiers also estimate the next two turns.
++    // Never use this estimate for legal payment, draw quantity or a mandatory effect.
++    function aiLiveHandCount(hand) {
++      const p=player('codex'),board=[p.active,...p.bench].filter(Boolean);
++      const now=game.yamiDifficulty==='casual';
++      const energySlots=now ? Number(!p.energyAttachedThisTurn) : 2;
++      let stadiumUsed=!!game.stadiumPlayedThisTurn;
++      const handBasics=hand.filter(basicPokemon).slice(0,5-p.bench.length);
++      const free=5-p.bench.length-handBasics.length;
++      const future=[...board,...handBasics],usedParents=new Set(),seen=new Set();
++      let live=handBasics.length, attachments=0, supporters=0;
++      const searches=[];
++      for(const card of hand) {
++        if(card.meta?.category==='Energy') {
++          if(attachments<energySlots && energyAttachmentTargets(card,'codex').length){attachments++;live++;}
++          continue;
++        }
++        if(card.meta?.category!=='Trainer')continue;
++        const name=cleanCardKey(card.name);
++        if(seen.has(name) || !canPlayTrainerEffect(card,'codex'))continue;
++        const supporter=supporterEffectRuleFor(card)?.effect;
++        const item=itemEffectRuleFor(card)?.effect;
++        if(now && !aiCasualSearchAvailable(supporter,p))continue;
++        if(supporter && supporters>=(now ? 1 : 2))continue;
++        if(now && card.meta.trainerType?.toLowerCase()==='stadium'){
++          if(stadiumUsed)continue;
++          stadiumUsed=true;
++        }
++        if(supporter?.type==='search_ruleless_evolutions' && !p.deck.some(rulelessEvolutionPokemon))continue;
++        if(item?.type==='filtered_deck_search' && item.filter==='evolution' &&
++          !p.deck.some(c=>c.meta?.category==='Pokemon' && !basicPokemon(c)))continue;
++        if(item?.type==='discard_two_search_pokemon' && (!p.deck.some(c=>c.meta?.category==='Pokemon') ||
++          hand.length<item.discardCount+1))continue;
++        if(item?.operation==='searchAndMove' && (!free || !p.deck.some(basicPokemon)))continue;
++        if(supporter)supporters++;
++        if(!now && (item?.operation==='searchAndMove' || item?.type==='discard_two_search_pokemon' ||
++          supporter?.type==='search_basic_without_rulebox_to_bench' || supporter?.type==='search_basic_pokemon_or_energy'))
++          searches.push({ruleless:supporter?.type==='search_basic_without_rulebox_to_bench'});
++        seen.add(name);
++        live++;
++      }
++      if(now){
++        // Count only parents that can legally evolve on this board right now.
++        for(const evolution of hand){
++          if(!evolution.meta?.evolveFrom)continue;
++          const parent=board.find(c=>!usedParents.has(c) && canEvolveNormally('codex',evolution,c));
++          if(parent){usedParents.add(parent);live++;}
++        }
++        return live;
++      }
++      // One parent cannot support multiple copies of its evolution. A fetched Basic
++      // can evolve next turn. A second stage can follow on the turn after that.
++      let slots=free;
++      const fetched=new Set();
++      for(const stage of ['stage 1','stage 2']) {
++        for(const card of hand) {
++          if(!card.meta?.evolveFrom || normalizePokemonStage(card.meta.stage)!==stage)continue;
++          const match=c=>evolutionParentMatches(card,c);
++          let parent=future.find(c=>!usedParents.has(c) && match(c));
++          if(!parent && stage==='stage 1' && slots>0 && searches.length) {
++            const base=p.deck.find(c=>!fetched.has(c) && basicPokemon(c) && match(c) &&
++              searches.some(s=>!s.ruleless || basicWithoutRuleBox(c)));
++            if(base){
++              searches.splice(searches.findIndex(s=>!s.ruleless || basicWithoutRuleBox(base)),1);
++              fetched.add(base);slots--;parent=base;
++            }
++          }
++          if(parent){usedParents.add(parent);future.push(card);live++;}
++        }
++      }
++      return live;
++    }
++    // Half a draw unit for each distinct next-turn option lost to a reset.
++    // Avoid counting duplicates, predicting draws or recursing into Supporter scores.
++    function aiResetReserve(hand) {
++      if(game.yamiDifficulty==='casual')return 0;
++      const p=player('codex'), foe=player('you'), board=[p.active,...p.bench].filter(Boolean);
++      const energy=hand.some(c=>c.meta?.category==='Energy' && energyAttachmentTargets(c,'codex').length);
++      const evolution=hand.some(c=>c.meta?.evolveFrom && board.some(base=>evolutionParentMatches(c,base)));
++      const supporter=hand.some(c=>{
++        if(c.meta?.trainerType?.toLowerCase()!=='supporter')return false;
++        const type=supporterEffectRuleFor(c)?.effect?.type;
++        if(type==='search_ruleless_evolutions') {
++          const targets=p.deck.filter(rulelessEvolutionPokemon);
++          return p.deck.length>1 && (stageTwoAiProfile() ? stageTwoAiSearchChoice(targets,1).length>0 : targets.length>0);
++        }
++        if(type==='gust_opponent')return foe.bench.some(target=>aiBestAttackScore(p.active,target)>=1000);
++        return (type?.startsWith('search_') || type==='discard_one_search_lightning_pokemon') &&
++          p.deck.length>1 && canPlayTrainerEffect(c,'codex');
++      });
++      const stadium=hand.some(c=>{
++        if(c.meta?.trainerType?.toLowerCase()!=='stadium')return false;
++        const current=game.stadium?.card, profile=stageTwoAiProfile();
++        return aiStadiumValue(c,p,foe,profile)>Math.max(0,current ? aiStadiumValue(current,p,foe,profile) : 0);
++      });
++      return 6*[energy,evolution,supporter,stadium].filter(Boolean).length;
++    }
++    function aiBeforeHandReset(card) {
++      if(game.yamiDifficulty==='casual')return null;
++      const type=supporterEffectRuleFor(card)?.effect?.type;
++      if(!['shuffle_draw','both_shuffle_draw','bottom_hand_draw_prizes','bottom_hands_draw_asymmetric',
++        'discard_hand_draw','coin_draw_after_shuffling','lucian_bottom_flip_draw'].includes(type))return null;
++      // Earlier overrides, evolutions, Bench, Stadium and ability choices have already run.
++      // Put useful resources into play and reassess the hand on the next decision.
++      const p=player('codex');
++      if(!p.energyAttachedThisTurn) {
++        const plan=p.hand.filter(c=>c.meta?.category==='Energy').flatMap(c=>
++          energyAttachmentTargets(c,'codex').map(target=>({card:c,target,score:aiEnergyPlacementScore(c,target)})))
++          .sort((a,b)=>b.score-a.score)[0];
++        if(plan?.score>0)return {type:'attach',card:plan.card,target:plan.target,
++          reason:'Attaching now uses the Energy before a Supporter replaces my hand.'};
++      }
++      if(hasIonoFanStrategy() && p.deck.length && p.bench.some(c=>pokemonHasType(c,'lightning'))) {
++        const generator=p.hand.find(c=>itemEffectRuleFor(c)?.effect?.type==='electric_generator' &&
++          effectSupportFor(c)==='automatic' && canPlayTrainerEffect(c,'codex'));
++        if(generator)return {type:'trainer',card:generator};
++      }
++      return null;
++    }
+     function aiSupporterScore(card) {
+       const p=player('codex'), foe=player('you'), effect=supporterEffectRuleFor(card)?.effect, left=p.hand.filter(item=>item!==card), count=left.length;
+       if (!effect) return -1;
++      if(game.yamiDifficulty==='casual' && !aiCasualSearchAvailable(effect,p))return -1;
+       if (effect.type==='switch_then_draw') {
+         const target = aiSwitchDrawTarget(p.bench);
+         if (!target || p.deck.length<=effect.count && game.yamiDifficulty==='master') return -1;
+@@ -19562,10 +19798,14 @@
+         return Math.min(180,gain)+(count<4 ? 16 : 8)*Math.min(effect.count,p.deck.length);
+       }
+       if (effect.type==='draw_above_opponent') return Math.min(Math.max(0,p.deck.length-1),Math.max(0,foe.hand.length+1-count))*13;
+-      if (effect.type==='search_ruleless_evolutions') return 12*Math.min(effect.count,p.deck.filter(rulelessEvolutionPokemon).length);
++      if (effect.type==='search_ruleless_evolutions') {
++        const candidates=p.deck.filter(rulelessEvolutionPokemon);
++        const limit=Math.min(effect.count,Math.max(0,p.deck.length-1));
++        return 12*(stageTwoAiProfile()?stageTwoAiSearchChoice(candidates,limit).length:Math.min(effect.count,candidates.length));
++      }
+       if (effect.type==='exchange_hand_pokemon') return count>0 && p.deck.length>1 ? 15 : -1;
+       if(effect.type==='draw_hisuian_active')return Math.min(p.deck.length,effect.count+(cleanCardKey(p.active?.name).startsWith('hisuian ')?effect.bonus:0))*14;
+-      if(effect.type==='bottom_hands_draw_asymmetric')return (effect.count-count)*12+Math.max(0,foe.hand.length-effect.opponentCount)*6;
++      if(effect.type==='bottom_hands_draw_asymmetric')return (effect.count-aiLiveHandCount(left))*12+Math.max(0,foe.hand.length-effect.opponentCount)*6-aiResetReserve(left);
+       if(effect.type==='grant_fighting_boost')return pokemonHasType(p.active,'fighting') && aiBestAttackScore(p.active)>0 ? 45 : -1;
+       if(effect.type==='recover_matching_discard')return p.discard.some(row=>hisuiDiscardMatches(row,effect))?30:-1;
+       if(effect.type==='move_bench_energy_to_active')return p.active && p.bench.some(row=>row.energy?.length) ? 35 : -1;
+@@ -19651,26 +19891,30 @@
+       if (effect.type==='draw_recover_basic_energy') return 28+(p.discard.some(item=>item.meta?.category==='Energy' && isBasicEnergy(item.name))?12:0);
+       if (effect.type==='discard_hand_draw') {
+         const usefulEvolutions=left.filter(card=>[p.active,...p.bench].some(target=>target && cleanCardKey(card.meta?.evolveFrom)===cleanCardKey(target.name))).length;
+-        return (Math.min(effect.count,p.deck.length)-count)*12-usefulEvolutions*25;
++        return (Math.min(effect.count,p.deck.length)-aiLiveHandCount(left))*12-usefulEvolutions*25;
++      }
++      if (effect.type==='shuffle_draw') {
++        const draw=effect.fullPrizesCount && p.prizes.length===6 ? effect.fullPrizesCount : effect.count;
++        if (draw>=p.deck.length+count) return -1;
++        return (draw-aiLiveHandCount(left))*12-aiResetReserve(left);
+       }
+-      if (effect.type==='shuffle_draw') return (Math.min(effect.fullPrizesCount && p.prizes.length === 6 ? effect.fullPrizesCount : effect.count,p.deck.length+count)-count)*12;
+       if (effect.type==='attach_discard_ancient_draw') return 40;
+       if (effect.type==='morty_hand_shuffle') return Math.min(effect.count,foe.hand.length)*12;
+       if (effect.type==='both_shuffle_draw' || effect.type==='bottom_hand_draw_prizes') {
+-        const iono = effect.type==='bottom_hand_draw_prizes';
++        const live=aiLiveHandCount(left), iono = effect.type==='bottom_hand_draw_prizes';
+         const ownDraw = iono ? p.prizes.length : effect.count, foeDraw = iono ? foe.prizes.length : effect.count;
+         const disruption = foe.hand.length - foeDraw;
+         if (skeleridge) {
+           const setup = left.filter(item=>!basicEnergyHasType(item,'fire') && skeleridgeKeepScore(item)>=48).length;
+           const control = game.yamiStyle==='control';
+           const minimum = game.yamiDifficulty==='casual' ? 3 : 2;
+-          if (ownDraw>=p.deck.length+count || control && disruption<minimum && (ownDraw-count<2 || disruption<0)) return -1;
+-          return (ownDraw-count)*10 + Math.max(0,disruption)*(control ? 23 : 7) - setup*35;
++          if (ownDraw>=p.deck.length+count || control && disruption<minimum && (ownDraw-live<2 || disruption<0)) return -1;
++          return (ownDraw-live)*10 + Math.max(0,disruption)*(control ? 23 : 7) - setup*35;
+         }
+         if (djinn && left.some(item=>djinnMissingChoices([item],1).length)) return -1;
+         if (djinn && game.yamiStyle === 'control') {
+           const minimum = game.yamiDifficulty === 'casual' ? 3 : 2;
+-          return disruption >= minimum ? disruption*24 + (ownDraw-count)*8 : -1;
++          return disruption >= minimum ? disruption*24 + (ownDraw-live)*8-aiResetReserve(left) : -1;
+         }
+         if (game.yamiStyle === 'control') {
+           if (hasIonoFanStrategy() || hasPeterDragoniteStrategy() || genAiProfile() || chien || stageTwo) {
+@@ -19678,14 +19922,14 @@
+             const committed = [p.active,...p.bench].filter(Boolean);
+             const development = left.filter(item => item.meta?.category === 'Pokemon' &&
+               committed.some(target => cleanCardKey(item.meta.evolveFrom) === cleanCardKey(target.name))).length;
+-            if (disruption < 0 || disruption < minimum && (ownDraw <= count || count > 1)) return -1;
+-            return (ownDraw-count)*12 + disruption*20 - development*18;
++            if (disruption < 0 || disruption < minimum && (ownDraw <= live || live > 1)) return -1;
++            return (ownDraw-live)*12 + disruption*20 - development*18-aiResetReserve(left);
+           }
+-          return (ownDraw-count)*12 + disruption*18;
++          return (ownDraw-live)*12 + disruption*18-aiResetReserve(left);
+         }
+-        return (ownDraw-count)*12 + Math.max(0,disruption)*(iono?8:6);
++        return (ownDraw-live)*12 + Math.max(0,disruption)*(iono?8:6)-aiResetReserve(left);
+       }
+-      if (effect.type==='coin_draw_after_shuffling' || effect.type==='lucian_bottom_flip_draw') return ((effect.heads+effect.tails)/2-count)*12;
++      if (effect.type==='coin_draw_after_shuffling' || effect.type==='lucian_bottom_flip_draw') return ((effect.heads+effect.tails)/2-aiLiveHandCount(left))*12-aiResetReserve(left);
+       if (effect.type==='boost_damage_vs_active_ex') return cleanCardKey(foe.active?.name).endsWith(' ex') && playableAttacks('codex').length?effect.amount*.8:-1;
+       if (effect.type==='search_dragon_pokemon' && hasPeterDragoniteStrategy()) {
+         const targets = rankPeterDragoniteSearch(p.deck.filter(item => pokemonHasType(item,'dragon')),effect.count);
+@@ -20215,11 +20459,428 @@
+       }
+       return chosen ? {type:'play_stadium',card:chosen} : null;
+     }
++    // A visible, funded attack is enough to put the last backup at risk.
++    // Never inspect the opponent's hand or assume an Energy draw.
++    function aiNeedsBench(p) {
++      return !p.bench.length || p.bench.length===1 && player('you').active &&
++        aiVisibleReplyDamage(p.active)>=effectivePokemonHp(p.active)-Number(p.active.damage||0);
++    }
++    function aiBenchBasic(cards, p) {
++      const basics=cards.filter(basicPokemon);
++      if(basics.length<2)return basics[0];
++      const board=[p.active,...p.bench];
++      const value=c=>p.hand.some(e=>e.meta?.evolveFrom && cleanCardKey(e.meta.evolveFrom)===cleanCardKey(c.name));
++      if(typeof hasDjinnStrategy==='function' && hasDjinnStrategy())
++        return djinnMissingChoices(basics,1)[0] || basics[0];
++      const rank=c=>hasIonoFanStrategy() ? ionoFanDevelopmentScore(c,board) :
++        typeof stageTwoAiProfile==='function' && stageTwoAiProfile() ? stageTwoAiDevelopment(c,board) : aiCardKeepScore(c);
++      return basics.sort((a,b)=>rank(b)-rank(a) || Number(value(b))-Number(value(a)))[0];
++    }
++    // Restrict this override to the actual candidates supplied by the effect.
++    // Great Ball still looks at seven, and optional searches outside danger can fail.
++    function aiRescueTarget(side,candidates) {
++      if(side!=='codex' || !localAiEnabled || !candidates.some(basicPokemon))return null;
++      const p=player(side);
++      return !p.hand.some(basicPokemon) && aiNeedsBench(p) ? aiBenchBasic(candidates,p) : null;
++    }
++    function aiIncludeBasic(side,candidates,picks,limit) {
++      if(!limit || !picks || picks.some(basicPokemon))return picks;
++      const basic=aiRescueTarget(side,candidates);
++      return basic ? [basic,...picks.slice(0,limit-1)] : picks;
++    }
++    // Volkner and Arven can supply a Ball. Count only payments still in hand
++    // after the Supporter and, for Volkner, the Lightning it actually finds.
++    function aiRescueItem(side,items,source,extra=0) {
++      if(side!=='codex' || !localAiEnabled)return null;
++      const p=player(side);
++      if(!aiNeedsBench(p) || p.hand.some(basicPokemon) || !p.deck.some(basicPokemon))return null;
++      const canPay=p.hand.filter(c=>c.id!==source.id).length+extra>=2;
++      return items.find(c=>itemEffectRuleFor(c)?.effect?.operation==='searchAndMove') ||
++        items.find(c=>canPay && itemEffectRuleFor(c)?.effect?.type==='discard_two_search_pokemon') ||
++        items.find(c=>itemEffectRuleFor(c)?.effect?.type==='look_seven_search_pokemon');
++    }
++    function aiBenchSafety(p) {
++      if(!aiNeedsBench(p))return null;
++      const basic=aiBenchBasic(p.hand,p);
++      const reason='I need a backup Pokémon on my Bench.';
++      if(basic)return {type:'bench',card:basic,reason};
++      const pool=p.deck.filter(basicPokemon);
++      const available=p.hand.filter(c=>c.meta?.category==='Trainer' && effectSupportFor(c)==='automatic' &&
++        canPlayTrainerEffect(c,'codex'));
++      const items=available.filter(c=>c.meta.trainerType?.toLowerCase()==='item');
++      const recovery=items.find(c=>itemEffectRuleFor(c)?.effect?.type==='recover_pokemon_or_basic_energy' &&
++        p.discard.some(basicPokemon));
++      if(recovery)return {type:'trainer',card:recovery,reason};
++      if(!pool.length)return null;
++      const guaranteed=items.find(c=>{
++        const e=itemEffectRuleFor(c)?.effect;
++        if(e?.operation==='searchAndMove')return true;
++        if(e?.type==='search_basic_to_bench_by_hp')return pool.some(b=>Number(b.meta.hp)>0 && Number(b.meta.hp)<=e.maxHp);
++        return e?.type==='filtered_deck_search' && pool.some(b=>matchesDeckSearch(b,e));
++      });
++      const item=guaranteed || items.find(c=>itemEffectRuleFor(c)?.effect?.type==='discard_two_search_pokemon') ||
++        items.find(c=>['look_seven_search_pokemon','coin_search_pokemon'].includes(itemEffectRuleFor(c)?.effect?.type));
++      if(item)return {type:'trainer',card:item,reason};
++      if(canUseActiveStadium('codex') && stadiumEffectRuleFor(game.stadium.card)?.effect?.type==='search_bench_without_rulebox' &&
++        pool.some(basicWithoutRuleBox))return {type:'stadium',reason};
++      for(const pokemon of [p.active,...p.bench]) {
++        const ability=availablePokemonAbilities(pokemon,'codex').find(a=>pokemonAbilityEffectType(pokemon,a)==='search_any_once_per_turn');
++        if(ability)return {type:'ability',pokemon,abilityName:ability.name,reason};
++      }
++      const supporters=available.filter(c=>c.meta.trainerType?.toLowerCase()==='supporter');
++      const supporter=supporters.find(c=>{
++        const e=supporterEffectRuleFor(c)?.effect;
++        switch(e?.type) {
++          case 'search_bench_then_switch': case 'exchange_hand_pokemon': case 'search_basic_pokemon_or_energy': return true;
++          case 'search_basic_without_rulebox_to_bench': return pool.some(basicWithoutRuleBox);
++          case 'search_basic_pokemon_by_hp': return pool.some(b=>Number(b.meta.hp)>0 && Number(b.meta.hp)<=e.maxHp);
++          case 'search_deck_groups': return e.groups.includes('basic');
++          case 'search_dragon_pokemon': return pool.some(b=>pokemonHasType(b,'dragon'));
++          case 'search_pokemon_ex': return pool.some(isPokemonEx);
++          case 'search_energy_and_pokemon_type': case 'search_pokemon_and_item': return pool.some(b=>pokemonHasType(b,e.pokemonType));
++          case 'discard_one_search_lightning_pokemon': return pool.some(b=>pokemonHasType(b,'lightning'));
++          default: return false;
++        }
++      });
++      if(supporter)return {type:'supporter',card:supporter,reason};
++      const fetch=supporters.find(c=>{
++        const type=supporterEffectRuleFor(c)?.effect?.type;
++        if(!['search_item_and_lightning_energy','search_item_and_tool'].includes(type))return false;
++        return !!aiRescueItem('codex',p.deck,c,Number(type==='search_item_and_lightning_energy' && p.deck.some(isBasicLightningEnergy)));
++      });
++      if(fetch)return {type:'supporter',card:fetch,reason};
++      // A fresh hand is a last resort when the Bench is completely empty.
++      if(!p.bench.length){
++        const draw=supporters.find(c=>{
++          const e=supporterEffectRuleFor(c)?.effect;
++          if(['draw_cards','discard_hand_draw','draw_recover_basic_energy'].includes(e?.type))return p.deck.length>e.count;
++          if(e?.type==='draw_hisuian_active')
++            return p.deck.length>e.count+(cleanCardKey(p.active.name).startsWith('hisuian ')?e.bonus:0);
++          if(e?.type==='coin_draw_after_shuffling' || e?.type==='lucian_bottom_flip_draw')
++            return p.deck.length+p.hand.length-1>Math.max(e.heads,e.tails);
++          if(e?.type==='shuffle_draw_hand_size')return p.hand.length>1 && p.deck.length>0;
++          if(e?.type==='look_top_pokemon_and_trainer')return p.deck.length>1;
++          if(e?.type==='look_top_type_to_bench_bottom')return pool.some(b=>pokemonHasType(b,e.pokemonType));
++          if(e?.type==='bottom_hand_draw_prizes')return p.prizes.length>0 && p.deck.length+p.hand.length-1>p.prizes.length;
++          if(['shuffle_draw','both_shuffle_draw','bottom_hands_draw_asymmetric'].includes(e?.type))
++            return p.deck.length+p.hand.length-1>(p.prizes.length===6 && e.fullPrizesCount || e.count);
++          return false;
++        });
++        if(draw)return aiBeforeHandReset(draw) || {type:'supporter',card:draw,reason};
++      }
++      return null;
++    }
++
++    function aiPrizeEndsMatch(line) {
++      if(line?.matchWinning)return true;
++      const foe=player('you');
++      return line?.type==='attack' && line.guaranteedKnockout && foe.active &&
++        (!foe.bench.length || player('codex').prizes.length<=prizeCountFor(foe.active));
++    }
++
++    // Test only whether the already chosen prize action survives one deterministic
++    // setup change. Never spend the card, Supporter slot or attachment it requires.
++    function aiBeforePrize(p,line) {
++      if(!line || aiPrizeEndsMatch(line) || game.yamiDifficulty!=='master' ||
++        line.type==='attack' && !line.guaranteedKnockout)return null;
++      const keepLine=(card,energy,target,first=null)=>{
++        const updated=m=>m===target ? {...m,energy:[...m.energy,energy]} : m;
++        const projected={...p,active:updated(p.active),bench:p.bench.map(updated),
++          hand:p.hand.filter(c=>c!==card),energyAttachedThisTurn:p.energyAttachedThisTurn || !first};
++        if(first){
++          projected.hand.push(first);
++          projected.deck=p.deck.filter(c=>c!==first && c!==energy);
++          projected.supporterPlayedThisTurn=true;
++        }
++        game.players.codex=projected;
++        try {
++          const next=chooseAiPrizeLine();
++          return next?.type===line.type && next.index===line.index && next.card?.id===line.card?.id &&
++            next.target?.id===line.target?.id && next.targetId===line.targetId &&
++            next.abilityName===line.abilityName && next.pokemon?.id===line.pokemon?.id &&
++            (line.type!=='attack' || next.guaranteedKnockout);
++        } finally {game.players.codex=p;}
++      };
++      const choices=[];
++      if(!p.supporterPlayedThisTurn && line.type!=='supporter'){
++        for(const card of p.hand){
++          if(card.meta?.trainerType?.toLowerCase()!=='supporter' || !canPlayTrainerEffect(card,'codex') ||
++            effectSupportFor(card)!=='automatic')continue;
++          const effect=supporterEffectRuleFor(card)?.effect;
++          const score=aiSupporterScore(card);
++          if(score>0)choices.push({card,score,effect});
++        }
++      }
++      for(const {card,effect} of choices.sort((a,b)=>b.score-a.score)){
++        if(effect?.type==='search_split_basic_energy' && (hasDjinnStrategy() || stageTwoAiProfile()==='dracaufeu')){
++          const plan=aiSplitEnergyPlan(p.deck.filter(isBasicEnergyCard));
++          if(plan?.second && keepLine(card,plan.second,plan.target,plan.first))
++            return {type:'supporter',card,reason:'I can develop my board and keep the knockout.'};
++        }
++      }
++      if(!p.energyAttachedThisTurn && line.type!=='attach'){
++        const placements=p.hand.filter(isBasicEnergyCard).flatMap(card=>energyAttachmentTargets(card,'codex')
++          .filter(target=>target!==p.active).map(target=>({card,target,score:aiEnergyPlacementScore(card,target)})));
++        const best=placements.sort((a,b)=>b.score-a.score)[0];
++        if(best?.score>0 && keepLine(best.card,best.card,best.target))
++          return {type:'attach',card:best.card,target:best.target,reason:'I can charge a backup without losing my knockout.'};
++      }
++      // Only draw ahead of fixed attacks. A shuffle must never remove a prerequisite.
++      if(line.type==='attack'){
++        const attack=p.active.meta.attacks[line.index];
++        const effect=attack && attackEffectRuleFor(p.active,attack)?.effect;
++        if(['none','draw_cards','attack_lock_next_turn','optional_draw_to_limit'].includes(effect?.type)){
++          const draw=choices.find(x=>['draw_cards','shuffle_draw','discard_hand_draw'].includes(x.effect?.type) &&
++            p.deck.length>Number(x.effect.fullPrizesCount || x.effect.count)+Number(effect.count || 0));
++          if(draw)return {type:'supporter',card:draw.card,reason:'I can draw before taking this knockout.'};
++        }
++      }
++      return null;
++    }
++    // Stage 3. Only the new planner reads these limits. Existing strategy gates
++    // still decide which actions can reach it. Each slot admits one terminal board.
++    function aiPlanProfile(tier) {
++      if(tier==='master')return {depth:4,reply:true,energy:51,search:8,gust:5};
++      if(tier==='competitor')return {depth:2,reply:false,energy:12,search:3,gust:5};
++      return null;
++    }
++
++    // Synchronous projections only. Never call resolution, RNG or the dispatcher here.
++    function aiProjectBoard(p,foe,fn) {
++      const live=game;
++      try {
++        game={...live,players:{codex:p,you:foe}};
++        if(p.active!==live.players.codex.active && p.active.id!==live.players.codex.active.id)
++          clearGrowlForPokemon(live.players.codex.active.id);
++        if(foe.active && foe.active.id!==live.players.you.active?.id)clearGrowlForPokemon(live.players.you.active.id);
++        return fn();
++      } finally { game=live; }
++    }
++    function aiProjectedSwap(p,target,paid=[]) {
++      const outgoing={...p.active,energy:p.active.energy.filter(e=>!paid.includes(e))},incoming={...target};
++      clearPokemonConditions(incoming);
++      incoming.benchToActiveTurn=game.turnNumber;
++      clearPokemonConditions(outgoing);
++      return {...p,active:incoming,bench:p.bench.map(c=>c===target?outgoing:c)};
++    }
++    function aiPivotTarget(a,p) {
++      if(a.type==='retreat')return a.target;
++      if(a.type!=='trainer' || itemEffectRuleFor(a.card)?.effect?.operation!=='switchPositions')return null;
++      return a.targetId ? p.bench.find(c=>c.id===a.targetId) :
++        p.bench.slice().sort((a,b)=>Number(b.meta.hp)-Number(a.meta.hp))[0];
++    }
++    // A position is recorded only after a successful switch. Probes and failed
++    // transactions must not alter the next decision. Revisit only for a real gain.
++    const aiDepartures=new WeakMap();
++    function aiPositionValue(p,foe) {
++      return aiProjectBoard(p,foe,()=>Math.max(0,aiBestAttackScore(p.active))+
++        [p.active,...p.bench].reduce((v,c)=>v+10*c.energy.length,0)+p.hand.length);
++    }
++    function aiMayReturn(history,p,next,foe) {
++      const value=history?.turn===game.turnNumber && history.values.get(next.active.id);
++      return typeof value!=='number' || aiPositionValue(next,foe)>Math.max(value,aiPositionValue(p,foe));
++    }
++
+     function chooseLocalAiAction() {
++      const policy={},p=player('codex'),foe=player('you'),history=aiDepartures.get(game);
++      let a=chooseLegacyAiAction(policy);
++      if(!p.active || !foe.active)return a;
++      const target=aiPivotTarget(a,p);
++      if(target && history?.turn===game.turnNumber){
++        const paid=a.type==='retreat'?retreatPaymentCards(p.active)||[]:[];
++        const next=aiProjectedSwap({...p,hand:p.hand.filter(c=>c!==a.card)},target,paid);
++        if(!aiMayReturn(history,p,next,foe)){
++          // Skip just the offending generic Item and still evaluate attachments
++          // and attacks. A deck pivot may also have returned before that filter.
++          a=chooseLegacyAiAction({skipPivots:true});
++          if(aiPivotTarget(a,p)){
++            const hit=playableAttacks('codex').sort((a,b)=>aiAttackScore(p.active,b.attack)-aiAttackScore(p.active,a.attack))[0];
++            a=hit?{type:'attack',name:hit.attack.name,index:hit.index,attackerId:p.active.id,
++              discardEnergyIds:p.active.energy.slice(0,attackEffectChoiceCount(p.active,hit.attack)).map(e=>e.id)}:{type:'end_turn'};
++          }
++          return a;
++        }
++      }
++      const profile=aiPlanProfile(game.yamiDifficulty);
++      if(!profile || !policy.fallback || a.guaranteedKnockout || a.matchWinning)return a;
++      return aiPlanTurn(a,profile,history) || a;
++    }
++
++    // Reuse rule lookups for this synchronous decision only. Still run the exact
++    // matcher on the first occurrence of each print, action and effect text.
++    let aiPlanLookups=null;
++    function aiPlanTurn(base,profile,history) {
++      const saved=aiPlanLookups;
++      aiPlanLookups=new WeakMap();
++      try { return aiPlanCandidates(base,profile,history); }
++      finally { aiPlanLookups=saved; }
++    }
++
++    // Keep Stage 3c's KO routes. The only other override is an attachment
++    // followed by Energy Switch and an attack, with no pivot in between.
++    function aiNarrowLine(first,ko,transfer,history) {
++      if(first.type==='retreat')return false;
++      if(ko)return true;
++      if(!transfer)return false;
++      if(first.type==='attach')return true;
++      return history?.turn===game.turnNumber && history.nextTransfer===transfer;
++    }
++
++    function aiPlanCandidates(base,profile,history) {
++      const p=player('codex'),foe=player('you'),board=[p.active,...p.bench];
++      const enabled=pattern=>profile[pattern]>0;
++      const legal=c=>effectSupportFor(c)==='automatic' && canPlayTrainerEffect(c,'codex');
++      const item=c=>itemEffectRuleFor(c)?.effect;
++      // Searches keep the original deck target. Do not reallocate search slots.
++      if(!['attach','attack','end_turn'].includes(base.type))return null;
++      if(base.type==='attack' && base.attackerId && base.attackerId!==p.active.id)return null;
++      const remaining=c=>effectivePokemonHp(c)-Number(c.damage||0);
++      const remove=(s,c)=>({...s,hand:s.hand.filter(x=>x!==c)});
++      const update=(s,id,fn)=>({...s,active:s.active.id===id?fn(s.active):s.active,
++        bench:s.bench.map(c=>c.id===id?fn(c):c)});
++      const attach=(s,e,id)=>update(s,id,c=>({...c,energy:[...c.energy,e]}));
++      let best=null;
++      // Compare outcomes in damage units. Count effective damage only once,
++      // model prizes, KO retaliation, remaining resources and public replies.
++      const replies=new Map();
++      function score(s,f,onlyIndex,requireHit=false){
++        return aiProjectBoard(s,f,()=>{
++          const me=s.active,def=f.active,hp=remaining(def);
++          const reserve=s.bench.reduce((v,c)=>v+Math.min(3,c.energy.length)**2*3,0);
++          const resources=reserve+s.bench.length*10+s.hand.length*3;
++          function reply(ko){
++            if(!profile.reply)return 0;
++            const key=[me.id,me.name,me.energy.map(e=>e.name),me.damage,s.hand.length,def.id,ko,me.conditions?.length].join('/');
++            if(!replies.has(key)){
++              // After a KO the defeated Active cannot reply. Consider visible replacements only.
++              const other=ko?{...f,active:f.bench[0],bench:f.bench.slice(1)}:f;
++              replies.set(key,other.active?aiProjectBoard(s,other,()=>aiVisibleReplyDamage(me,true)):0);
++            }
++            return replies.get(key);
++          }
++          function exposure(ko,hpLeft){
++            if(hpLeft>reply(ko))return 0;
++            return (!s.bench.length || f.prizes.length<=prizeCountFor(me))?2000:90*prizeCountFor(me);
++          }
++          let high=null;
++          for(const {attack,index} of playableAttacks('codex')){
++            if(onlyIndex!=null && index!==onlyIndex)continue;
++            const e=attackEffectRuleFor(me,attack)?.effect;
++            if(!e)continue;
++            const hits=genAiAttackOutcomes(me,attack,def);
++            const ko=hp>0 && hits.length>0 && hits.every(h=>h.damage>=hp) && !hasCondition(me,'confused');
++            const damage=hits.reduce((v,h)=>v+h.probability*Math.min(hp,h.damage),0);
++            if(damage<=0)continue;
++            const left=remaining(me)-attackRetaliationCounters(def)*10-(e.type==='self_damage'?e.amount:0);
++            const prizes=ko?Math.min(s.prizes.length,prizeCountFor(def)):0;
++            const win=ko && (!f.bench.length || prizes===s.prizes.length) && left>0;
++            const value=resources+damage+prizes*220+(win?5000:-exposure(ko,left))-
++              10*attackEffectChoiceCount(me,attack)+(e.type==='draw_cards'?6:0);
++            if(!high || value>high.value)high={value,ko,name:attack.name};
++          }
++          if(high)return high;
++          return requireHit ? {} : {value:resources-exposure(false,remaining(me)),ko:false};
++        });
++      }
++      const initial=base.type==='attach'?attach(remove(p,base.card),base.card,base.target.id):p;
++      const baseline=score(initial,foe,base.type==='attack'?base.index:null);
++      if(baseline.ko)return null;
++      const floor=baseline.value;
++      function offer(pattern,first,line,result,adjust=0,transfer=null){
++        // Filter before ranking so an excluded line cannot hide an eligible one.
++        if(!aiNarrowLine(first,result.ko,transfer,history))return;
++        const value=result.value+adjust;
++        if(line.length>profile.depth || value<=floor || best && value<=best.value)return;
++        best={...first,pattern,line,value,projectedKO:result.ko,
++          ...(first.type==='attach' && transfer ? {nextTransfer:transfer} : {}),
++          reason:'I can follow this with '+line.slice(1).join(' → ')+'.'};
++      }
++
++      // A resisted hit can do zero here and still KO a different defender.
++      if(enabled('gust') && foe.bench.length && (baseline.name || playableAttacks('codex').length)){
++        const boss=p.hand.find(c=>supporterEffectRuleFor(c)?.effect?.type==='gust_opponent' && legal(c));
++        const catcher=!boss && game.yamiStyle==='control' && p.hand.find(c=>item(c)?.type==='coin_gust_opponent' && legal(c));
++        const card=boss||catcher;
++        if(card){
++          const targets=boss?foe.bench:[aiControlCatcherTarget()].filter(Boolean);
++          for(const t of targets.slice(0,profile.gust)){
++            const outcome=score(remove(p,card),aiProjectedSwap(foe,t));
++            if(!outcome.ko)continue;
++            // Tails still consumes the Item. It is never a guaranteed prize.
++            if(catcher)outcome.value=(outcome.value+baseline.value-3)/2;
++            offer('gust',{type:boss?'supporter':'trainer',card,targetId:t.id},[card.name,outcome.name],outcome);
++          }
++        }
++      }
++      if(enabled('energy')){
++        const djinn=hasDjinnStrategy(),special=hasSkeleridgeStrategy();
++        const transfer=p.hand.find(c=>item(c)?.operation==='transferAttachedEnergy' && legal(c));
++        // Dedicated pivot rules retain control for decks excluding generic Switch.
++        const swap=!djinn && !special && !Object.hasOwn(zooAiOrders,stageTwoAiProfile()) &&
++          p.hand.find(c=>item(c)?.operation==='switchPositions' && legal(c));
++        let paid=!special && canRetreatPokemon(p.active,'codex')?retreatPaymentCards(p.active):null;
++        if(djinn && paid?.length && p.hand.some(c=>item(c)?.operation==='switchPositions' && legal(c)))paid=null;
++        const energies=p.energyAttachedThisTurn?[]:[...new Map(p.hand.filter(c=>c.meta.category==='Energy')
++          .map(c=>[c.name,c])).values()].slice(0,4);
++        const donors=transfer?board.flatMap(c=>[...new Map(c.energy.filter(isBasicEnergyCard)
++          .map(e=>[e.name,{c,e}])).values()]).slice(0,6):[];
++        let slots=profile.energy;
++        for(const target of board){
++          const pivot=target!==p.active;
++          if(pivot && !swap && !paid)continue;
++          const routes=pivot?[...(paid?[{type:'retreat',target}]:[]),...(swap?[{type:'trainer',card:swap,targetId:target.id}]:[])]:[null];
++          for(const route of routes)for(const energy of [null,...energies]){
++            if(energy && !energyAttachmentTargets(energy,'codex').includes(target))continue;
++            const count=1+Number(pivot)+Number(!!energy);
++            if(count>profile.depth)continue;
++            for(const donor of [null,...donors]){
++              if(count+Number(!!donor)>profile.depth)break;
++              if(!route && !energy && !donor || donor?.c===target)continue;
++              if(donor && route?.type==='retreat' && paid.includes(donor.e))continue;
++              if(slots--<=0)return best;
++              const actions=[];
++              let s=p;
++              if(energy){
++                actions.push({type:'attach',card:energy,target});
++                s=attach(remove(s,energy),energy,target.id);
++              }
++              if(donor){
++                const {c,e}=donor;
++                actions.push({type:'trainer',card:transfer,targetId:{sourceId:c.id,energyId:e.id,destinationId:target.id}});
++                s=update(remove(s,transfer),c.id,m=>({...m,energy:m.energy.filter(x=>x!==e)}));
++                s=attach(s,e,target.id);
++              }
++              if(route){
++                // Do not propose a paid retreat that the Djin strategy would
++                // replace with an excluded generic Switch on the very next step.
++                if(djinn && aiProjectBoard(s,foe,()=>djinnPivotAction()?.target?.id)!==target.id)continue;
++                const dest=s.bench.find(c=>c.id===target.id);
++                const next=aiProjectedSwap(remove(s,route.card),dest,route.card?[]:paid);
++                if(!aiMayReturn(history,s,next,foe))continue;
++                actions.push(route);
++                s=next;
++              }
++              const result=score(s,foe,null,true);
++              if(!result.name)continue;
++              const cost=(route?.type==='retreat'?paid.length*10:0)+(donor?6:0);
++              const follow=donor && !route ? JSON.stringify([transfer.id,donor.c.id,donor.e.id,target.id,result.name]) : null;
++              offer('energy',actions[0],[...actions.map(a=>a.card?.name||'Retreat'),result.name],result,-cost,follow);
++            }
++          }
++        }
++      }
++      return best;
++    }
++
++    function chooseLegacyAiAction(policy={}) {
+       const codex = player('codex'), hand = codex.hand;
+       if (!codex.active) return { type: 'end_turn' };
+       const skeleridge = typeof hasSkeleridgeStrategy==='function' && hasSkeleridgeStrategy();
+       const prizeLine = (game.yamiDifficulty !== 'casual' || skeleridge) && typeof chooseAiPrizeLine === 'function' ? chooseAiPrizeLine() : null;
++      const safety=!aiPrizeEndsMatch(prizeLine) && aiBenchSafety(codex);
++      if(safety)return safety;
++      const preparation=aiBeforePrize(codex,prizeLine);
++      if(preparation)return preparation;
+       if (game.yamiDifficulty==='master' && prizeLine?.type==='attack' && prizeLine.guaranteedKnockout) return prizeLine;
+       if(typeof canRecoverGrant==='function' && !codex.supporterPlayedThisTurn && !hand.some(card=>supporterEffectRuleFor(card)?.effect?.type==='grant_fighting_boost') && [codex.active,...codex.bench].some(card=>pokemonHasType(card,'fighting'))){
+         const grant=codex.discard.find(card=>canRecoverGrant('codex',card));
+@@ -20303,7 +20964,7 @@
+       if (codex.turnsTaken > 0) {
+         const evolutions = hand.filter(card => card.meta?.category === 'Pokemon' && !basicPokemon(card) && card.meta?.evolveFrom)
+           .flatMap(card => [codex.active, ...codex.bench].filter(target => target && canEvolveNormally('codex',card,target)).map(target => ({ card, target, predicted:{...card,id:target.id,energy:target.energy,damage:target.damage,conditions:[]} }))).filter(item=>item.target!==codex.active || aiBestAttackScore(item.predicted)>0 || aiBestAttackScore(item.target)===0 ||
+-            gen && gen.support.includes(cleanCardKey(item.card.name)));
++            ionoFan && cleanCardKey(item.card.name)==='iono s bellibolt ex' || gen && gen.support.includes(cleanCardKey(item.card.name)));
+         if (evolutions.length) {
+           const board = [codex.active,...codex.bench];
+           evolutions.sort((a, b) => (ionoFan ? ionoFanDevelopmentScore(b.card,board) - ionoFanDevelopmentScore(a.card,board) : 0) ||
+@@ -20428,7 +21089,7 @@
+           codex.deck.length>board.length && (codex.energyAttachedThisTurn || hand.filter(isBasicEnergyCard).length>1)) && (stageTwo!=='future_princess' || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='heal_board_with_psychic' || futureAiHealingPlan(game.stadium.card)) && (stageTwo!=='rocketo_dan' || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='rocket_factory' || codex.deck.length>2) && (!skeleridge || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='attach_discard_fire_damage') &&
+           (!ethan || codex.deck.length>1) && (stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='discard_basic_energy_draw' || hand.filter(card=>card.meta?.category==='Energy').length>1 || codex.energyAttachedThisTurn)) return { type: 'stadium' };
+       const firstTurnSupporterLock = game.firstPlayer === 'codex' && codex.turnsTaken === 0;
+-      if ((ionoFan || peter || gen || chien || djinn || skeleridge) && style === 'control' && !codex.energyAttachedThisTurn && !codex.supporterPlayedThisTurn &&
++      if (game.yamiDifficulty!=='casual' && (ionoFan || peter || gen || chien || djinn || skeleridge) && style === 'control' && !codex.energyAttachedThisTurn && !codex.supporterPlayedThisTurn &&
+           !firstTurnSupporterLock && hand.some(card => {
+             const type = supporterEffectRuleFor(card)?.effect?.type;
+             return ['both_shuffle_draw','bottom_hand_draw_prizes'].includes(type) && canPlayTrainerEffect(card,'codex') &&
+@@ -20445,7 +21106,7 @@
+         const stranded = style === 'control' && !prizeLine && foe.active && (foe.active.energy || []).length > 0 ?
+           foe.bench.filter(target => !(target.energy || []).length && strandScore(target) >= 2)
+             .sort((a,b)=>strandScore(b)-strandScore(a))[0] : null;
+-        const supporter = hand.filter(card => card.meta?.trainerType?.toLowerCase() === 'supporter' && effectSupportFor(card) === 'automatic' && canPlayTrainerEffect(card, 'codex'))
++        const supporter = aiChooseSupporter(hand.filter(card => card.meta?.trainerType?.toLowerCase() === 'supporter' && effectSupportFor(card) === 'automatic' && canPlayTrainerEffect(card, 'codex'))
+           .map(card=>{
+             const type = supporterEffectRuleFor(card)?.effect?.type;
+             const target = type==='gust_opponent' ?
+@@ -20454,8 +21115,8 @@
+               stageTwo==='dracaufeu' && type==='protect_from_ex_attacks' ? dracaufeuProtectionPlan() : null;
+             const score = defense ? defense.score : aiSupporterScore(card);
+             return {card,score:target ? Math.max(score,16*strandScore(target)) : score,targetId:target?.id || defense?.target.id};
+-          }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score)[0];
+-        if (supporter) return { type: 'supporter', card: supporter.card, targetId: supporter.targetId };
++          }));
++        if (supporter) return aiBeforeHandReset(supporter.card) || { type: 'supporter', card: supporter.card, targetId: supporter.targetId };
+       }
+       for (const card of hand) {
+         if (card.meta?.category !== 'Trainer' || !String(card.meta.trainerType || '').toLowerCase().includes('tool') ||
+@@ -20510,7 +21171,7 @@
+           if (target && aiBestAttackScore(target)>Math.max(now,afterAttachment)+45) return {type:'trainer',card:swap,targetId:target.id};
+         }
+       }
+-      const item = hand.find(card => {
++      policy.fallback=true; const item = hand.find(card => {
+         if (card.meta?.category !== 'Trainer' || card.meta?.trainerType?.toLowerCase() !== 'item' || effectSupportFor(card) !== 'automatic' || !canPlayTrainerEffect(card, 'codex')) return false;
+         const effect = itemEffectRuleFor(card)?.effect;
+         if ((ionoFan || peter || gen || djinn || zoo) && (effect?.type === 'coin_gust_opponent' || effect?.operation === 'transferAttachedEnergy')) return false;
+@@ -20546,8 +21207,8 @@
+         if (stageTwo==='dracaufeu' && effect?.type==='behind_prizes_gust') return false;
+         if (stageTwo==='dracaufeu' && effect?.operation==='searchAndMove') return codex.bench.length<4 &&
+           codex.deck.some(card=>basicPokemon(card) && stageTwoAiSearchScore(card)>=70);
+-        if (stageTwo && effect?.type==='discard_two_search_pokemon') return hand.filter(item=>item!==card && aiCardKeepScore(item)<13).length>=2 &&
+-          codex.deck.some(item=>item.meta?.category==='Pokemon' && stageTwoAiSearchScore(item)>=100);
++        if (stageTwo && (effect?.type==='discard_two_search_pokemon' || effect?.operation==='searchAndMove' ||
++          effect?.type==='filtered_deck_search' && effect.filter==='evolution')) return stageTwoAiWantsSearch(card,effect,stageTwo);
+         if (ethan && effect?.type==='recover_basic_energy') return codex.hand.filter(item=>basicEnergyHasType(item,'fire')).length<2 &&
+           codex.discard.some(item=>basicEnergyHasType(item,'fire'));
+         if (ethan && effect?.type==='recover_pokemon_or_basic_energy') return codex.discard.some(item=>isRecoverablePokemonOrEnergy(item) &&
+@@ -20585,7 +21246,7 @@
+         }
+         if (peter && effect?.operation === 'searchAndMove' && (codex.bench.length >= 4 || !codex.deck.some(basicPokemon))) return false;
+         if (effect?.type === 'heal_and_coin_return') return Number(codex.active?.damage || 0) > 0;
+-        if (effect?.operation === 'switchPositions') return Number(codex.active?.damage || 0) >= Number(codex.active?.meta?.hp || 0) * .55;
++        if (effect?.operation === 'switchPositions') return !policy.skipPivots && Number(codex.active?.damage || 0) >= Number(codex.active?.meta?.hp || 0) * .55;
+         if (effect?.type === 'discard_two_search_pokemon') return hand.length >= 5 && codex.deck.some(item => item.meta?.category === 'Pokemon');
+         return true;
+       });
+@@ -20596,17 +21257,17 @@
+       }
+       if (djinn && prizeLine?.type!=='attack') {
+         const pivot = djinnPivotAction();
+-        if (pivot) return pivot;
++        if (!policy.skipPivots && pivot) return pivot;
+       }
+       if (skeleridge && prizeLine?.type!=='attack') {
+         const pivot = skeleridgePivotAction();
+-        if (pivot) return pivot;
++        if (!policy.skipPivots && pivot) return pivot;
+       }
+       if (!djinn && !skeleridge && !(zoo && zooAiDefenderValue(stageTwo,codex.active)>65 &&
+           sideAttackOptions('codex').some(option=>option.pokemon!==codex.active)) && canRetreatPokemon(codex.active,'codex')) {
+         const current=aiBestAttackScore(codex.active), payment=retreatPaymentCards(codex.active) || [], remaining=effectivePokemonHp(codex.active)-Number(codex.active.damage || 0);
+         const candidate=codex.bench.map(target=>({target,score:aiBestAttackScore(target)-payment.length*12})).sort((a,b)=>b.score-a.score)[0];
+-        if (candidate && current<1000 && (candidate.score>current+35 || current===0 && remaining<=effectivePokemonHp(codex.active)*.4 && aiRetreatImprovesSurvival(codex.active,candidate.target,payment))) return {type:'retreat',target:candidate.target,reason:candidate.score>current+35 ? 'The new Active gives me a stronger attack even after paying the retreat cost.' : 'My Active is low on HP and the switch improves its chance of surviving.'};
++        if (!policy.skipPivots && candidate && current<1000 && (candidate.score>current+35 || current===0 && remaining<=effectivePokemonHp(codex.active)*.4 && aiRetreatImprovesSurvival(codex.active,candidate.target,payment))) return {type:'retreat',target:candidate.target,reason:candidate.score>current+35 ? 'The new Active gives me a stronger attack even after paying the retreat cost.' : 'My Active is low on HP and the switch improves its chance of surviving.'};
+       }
+       if (prizeLine?.type === 'attack') return prizeLine;
+       const attacks = typeof sideAttackOptions === 'function' ? sideAttackOptions('codex') : playableAttacks('codex');
+@@ -20621,7 +21282,7 @@
+           peter && game.yamiDifficulty === 'master' ? aiAttackDiscardPayment(attacker,discardCount) : attacker.energy.slice(0,discardCount);
+         return { type: 'attack', index: option.index, name: option.attack.name, attackerId: attacker.id, discardEnergyIds: discard.map(energy => energy.id) };
+       }
+-      if (canRetreatPokemon(codex.active, 'codex')) {
++      if (!policy.skipPivots && canRetreatPokemon(codex.active, 'codex')) {
+         const activeHp = Number(codex.active.meta?.hp || 0), activeRemaining = activeHp - Number(codex.active.damage || 0);
+         if (activeHp && activeRemaining <= activeHp * .4) {
+           const healthier = codex.bench.map((target, index) => ({ target, index, remaining: Number(target.meta?.hp || 0) - Number(target.damage || 0) }))
+@@ -20765,6 +21426,9 @@
+         controlSide = 'codex'; await endTurn(); return;
+       }
+       const action = chooseLocalAiAction();
++      // Only an actual step spends the continuation. Inspection is read-only.
++      const previous=aiDepartures.get(game);
++      if(previous)delete previous.nextTransfer;
+       const reason = yamiDecisionReason(action);
+       if(action.type==='recover_grant'){await recoverGrant('codex',action.card);scheduleLocalAiTurn();return;}
+       if (action.type === 'end_turn') {
+@@ -20779,6 +21443,8 @@
+       if (action.type === 'attack') {
+         await useAttack('codex', action.index, action.discardEnergyIds || [], false, action.attackerId); return;
+       }
++      const before=player('codex'),pivot=aiPivotTarget(action,before);
++      const departure=pivot && {match:game,turn:game.turnNumber,id:before.active.id,value:aiPositionValue(before,player('you'))};
+       controlSide = 'codex';
+       if (action.type === 'discard_doll') {
+         if (discardOpeningDoll('codex',player('codex').active) && promoteCodexAfterKnockout(action.target.id)) {
+@@ -20799,7 +21465,15 @@
+         $('localAiStatus').textContent = `Yami played ${action.card.name} to the Bench.`;
+       } else if (action.type === 'attach') {
+         selected = { side: 'codex', zone: 'hand', id: action.card.id };
++        const match=game,turn=game.turnNumber;
+         await attachSelected(action.target.id,reason);
++        if(action.nextTransfer && game===match && game.turnNumber===turn &&
++           player('codex').active?.id===action.target.id &&
++           player('codex').active.energy.some(e=>e.id===action.card.id)){
++          let history=aiDepartures.get(game);
++          if(history?.turn!==turn)aiDepartures.set(game,history={turn,values:new Map()});
++          history.nextTransfer=action.nextTransfer;
++        }
+         $('localAiStatus').textContent = `Yami attached ${action.card.name} to ${action.target.name}.`;
+       } else if (action.type === 'evolve') {
+         pendingEvolutionId = action.card.id;
+@@ -20822,6 +21496,11 @@
+         render();
+         $('localAiStatus').textContent = `Yami retreated and promoted ${action.target.name}.`;
+       }
++      if(departure && game===departure.match && game.turnNumber===departure.turn && player('codex').active?.id===pivot.id){
++        let history=aiDepartures.get(game);
++        if(history?.turn!==departure.turn)aiDepartures.set(game,history={turn:departure.turn,values:new Map()});
++        history.values.set(departure.id,departure.value);
++      }
+       if (game?.phase === 'play' && game.turn === 'codex') {
+         controlSide = 'you'; selected = null; render(); scheduleLocalAiTurn(3000);
+       }
