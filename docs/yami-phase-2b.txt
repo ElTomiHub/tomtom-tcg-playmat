@@ -1,5 +1,14 @@
 # Yami AI changes • Phase 2B
 
+## 2026-12-14 · Yami 3d release finishing
+
+**Draft [PR #1](https://github.com/ElTomiHub/tomtom-tcg-playmat/pull/1) remains unmerged.** [Failure triage](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-release-finishing.txt) · [Review ZIP](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/Yami-3d.zip) · [Runtime diff](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-3d-runtime.diff.txt)
+
+- Restored the static tab title to Tomtom TCG Hub. The header keeps v2.0 and Yami 3d. New exports use 163765d, the title-only index.html commit. The gameplay revision 97cfb00 remains in history.
+- Stamp check, 141 focused tests and six Chrome exports passed. Full suite 1,777/1,803. The 26 shared failures split into 12 obsolete tests and 14 fixture issues. No new failures.
+- An adjacent passing test accepts Youngster as the last hand card with an empty deck. The rules forbid this play. The engine issue remains open. No corresponding position occurred in the 2,085 saved Stage 4 snapshots.
+- A merge commit after approval preserves both revisions. Fresh and cached checks plus an exported recording are required after deployment. No main push, merge, deployment or remote tag change.
+
 ## 2026-12-14 · Yami 3d release preparation
 
 **Review only.** [Draft PR #1](https://github.com/ElTomiHub/tomtom-tcg-playmat/pull/1) · [Release checklist results](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-release-prep.txt) · [Browser timings](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-rollout-feasibility.txt) · [Runtime changes](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-3d-runtime.diff.txt)

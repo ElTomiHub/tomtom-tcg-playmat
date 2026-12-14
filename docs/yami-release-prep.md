@@ -1,5 +1,7 @@
 # Yami 3d release preparation
 
+> **Historical preflight.** The [release finishing report](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-release-finishing.txt) supersedes the title, stamp and test results below. Current exports carry 163765d and all 26 remaining failures are shared with production.
+
 14 December 2026 JST · [Draft PR #1](https://github.com/ElTomiHub/tomtom-tcg-playmat/pull/1) · [Promotion checklist](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/7a479ced53c75bb2a94ed9592f655bb7cf0cbc31/docs/yami-promotion-checklist.txt) · [Rollout feasibility](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-rollout-feasibility.txt)
 
 **Hold for review.** The six browser checks and 136 focused tests passed. The full suite has 27 failures. One assertion is new to this comparison and expects the old page title. The other 26 also failed on the deployed commit. No merge, deployment, remote tag, main push or Supabase change was made. Release preparation adds documentation and evidence only.
