@@ -58,7 +58,7 @@ function probe(){
       }
     }
     if(game.stadium?.card)list(game.stadium.card,'field','Stadium',canUseActiveStadium('codex')?'':'No available Stadium action');
-    return {options,style:game.yamiStyle,difficulty:game.yamiDifficulty,first:game.firstPlayer==='codex'&&!p.turnsTaken,
+    return {options,firstPositive:game.yamiDifficulty==='casual' && typeof aiChooseSupporter==='function',style:game.yamiStyle,difficulty:game.yamiDifficulty,first:game.firstPlayer==='codex'&&!p.turnsTaken,
       peter:!!hasPeterDragoniteStrategy(),iono:!!hasIonoFanStrategy(),djinn:!!hasDjinnStrategy(),zoo:!!stageTwoAiProfile(),active:p.active?.id};
   }
   return {before};
@@ -66,17 +66,21 @@ function probe(){
 
 // Line IDs refer to the Phase 1 index. Capture returns and filters, without re-evaluating their predicates.
 function instrument(r){
-  const source=vm.runInContext('chooseLocalAiAction.toString()',r.context).split('\n');
-  if(!source[20516-20218].includes('transferAttachedEnergy'))throw Error('Review AI instrumentation offsets for this engine version');
+  const fn=vm.runInContext("typeof chooseLegacyAiAction==='function'?'chooseLegacyAiAction':'chooseLocalAiAction'",r.context);
+  const source=vm.runInContext(fn+'.toString()',r.context).split('\n');
+  // Preserve historical rule IDs when the Stage 2 preflight is present.
+  const start=source.findIndex(line=>line.includes('const safety=!aiPrizeEndsMatch'));
+  const added=start<0?0:4;
+  if(!source[20516-20218+added].includes('transferAttachedEnergy'))throw Error('Review AI instrumentation offsets for this engine version');
   const code=source.map((line,i)=>{
-    const n=20218+i;
+    const n=added && i>=start && i<start+added ? 30000+i-start : 20218+i-(i>=start?added:0);
     if(n===20456)line=line.replace('return {card,','__audit.support[card.id]=target ? Math.max(score,16*strandScore(target)):score; return {card,');
     if(n>=20514&&n<=20590) return line.replace(/\breturn /g,'return __audit.item[card.id]='+n+', ');
     if(n===20352)line='__audit.abilities=true;'+line;
     if(n===20513)line='__audit.items=true;'+line;
     return line.replace(/\breturn /g,'return __audit.line='+n+', ');
   }).join('\n');
-  vm.runInContext('chooseLocalAiAction=('+code+')',r.context);
+  vm.runInContext(fn+'=('+code+')',r.context);
   const planner=vm.runInContext('chooseAiPrizeLine.toString()',r.context);
   vm.runInContext('chooseAiPrizeLine=('+planner.replace('considerRetreat({type:\'trainer\', card:energySwitch,',
     '__audit.transfers++; considerRetreat({type:\'trainer\', card:energySwitch,')+')',r.context);
@@ -90,10 +94,10 @@ function classify(q,a,step,t){
     x.kind==='attack'?a.type==='attack'&&(a.attackerId||q.active)===x.id&&a.index===x.index:
     x.kind==='field'?a.type==='stadium':a.card?.id===x.id;
   const win=q.options.find(selected);
-  const rule=({20223:'Master guaranteed KO',20241:'Djinn setup',20245:'Stage two setup',20262:'Stadium plan',20263:'Aggro prize line',
-    20272:'Immediate knockout',20276:'Master prize setup',20347:'Bench Basic',20458:'Supporter ranking',20498:'Control Catcher',
+  const rule=({30001:'Bench safety',30003:'Setup before prize action',20223:'Master guaranteed KO',20241:'Djinn setup',20245:'Stage two setup',20262:'Stadium plan',20263:'Aggro prize line',
+    20272:'Immediate knockout',20276:'Master prize setup',20347:'Bench Basic',20458:a.type==='supporter'?(q.firstPositive?'First positive Supporter':'Supporter ranking'):'Setup before hand reset',20498:'Control Catcher',
     20592:'First eligible Item',20595:'Energy placement',20599:'Djinn pivot',20611:'Prize line attack',20622:'Ranked attack'})[t.line]||a.type;
-  const priority=rule+' @'+t.line;
+  const priority=a.pattern?'Planner '+a.pattern+' • '+a.line.join(' → '):rule+' @'+t.line;
   for(const x of q.options){
     const code=(reason,detail,score,winningScore)=>Object.assign(x,{reason,detail,score,winningScore});
     const sup=t.support[x.id], item=t.item[x.id], high=t.support[win?.id];
@@ -105,6 +109,7 @@ function classify(q,a,step,t){
     }else if(!x.legal)code('ILLEGAL',x.why);
     else if(x.kind==='supporter'&&sup!==undefined){
       if(sup<=0)code('SCORED_LOW','Positive score required',sup,Math.max(0,high||0));
+      else if(q.firstPositive && t.line===20458)code('OUTRANKED',priority,sup,high);
       else if(high>sup)code('SCORED_LOW','Supporter ranking',sup,high);
       else code('OUTRANKED',priority);
     }else if(x.kind==='attack'&&t.line===20622&&win?.estimate>x.estimate)
@@ -119,7 +124,9 @@ function classify(q,a,step,t){
     }else if(item===20516&&x.effect==='coin_gust_opponent'){
       if(q.style!=='control'||q.difficulty==='casual')code('GATED','Control and non-Casual required @19205');
       else code('NOT_GENERATED','No KO or stranding target @19206–16');
-    }else if(item===20549)code('GATED','Stage two search requires two discards below 13 and target >= 100 @20549');
+    }else if(item===20550)code('GATED',x.effect==='discard_two_search_pokemon'
+      ?'Two discards below 13 and a search target >= 100 (Hisui Basic >= 66 with 0–1 Bench) @20550'
+      :'No nonnegative eligible search target @20550');
     else if(item===20521||item===20522||item===20517||item===20518||item===20527)
       code('GATED','Deck-specific Item exclusion @'+item);
     else if(x.kind==='item'&&item&&item!==20514)code('NO_RULE','Item predicate false @'+item);

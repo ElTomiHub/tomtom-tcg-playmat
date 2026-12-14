@@ -161,7 +161,28 @@ test('paused AI still cannot reveal opponent setup cards through Control or hand
  const h=ready(true);assert.equal(h.r.document.getElementById('controlCodex').disabled,true);await h.r.document.getElementById('controlCodex').click();assert.match(h.r.document.getElementById('handTitle').innerHTML,/Your hand/);const op=h.g.players.codex;h.r.api.selectHandCard('codex',op.hand[0].id);h.r.api.render();assert.match(h.r.document.getElementById('handCards').innerHTML,/Opponent cards stay hidden/);assert.doesNotMatch(h.r.document.getElementById('cardInspector').innerHTML,new RegExp(op.hand[0].id));
 });
 test('finishing setup reveals actual opening Pokémon and announces the first player once',()=>{
- const h=ready(true),op=h.g.players.codex,name=op.active.name;h.r.api.finishSetup();assert.equal(h.g.phase,'play');assert.ok(h.r.document.getElementById('codexActiveZone').innerHTML.includes(op.active.id.replaceAll("'",'&#39;')));assert.ok(h.r.document.getElementById('codexActiveZone').innerHTML.includes(name.replaceAll("'",'&#39;')));assert.equal(h.r.api.snapshot().players.codex.active.name,name);assert.match(h.r.document.getElementById('turnDoneBanner').innerHTML,/Turn 1|opening Pokémon are revealed/);const timers=h.timers.size;h.r.api.render();h.r.api.render();assert.equal(h.timers.size,timers);assert.match(h.r.document.getElementById('playmatTurnStatus').innerHTML,/Turn 1/);assert.doesNotMatch(h.r.document.getElementById('turnActionStatus').textContent,/Play Trainer/);
+ const h=ready(true),op=h.g.players.codex,name=op.active.name;h.r.api.finishSetup();assert.equal(h.g.phase,'play');assert.ok(h.r.document.getElementById('codexActiveZone').innerHTML.includes(op.active.id.replaceAll("'",'&#39;')));assert.ok(h.r.document.getElementById('codexActiveZone').innerHTML.includes(name.replaceAll("'",'&#39;')));assert.equal(h.r.api.snapshot().players.codex.active.name,name);assert.match(h.r.document.getElementById('turnDoneBanner').innerHTML,/Turn 1|opening Pokémon are revealed/);const timers=h.timers.size;h.r.api.render();h.r.api.render();assert.equal(h.timers.size,timers);assert.match(h.r.document.getElementById('playmatTurnStatus').innerHTML,/Turn 1/);
+});
+test('opening status distinguishes a playable Stadium from blocked first-turn Supporters',()=>{
+ const {r,g}=ready(true);
+ r.api.finishSetup();
+ const status=()=>r.document.getElementById('turnActionStatus').textContent;
+ const p=g.players.you;
+ assert.equal(g.firstPlayer,'you');
+ assert.equal(p.turnsTaken,0);
+ assert.ok(p.hand.some(c=>c.name==='Levincia' && c.meta.trainerType==='Stadium'));
+ assert.ok(p.hand.some(c=>c.name==='Judge' && c.meta.trainerType==='Supporter'));
+ // Both card types share this label. Take away just the Stadium opportunity.
+ assert.match(status(),/Play Trainer/);
+ g.stadiumPlayedThisTurn=true;
+ r.api.render();
+ assert.doesNotMatch(status(),/Play Trainer/);
+ assert.match(status(),/Play Item/);
+ assert.match(status(),/Attach Energy/);
+ // Same hand and no Stadium opportunity, but now Supporters can be used.
+ g.firstTurn=false;g.turnNumber=3;p.turnsTaken=1;
+ r.api.render();
+ assert.match(status(),/Play Trainer/);
 });
 test('last-played cards persist separately for each player and inspection cannot replay the card',async()=>{
  const h=ready();for(const side of ['you','codex']){h.g.turn=side;const c=inject(h,'Nemona','SVI',180,side);await h.r.api.playCard(side,c.id);assert.equal(h.g.lastPlayedCards[side].card.name,'Nemona');assert.ok(h.g.players[side].discard.includes(c));assert.match(h.r.document.getElementById('moveLog').innerHTML,/Inspect Nemona/)}

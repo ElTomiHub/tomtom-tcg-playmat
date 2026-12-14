@@ -29,16 +29,18 @@ Energy: 4
 4 Reversal Energy SV2P 71`};
 const {decks,cards}=globalThis.PLAYMAT_STARTER_LIBRARY;
 const find=name=>decks.find(d=>d.name===name);
-const profiles={
+const phase2a={
   H:hisui,Z:find('Rafa Psy Zoo'),D:{...find('4 Seasons Djin'),decklist:find('4 Seasons Djin').decklist.replace('PR-SV 247','SVP 247')},I:loadFixture().decks.human,P:loadFixture().decks.ai
 };
+const synced=require('../tests/fixtures/yami-decks.json');
+const profiles={...phase2a,...synced,D:{...synced.D,decklist:synced.D.decklist.replace('PR-SV 247','SVP 247')}};
 const key=c=>[c.setCode,c.cardNumber].join(' ').toUpperCase();
 const r=createEngineRunner(loadFixture());
 const pool=[...cards,...loadFixture().cards,...vm.runInContext('[...VERIFIED_NEW_PRINT_DETAILS,...VERIFIED_HISUI_ELECTRIC_N_PRINTS,...registeredCards]',r.context)];
 const catalog=new Map();
 for(const c of pool)if(c.meta&&!catalog.has(key(c)))catalog.set(key(c),c);
-function fixture(pair){
-  const [human,ai]=[...pair].map(id=>profiles[id]);
+function fixture(pair,legacy=false){
+  const [human,ai]=[...pair].map(id=>(legacy?phase2a:profiles)[id]);
   if(!human||!ai)throw Error('Expected two deck codes H, Z, D, I or P');
   const rows=[human,ai].flatMap(deck=>deck.decklist.split(/\r?\n/)).filter(s=>/^\d+ /.test(s));
   const prints=new Set(rows.map(s=>s.trim().split(/\s+/).slice(-2).join(' ').toUpperCase()));
@@ -47,4 +49,4 @@ function fixture(pair){
     return catalog.get(k);
   })};
 }
-module.exports={fixture,profiles,catalog,key};
+module.exports={fixture,profiles,phase2a,catalog,key};

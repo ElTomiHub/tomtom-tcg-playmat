@@ -29,13 +29,22 @@ test('the replay is captured automatically and archived only when requested afte
   const [record]=saved.get(g.deckIds.you);
   assert.equal(record.yamiDifficulty,'master');
   assert.equal(record.yamiStyle,'control');
+  assert.equal(record.hubVersion,'v2.0');
+  assert.equal(record.buildLabel,'Yami 3d');
+  assert.match(record.commitHash,/^[0-9a-f]{40}$/);
+  assert.equal(record.commitHash,r.context.window.TCG_HUB_COMMIT);
+  assert.deepEqual({...record.aiFlags},{difficulty:'master',style:'control',planner:true});
   assert.equal(r.api.matchSummary().yamiDifficulty,'master');
   assert.match(g.log[1].message,/Yami played Control on Master/);
   assert.equal(record.steps[0].phase,'setup');
   assert.equal(record.steps.at(-1).phase,'finished');
   assert.equal(button.textContent,'Saved to history');
   await r.document.getElementById('downloadMatchRecordingBtn').click();
-  assert.equal(JSON.parse(await r.context.window.__downloadBlob.text()).id,record.id);
+  const file=JSON.parse(await r.context.window.__downloadBlob.text());
+  assert.equal(file.id,record.id);
+  assert.equal(file.hubVersion,'v2.0');
+  assert.equal(file.commitHash,record.commitHash);
+  assert.deepEqual(file.aiFlags,{...record.aiFlags});
 });
 
 test('finished recording downloads without archiving or available browser recording storage',async()=>{
@@ -83,7 +92,7 @@ test('opening Pokémon are counted once, including the automatically placed oppo
   const {r,g}=ready();for(const side of ['you','codex']){const p=g.players[side];assert.equal(g.matchHistory.players[side].pokemonPlayed,[p.active,...p.bench].filter(Boolean).length);assert.equal(g.matchHistory.players[side].energyAttached,0)}assert.equal(r.api.matchSummary(),null);
 });
 test('Forfeit records one loss, clears the checkpoint and reveals Yami’s hand for inspection', async () => {
-  const {r,g} = ready();
+  const {r,g,finishEffects} = ready();
   const row = r.document.getElementById('codexRow');
   const opponentCard = g.players.codex.hand[0];
   assert.ok(opponentCard);
@@ -95,6 +104,7 @@ test('Forfeit records one loss, clears the checkpoint and reveals Yami’s hand 
   assert.equal(r.api.backup().data.deckStats[g.deckIds.you].losses, 1);
   assert.equal(r.api.backup().data.deckStats[g.deckIds.codex].wins, 1);
   assert.equal(r.context.localStorage.getItem('codexPokemonPlaymat.unfinishedMatch.v1'), null);
+  finishEffects();
   assert.ok(row.innerHTML.includes('data-revealed-hand-card="' + r.context.escapeHtml(opponentCard.id) + '"'));
   await row.dispatchEvent({type:'click',target:{closest: selector => selector === '[data-revealed-hand-card]'
     ? {dataset:{revealedHandCard:opponentCard.id}} : null}});
@@ -326,3 +336,19 @@ test('invalid opponent statistics are rejected before a backup changes saved res
     assert.equal(JSON.stringify(r.api.backup().data),before);
   }
 });
+
+for(const [index,length,action] of [[62,128,"Lillie's Determination"],[115,205,'Fighting Energy']]){
+  test('Dec 13 undo #'+index+' preserves the board step without re-emitting old messages',()=>{
+    const {r,g}=ready(),ev=code=>vm.runInContext(code,r.context);
+    g.log=Array.from({length},(_,i)=>({time:new Date(length-i),message:'Earlier '+i}));
+    ev('matchRecording=null;captureRecordedStep()');
+    const prior=structuredClone(g.log);
+    const add=()=>{g.log.unshift({message:action,time:new Date(5000)});ev('captureRecordedStep()')};
+    add();g.log=prior;ev('captureRecordedStep()');
+    const latest=()=>Array.from(ev('matchRecording.record.steps.at(-1).messages'));
+    assert.deepEqual(latest(),[]);
+    add();assert.deepEqual(latest(),[action]);
+    add();assert.deepEqual(latest(),[action]);
+    assert.equal(ev('matchRecording.record.steps.length'),5);
+  });
+}

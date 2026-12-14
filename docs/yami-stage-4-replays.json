@@ -1,0 +1,1298 @@
+[
+  {
+    "pair": "HI",
+    "index": 69,
+    "turn": 10,
+    "first": "Levincia",
+    "seed": 550000000,
+    "stadium": "Gapejaw Bog",
+    "known": {
+      "you": 2,
+      "codex": 4
+    },
+    "move": "Levincia",
+    "priority": "Stadium plan @20262",
+    "cards": [
+      {
+        "card": "Clavel",
+        "id": "codex-70",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Stadium plan @20262"
+      },
+      {
+        "card": "Ultra Ball",
+        "id": "codex-72",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Stadium plan @20262"
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 5,
+        "selectors": {
+          "Levincia": 20
+        },
+        "rows": [
+          {
+            "card": "Clavel",
+            "id": "codex-70",
+            "wins": 12,
+            "gain": 8,
+            "loss": 1,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Ultra Ball",
+            "id": "codex-72",
+            "wins": 0,
+            "gain": 0,
+            "loss": 5,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      },
+      {
+        "silent": true,
+        "a": 5,
+        "selectors": {
+          "Levincia": 20
+        },
+        "rows": [
+          {
+            "card": "Clavel",
+            "id": "codex-70",
+            "wins": 12,
+            "gain": 8,
+            "loss": 1,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Ultra Ball",
+            "id": "codex-72",
+            "wins": 0,
+            "gain": 0,
+            "loss": 5,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      }
+    ],
+    "withoutBog": "Levincia"
+  },
+  {
+    "pair": "HI",
+    "index": 77,
+    "turn": 10,
+    "first": "Thunderous Bolt",
+    "seed": 550000100,
+    "stadium": "Levincia",
+    "known": {
+      "you": 2,
+      "codex": 4
+    },
+    "move": "Thunderous Bolt",
+    "priority": "Master guaranteed KO @20223",
+    "cards": [
+      {
+        "card": "Clavel",
+        "id": "codex-73",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      },
+      {
+        "card": "Ultra Ball",
+        "id": "codex-74",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 8,
+        "selectors": {
+          "Thunderous Bolt": 20
+        },
+        "rows": [
+          {
+            "card": "Clavel",
+            "id": "codex-73",
+            "wins": 9,
+            "gain": 5,
+            "loss": 4,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Ultra Ball",
+            "id": "codex-74",
+            "wins": 12,
+            "gain": 8,
+            "loss": 4,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "pair": "HI",
+    "index": 91,
+    "turn": 12,
+    "first": "Electrical Streamer",
+    "seed": 550000200,
+    "stadium": "Levincia",
+    "known": {
+      "you": 2,
+      "codex": 3
+    },
+    "move": "Lightning Energy",
+    "priority": "Setup before prize action @30003",
+    "cards": [
+      {
+        "card": "Clavel",
+        "id": "codex-73",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Setup before prize action @30003"
+      },
+      {
+        "card": "Ultra Ball",
+        "id": "codex-74",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Setup before prize action @30003"
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 17,
+        "selectors": {
+          "Lightning Energy": 20
+        },
+        "rows": [
+          {
+            "card": "Clavel",
+            "id": "codex-73",
+            "wins": 17,
+            "gain": 1,
+            "loss": 1,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Ultra Ball",
+            "id": "codex-74",
+            "wins": 20,
+            "gain": 3,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "pair": "HI",
+    "index": 96,
+    "turn": 12,
+    "first": "Chain Bolt",
+    "seed": 550000300,
+    "stadium": "Levincia",
+    "known": {
+      "you": 2,
+      "codex": 3
+    },
+    "move": "Chain Bolt",
+    "priority": "Master guaranteed KO @20223",
+    "cards": [
+      {
+        "card": "Clavel",
+        "id": "codex-74",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      },
+      {
+        "card": "Ultra Ball",
+        "id": "codex-75",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 17,
+        "selectors": {
+          "Chain Bolt": 20
+        },
+        "rows": [
+          {
+            "card": "Clavel",
+            "id": "codex-74",
+            "wins": 17,
+            "gain": 3,
+            "loss": 3,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Ultra Ball",
+            "id": "codex-75",
+            "wins": 17,
+            "gain": 1,
+            "loss": 1,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "pair": "HI",
+    "index": 105,
+    "turn": 14,
+    "first": "Chain Bolt",
+    "seed": 550000400,
+    "stadium": "Gapejaw Bog",
+    "known": {
+      "you": 2,
+      "codex": 2
+    },
+    "move": "Chain Bolt",
+    "priority": "Master guaranteed KO @20223",
+    "cards": [
+      {
+        "card": "Clavel",
+        "id": "codex-74",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      },
+      {
+        "card": "Ultra Ball",
+        "id": "codex-75",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      },
+      {
+        "card": "Electric Generator",
+        "id": "codex-79",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 20,
+        "selectors": {
+          "Chain Bolt": 20
+        },
+        "rows": [
+          {
+            "card": "Clavel",
+            "id": "codex-74",
+            "wins": 20,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Ultra Ball",
+            "id": "codex-75",
+            "wins": 20,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Electric Generator",
+            "id": "codex-79",
+            "wins": 20,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      },
+      {
+        "silent": true,
+        "a": 20,
+        "selectors": {
+          "Chain Bolt": 20
+        },
+        "rows": [
+          {
+            "card": "Clavel",
+            "id": "codex-74",
+            "wins": 20,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Ultra Ball",
+            "id": "codex-75",
+            "wins": 20,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Electric Generator",
+            "id": "codex-79",
+            "wins": 20,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      }
+    ],
+    "withoutBog": "Chain Bolt"
+  },
+  {
+    "pair": "HI",
+    "index": 112,
+    "turn": 16,
+    "first": "Electrical Streamer",
+    "seed": 550000500,
+    "stadium": "Gapejaw Bog",
+    "known": {
+      "you": 2,
+      "codex": 1
+    },
+    "move": "Electrical Streamer",
+    "priority": "Master prize setup @20276",
+    "cards": [
+      {
+        "card": "Clavel",
+        "id": "codex-71",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master prize setup @20276"
+      },
+      {
+        "card": "Ultra Ball",
+        "id": "codex-72",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master prize setup @20276"
+      },
+      {
+        "card": "Electric Generator",
+        "id": "codex-76",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master prize setup @20276"
+      },
+      {
+        "card": "Iono's Voltorb",
+        "id": "codex-78",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master prize setup @20276"
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 13,
+        "selectors": {
+          "Electrical Streamer": 20
+        },
+        "rows": [
+          {
+            "card": "Clavel",
+            "id": "codex-71",
+            "wins": 13,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Ultra Ball",
+            "id": "codex-72",
+            "wins": 15,
+            "gain": 2,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Electric Generator",
+            "id": "codex-76",
+            "wins": 13,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Iono's Voltorb",
+            "id": "codex-78",
+            "wins": 13,
+            "gain": 0,
+            "loss": 0,
+            "damage": 20,
+            "target": "resolver"
+          }
+        ]
+      },
+      {
+        "silent": true,
+        "a": 19,
+        "selectors": {
+          "Electrical Streamer": 20
+        },
+        "rows": [
+          {
+            "card": "Clavel",
+            "id": "codex-71",
+            "wins": 17,
+            "gain": 0,
+            "loss": 2,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Ultra Ball",
+            "id": "codex-72",
+            "wins": 20,
+            "gain": 1,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Electric Generator",
+            "id": "codex-76",
+            "wins": 17,
+            "gain": 0,
+            "loss": 2,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Iono's Voltorb",
+            "id": "codex-78",
+            "wins": 19,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      }
+    ],
+    "withoutBog": "Electrical Streamer"
+  },
+  {
+    "pair": "HI",
+    "index": 113,
+    "turn": 16,
+    "first": "Thunderous Bolt",
+    "seed": 550000600,
+    "stadium": "Gapejaw Bog",
+    "known": {
+      "you": 2,
+      "codex": 1
+    },
+    "move": "Thunderous Bolt",
+    "priority": "Master guaranteed KO @20223",
+    "cards": [
+      {
+        "card": "Clavel",
+        "id": "codex-72",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      },
+      {
+        "card": "Ultra Ball",
+        "id": "codex-73",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      },
+      {
+        "card": "Electric Generator",
+        "id": "codex-77",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      },
+      {
+        "card": "Iono's Voltorb",
+        "id": "codex-78",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 14,
+        "selectors": {
+          "Thunderous Bolt": 20
+        },
+        "rows": [
+          {
+            "card": "Clavel",
+            "id": "codex-72",
+            "wins": 13,
+            "gain": 1,
+            "loss": 2,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Ultra Ball",
+            "id": "codex-73",
+            "wins": 17,
+            "gain": 3,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Electric Generator",
+            "id": "codex-77",
+            "wins": 14,
+            "gain": 2,
+            "loss": 2,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Iono's Voltorb",
+            "id": "codex-78",
+            "wins": 14,
+            "gain": 0,
+            "loss": 0,
+            "damage": 20,
+            "target": "resolver"
+          }
+        ]
+      },
+      {
+        "silent": true,
+        "a": 18,
+        "selectors": {
+          "Thunderous Bolt": 20
+        },
+        "rows": [
+          {
+            "card": "Clavel",
+            "id": "codex-72",
+            "wins": 18,
+            "gain": 2,
+            "loss": 2,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Ultra Ball",
+            "id": "codex-73",
+            "wins": 20,
+            "gain": 2,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Electric Generator",
+            "id": "codex-77",
+            "wins": 17,
+            "gain": 2,
+            "loss": 3,
+            "damage": 0,
+            "target": "resolver"
+          },
+          {
+            "card": "Iono's Voltorb",
+            "id": "codex-78",
+            "wins": 18,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      }
+    ],
+    "withoutBog": "Thunderous Bolt"
+  },
+  {
+    "pair": "HP",
+    "index": 15,
+    "turn": 3,
+    "first": "Nemona",
+    "seed": 550000700,
+    "known": {
+      "you": 3,
+      "codex": 3
+    },
+    "move": "Nemona",
+    "priority": "Supporter ranking @20458",
+    "cards": [
+      {
+        "card": "Mega Dragonite ex",
+        "id": "codex-66",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "You need Dragonair in play from an earlier turn, and it cannot have evolved already this turn."
+      }
+    ],
+    "arms": []
+  },
+  {
+    "pair": "HP",
+    "index": 36,
+    "turn": 5,
+    "first": "Evolutionary Guidance",
+    "seed": 550000800,
+    "known": {
+      "you": 3,
+      "codex": 3
+    },
+    "move": "Evolutionary Guidance",
+    "priority": "ability @20301",
+    "cards": [
+      {
+        "card": "Mega Dragonite ex",
+        "id": "codex-68",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "ability @20301"
+      },
+      {
+        "card": "Pokémon Catcher",
+        "id": "codex-72",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "ability @20301"
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 11,
+        "selectors": {
+          "Evolutionary Guidance": 20
+        },
+        "rows": [
+          {
+            "card": "Mega Dragonite ex",
+            "id": "codex-68",
+            "wins": 13,
+            "gain": 5,
+            "loss": 3,
+            "damage": 0,
+            "target": "Dragonair"
+          },
+          {
+            "card": "Pokémon Catcher",
+            "id": "codex-72",
+            "wins": 15,
+            "gain": 8,
+            "loss": 4,
+            "damage": 0,
+            "target": "Hisuian Arcanine"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "pair": "HP",
+    "index": 45,
+    "turn": 7,
+    "first": "Lightning Energy",
+    "seed": 550000900,
+    "known": {
+      "you": 3,
+      "codex": 3
+    },
+    "move": "Lightning Energy",
+    "priority": "Setup before hand reset @20458",
+    "cards": [
+      {
+        "card": "Mega Dragonite ex",
+        "id": "codex-71",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "You need Dragonair in play from an earlier turn, and it cannot have evolved already this turn."
+      },
+      {
+        "card": "Pokémon Catcher",
+        "id": "codex-73",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Setup before hand reset @20458"
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 11,
+        "selectors": {
+          "Lightning Energy": 20
+        },
+        "rows": [
+          {
+            "card": "Pokémon Catcher",
+            "id": "codex-73",
+            "wins": 7,
+            "gain": 3,
+            "loss": 7,
+            "damage": 0,
+            "target": "Hisuian Arcanine"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "pair": "HP",
+    "index": 54,
+    "turn": 9,
+    "first": "Lucky Ice Pop",
+    "seed": 550001000,
+    "known": {
+      "you": 3,
+      "codex": 3
+    },
+    "move": "Lucky Ice Pop",
+    "priority": "First eligible Item @20592",
+    "cards": [
+      {
+        "card": "Mega Dragonite ex",
+        "id": "codex-70",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "You need Dragonair in play from an earlier turn, and it cannot have evolved already this turn."
+      },
+      {
+        "card": "Tatsugiri",
+        "id": "codex-73",
+        "reason": "NO_RULE",
+        "legal": true,
+        "detail": "Development or Stadium predicate did not select it"
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 10,
+        "selectors": {
+          "Lucky Ice Pop": 20
+        },
+        "rows": [
+          {
+            "card": "Tatsugiri",
+            "id": "codex-73",
+            "wins": 9,
+            "gain": 2,
+            "loss": 3,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "pair": "HP",
+    "index": 64,
+    "turn": 11,
+    "first": "Dragonair",
+    "seed": 550001100,
+    "known": {
+      "you": 3,
+      "codex": 3
+    },
+    "move": "Dragonair",
+    "priority": "evolve @20317",
+    "cards": [
+      {
+        "card": "Mega Dragonite ex",
+        "id": "codex-71",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "You need Dragonair in play from an earlier turn, and it cannot have evolved already this turn."
+      },
+      {
+        "card": "Tatsugiri",
+        "id": "codex-73",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "evolve @20317"
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 13,
+        "selectors": {
+          "Dragonair": 20
+        },
+        "rows": [
+          {
+            "card": "Tatsugiri",
+            "id": "codex-73",
+            "wins": 10,
+            "gain": 0,
+            "loss": 3,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "pair": "HP",
+    "index": 75,
+    "turn": 13,
+    "first": "Wing Attack",
+    "seed": 550001200,
+    "known": {
+      "you": 3,
+      "codex": 3
+    },
+    "move": "Wing Attack",
+    "priority": "Master guaranteed KO @20223",
+    "cards": [
+      {
+        "card": "Mega Dragonite ex",
+        "id": "codex-72",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      },
+      {
+        "card": "Tatsugiri",
+        "id": "codex-74",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      },
+      {
+        "card": "Rare Candy",
+        "id": "codex-76",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "Rare Candy needs an eligible Basic from an earlier turn and a matching Stage 2 in your hand; it cannot be used on your first turn."
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 1,
+        "selectors": {
+          "Wing Attack": 20
+        },
+        "rows": [
+          {
+            "card": "Mega Dragonite ex",
+            "id": "codex-72",
+            "wins": 2,
+            "gain": 2,
+            "loss": 1,
+            "damage": 0,
+            "target": "Dragonair"
+          },
+          {
+            "card": "Tatsugiri",
+            "id": "codex-74",
+            "wins": 4,
+            "gain": 3,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "pair": "HP",
+    "index": 84,
+    "turn": 15,
+    "first": "Water Energy",
+    "seed": 550001300,
+    "known": {
+      "you": 1,
+      "codex": 2
+    },
+    "move": "Water Energy",
+    "priority": "Setup before prize action @30003",
+    "cards": [
+      {
+        "card": "Mega Dragonite ex",
+        "id": "codex-68",
+        "reason": "NO_RULE",
+        "legal": true,
+        "detail": "Development or Stadium predicate did not select it"
+      },
+      {
+        "card": "Tatsugiri",
+        "id": "codex-70",
+        "reason": "NO_RULE",
+        "legal": true,
+        "detail": "Development or Stadium predicate did not select it"
+      },
+      {
+        "card": "Rare Candy",
+        "id": "codex-72",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "Rare Candy needs an eligible Basic from an earlier turn and a matching Stage 2 in your hand; it cannot be used on your first turn."
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 0,
+        "selectors": {
+          "Water Energy": 20
+        },
+        "rows": [
+          {
+            "card": "Mega Dragonite ex",
+            "id": "codex-68",
+            "wins": 0,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "Dragonair"
+          },
+          {
+            "card": "Tatsugiri",
+            "id": "codex-70",
+            "wins": 0,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "resolver"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "pair": "HP",
+    "index": 95,
+    "turn": 17,
+    "first": "Water Energy",
+    "seed": 550001400,
+    "stadium": "Gapejaw Bog",
+    "known": {
+      "you": 0,
+      "codex": 1
+    },
+    "move": "Water Energy",
+    "priority": "Setup before prize action @30003",
+    "cards": [
+      {
+        "card": "Mega Dragonite ex",
+        "id": "codex-65",
+        "reason": "NO_RULE",
+        "legal": true,
+        "detail": "Development or Stadium predicate did not select it"
+      },
+      {
+        "card": "Tatsugiri",
+        "id": "codex-67",
+        "reason": "NO_RULE",
+        "legal": true,
+        "detail": "Development or Stadium predicate did not select it"
+      },
+      {
+        "card": "Rare Candy",
+        "id": "codex-69",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "Rare Candy needs an eligible Basic from an earlier turn and a matching Stage 2 in your hand; it cannot be used on your first turn."
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 8,
+        "selectors": {
+          "Water Energy": 20
+        },
+        "rows": [
+          {
+            "card": "Mega Dragonite ex",
+            "id": "codex-65",
+            "wins": 0,
+            "gain": 0,
+            "loss": 8,
+            "damage": 0,
+            "target": "Dragonair"
+          },
+          {
+            "card": "Tatsugiri",
+            "id": "codex-67",
+            "wins": 9,
+            "gain": 1,
+            "loss": 0,
+            "damage": 20,
+            "target": "resolver"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "pair": "HP",
+    "index": 104,
+    "turn": 19,
+    "first": "Water Energy",
+    "seed": 550001500,
+    "stadium": "Gapejaw Bog",
+    "known": {
+      "you": 0,
+      "codex": 1
+    },
+    "move": "Water Energy",
+    "priority": "Setup before prize action @30003",
+    "cards": [
+      {
+        "card": "Mega Dragonite ex",
+        "id": "codex-67",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "You need Dragonair in play from an earlier turn, and it cannot have evolved already this turn."
+      },
+      {
+        "card": "Tatsugiri",
+        "id": "codex-69",
+        "reason": "NO_RULE",
+        "legal": true,
+        "detail": "Development or Stadium predicate did not select it"
+      },
+      {
+        "card": "Rare Candy",
+        "id": "codex-70",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "Rare Candy needs an eligible Basic from an earlier turn and a matching Stage 2 in your hand; it cannot be used on your first turn."
+      },
+      {
+        "card": "Pokémon Catcher",
+        "id": "codex-74",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Setup before prize action @30003"
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 20,
+        "selectors": {
+          "Water Energy": 20
+        },
+        "rows": [
+          {
+            "card": "Tatsugiri",
+            "id": "codex-69",
+            "wins": 20,
+            "gain": 0,
+            "loss": 0,
+            "damage": 20,
+            "target": "resolver"
+          },
+          {
+            "card": "Pokémon Catcher",
+            "id": "codex-74",
+            "wins": 20,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "Hisuian Growlithe"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "pair": "HP",
+    "index": 113,
+    "turn": 21,
+    "first": "Tatsugiri",
+    "seed": 550001600,
+    "stadium": "Gapejaw Bog",
+    "known": {
+      "you": 0,
+      "codex": 1
+    },
+    "move": "Tatsugiri",
+    "priority": "Bench safety @30001",
+    "cards": [
+      {
+        "card": "Mega Dragonite ex",
+        "id": "codex-62",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "You need Dragonair in play from an earlier turn, and it cannot have evolved already this turn."
+      },
+      {
+        "card": "Tatsugiri",
+        "id": "codex-64",
+        "reason": "SELECTED",
+        "legal": true,
+        "detail": "Bench safety @30001"
+      },
+      {
+        "card": "Rare Candy",
+        "id": "codex-65",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "Rare Candy needs an eligible Basic from an earlier turn and a matching Stage 2 in your hand; it cannot be used on your first turn."
+      },
+      {
+        "card": "Pokémon Catcher",
+        "id": "codex-68",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "There is no legal target for this card right now."
+      }
+    ],
+    "arms": []
+  },
+  {
+    "pair": "HP",
+    "index": 123,
+    "turn": 23,
+    "first": "Outrage",
+    "seed": 550001700,
+    "stadium": "Gapejaw Bog",
+    "known": {
+      "you": 0,
+      "codex": 1
+    },
+    "move": "Outrage",
+    "priority": "Master guaranteed KO @20223",
+    "cards": [
+      {
+        "card": "Mega Dragonite ex",
+        "id": "codex-66",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "You need Dragonair in play from an earlier turn, and it cannot have evolved already this turn."
+      },
+      {
+        "card": "Rare Candy",
+        "id": "codex-68",
+        "reason": "OUTRANKED",
+        "legal": true,
+        "detail": "Master guaranteed KO @20223"
+      },
+      {
+        "card": "Pokémon Catcher",
+        "id": "codex-69",
+        "reason": "ILLEGAL",
+        "legal": false,
+        "detail": "There is no legal target for this card right now."
+      }
+    ],
+    "arms": [
+      {
+        "silent": false,
+        "a": 20,
+        "selectors": {
+          "Outrage": 20
+        },
+        "rows": [
+          {
+            "card": "Rare Candy",
+            "id": "codex-68",
+            "wins": 20,
+            "gain": 0,
+            "loss": 0,
+            "damage": 0,
+            "target": "Dratini → Mega Dragonite ex"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "pair": "DI",
+    "index": 100,
+    "turn": 14,
+    "first": "Energy Switch",
+    "seed": 550001800,
+    "stadium": "Levincia",
+    "known": {
+      "you": 0,
+      "codex": 2
+    },
+    "move": "Energy Switch",
+    "priority": "Aggro prize line @20263",
+    "cards": [],
+    "arms": []
+  },
+  {
+    "pair": "DI",
+    "index": 101,
+    "turn": 14,
+    "first": "Chain Bolt",
+    "seed": 550001900,
+    "stadium": "Levincia",
+    "known": {
+      "you": 0,
+      "codex": 2
+    },
+    "move": "Chain Bolt",
+    "priority": "Master guaranteed KO @20223",
+    "cards": [],
+    "arms": []
+  },
+  {
+    "pair": "DH",
+    "index": 120,
+    "turn": 16,
+    "first": "Leftovers",
+    "seed": 550002000,
+    "known": {
+      "you": 2,
+      "codex": 2
+    },
+    "move": "Leftovers",
+    "priority": "trainer @20486",
+    "cards": [],
+    "arms": []
+  }
+]

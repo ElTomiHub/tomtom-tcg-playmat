@@ -1,0 +1,22 @@
+{
+  "H": {
+    "name": "Hisui Legends",
+    "decklist": "Pokémon: 18\n3 Hisuian Growlithe S10A 32\n3 Hisuian Arcanine SV5A 42\n3 Hisuian Qwilfish S9A 47\n3 Hisuian Overqwil S9A 48\n3 Hisuian Zorua S10A 29\n3 Hisuian Zoroark S10A 30\nTrainer: 38\n4 Lillie's Determination M1L 86\n4 Iscan S10A 85\n2 Boss's Command S2 106\n2 Arezu S10A 86\n2 Zisu S10D 79\n2 Perrin SV5A 92\n4 Evolution Incense SGG 10\n4 Switch M6A 103\n4 Great Ball WCS23 18\n2 Ultra Ball M2A 216\n4 Leftovers SV2A 160\n4 Gapejaw Bog S12 125\nEnergy: 4\n4 Reversal Energy SV2P 71",
+    "id": "fixture-hisui-legends"
+  },
+  "I": {
+    "name": "Iono Fan",
+    "decklist": "Pokémon: 14\n4 Iono's Voltorb MC 234\n2 Iono's Wattrel SVP 232\n2 Iono's Kilowattrel SV9 104\n3 Iono's Tadbulb SVP 257\n3 Iono's Bellibolt ex SV9 125\nTrainer: 30\n3 Iono SV2D 96\n3 Judge SV4A 342\n2 Clavel SV1A 93\n2 Volkner SM5M 71\n2 Canari M2A 219\n4 Energy Search WCS23 17\n3 Ultra Ball M2A 216\n3 Energy Switch M5 103\n2 Electric Generator SVHK 20\n1 Super Rod SV2P 66\n1 Superior Energy Retrieval SVJP 10\n1 Great Ball WCS23 18\n3 Levincia SV9A 92\nEnergy: 16\n16 Lightning Energy SVE 12",
+    "id": "fixture-iono-fan"
+  },
+  "Z": {
+    "name": "Psy Zoo",
+    "decklist": "Pokémon: 17\n3 Abra SV4A 253\n3 Kadabra M1S 37\n2 Alakazam ex SV2A 203\n2 Mr. Mime SV2A 179\n2 Flutter Mane SV5K 76\n1 Xerneas M1S 46\n1 Giratina M6 31\n1 Mewtwo MF 10\n1 Hatterene V S12A 65\n1 Mew M6A 56\nTrainer: 28\n4 Nemona SV4A 351\n4 Lillie's Determination M1L 86\n1 Jacinthe M3 108\n1 Dawn M2 115\n4 Pokemon Catcher M6 98\n4 Switch M6A 103\n4 Fog Crystal SPD 9\n2 Ultra Ball M2A 216\n4 Ancient Cemetery S6K 68\nEnergy: 15\n14 Psychic Energy MEE 5\n1 Telepath Psychic Energy M3 79",
+    "id": "fixture-psy-zoo"
+  },
+  "D": {
+    "name": "4 Seasons Djin",
+    "decklist": "Pokémon: 12\n3 Tornadus M6 59\n3 Thundurus M6 25\n3 Landorus M6 40\n3 Enamorus M6 83\n\nTrainer: 34\n3 Gloria S8b 276\n2 Judge SV4a 342\n2 Professor's Research S8a 29\n2 Shauna S7R 77\n2 Boss's Command S2 106\n2 Nemona SV4a 351\n2 Crispin SV7 123\n1 Sonia S1a 77\n1 Iono SV2D 96\n4 Nest Ball SVLS 13\n2 Switch M6a 103\n2 Pokemon Catcher M6 98\n2 Energy Switch M5 103\n1 Energy Retrieval M4 104\n1 Super Rod SVG 32\n1 Pokegear PR-SV 247\n2 Charm of Courage SVK 27\n2 Brave Bangle MP 74\n\nEnergy: 14\n6 Psychic Energy MEE 13\n3 Fighting Energy MEE 14\n3 Lightning Energy MEE 12\n2 Luminous Energy SVK 44",
+    "id": "fixture-4-seasons-djin"
+  }
+}

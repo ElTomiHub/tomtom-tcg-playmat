@@ -118,8 +118,25 @@ test('Control places Neutral Center to protect Typhlosion against a powered ex',
   assert.equal(protection.applied,0);
 });
 
-test('Balanced recovers a Fire from Nightly Stretcher to power Typhlosion',async()=>{
+test('Balanced uses Nightly Stretcher for the only discarded Basic with no backup',async()=>{
   const {runner,ai,card,fire}=setup();
+  ai.active.energy=[]; ai.energyAttachedThisTurn=false;
+  const basic=card('SV9A',66);
+  ai.discard=[basic,fire('recovered')];
+  ai.hand=[card('M1L',83)];
+  assert.equal(runner.api.aiAction().card.name,'Nightly Stretcher');
+  await runner.api.aiStep();
+  const action=runner.api.aiAction();
+  assert.equal(action.type,'bench');
+  assert.equal(action.card.id,basic.id);
+  await runner.api.aiStep();
+  assert.equal(ai.bench[0].id,basic.id);
+  assert.ok(ai.discard.some(c=>c.id==='recovered'));
+});
+
+test('Balanced recovers a Fire from Nightly Stretcher to power Typhlosion with backups',async()=>{
+  const {runner,ai,card,fire}=setup();
+  ai.bench=[card('SV9A',15,'backup-1'),card('SV9A',15,'backup-2')];
   ai.active.energy=[]; ai.energyAttachedThisTurn=false;
   ai.discard=[card('SV9A',66),fire('recovered')];
   ai.hand=[card('M1L',83)];

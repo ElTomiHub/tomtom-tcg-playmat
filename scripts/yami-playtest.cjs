@@ -135,6 +135,8 @@ async function play(f,seed,measure,options={}){
       let g=r.api.state();
       if(g.winner || g.phase!=='play')break;
       const seat=ai.prepare();
+      // With mixed opponents, apply the acting seat's tier after the perspective swap.
+      if(options.tiers)g.yamiDifficulty=options.tiers[seat];
       const t={seat,turn:g.turnNumber,steps:[]};
       turns.push(t);
       for(let j=0;j<26;j++){
@@ -258,5 +260,5 @@ async function main(){
   }
   console.log(JSON.stringify({...report,games},null,2));
 }
-module.exports={play,observer,compare,describe};
+module.exports={install,play,observer,compare,describe};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1});

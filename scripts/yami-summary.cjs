@@ -1,5 +1,5 @@
 const {jobs,file,read}=require('./yami-batch.cjs');
-const {profiles}=require('./yami-profiles.cjs');
+const {profiles,phase2a}=require('./yami-profiles.cjs');
 const reasons=['ILLEGAL','NOT_GENERATED','NO_RULE','GATED','SCORED_LOW','OUTRANKED','RESOLUTION_FAILED','SELECTED'];
 function tally(obj,name){obj[name]=(obj[name]||0)+1;}
 function row(obj,name){return obj[name]??={};}
@@ -13,7 +13,7 @@ function summary(dir,count){
     const seats={human:g.pair[0],ai:g.pair[1]};
     games++;turns+=g.turns.length;tally(wins,g.winner==='you'?seats.human:seats.ai);tally(styles,g.style);
     for(const seat of ['human','ai']){
-      const deck=profiles[seats[seat]].name;
+      const deck=(g.legacy?phase2a:profiles)[seats[seat]].name;
       const seen=new Map(),played=new Set(),history=new Map();
       const p=seat==='ai'?g.opening.self:g.opening.foe;
       for(const c of [...p.hand,...p.pokemon])seen.set(c.id,c.print);
