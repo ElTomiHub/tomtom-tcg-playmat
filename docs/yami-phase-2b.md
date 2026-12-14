@@ -1,5 +1,14 @@
 # Yami AI changes • Phase 2B
 
+## 2026-12-14 · Stage 5 · Fresh validation and promotion review
+
+**Review only. Yami 3d remains unchanged.** [Stage 5 report](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5.txt) · [Protocol](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5-protocol.txt) · [Decision CSV](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5-decisions.csv) · [Promotion checklist](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-promotion-checklist.txt) · [Offline changes](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/caac67a4726405a2433005e4d858cf36a525cad8) · [Claude packet](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
+
+- The setup policy fell 0.2 pp [−1.7, +1.4] on 280 validation decisions from 68 openings. No Master change or conditional mirror run. All 8,240 setup sequences preserved the same follow-up move.
+- Drop the Rare Candy proposal. Only one of 25 Dragonair evolutions offered Candy in 20 fresh Peter games. The 17/20 vs 19/20 result lacks an independent opening interval.
+- In 60 additional games, Hatterene V, Lucky Ice Pop and Psy Zoo’s Pokémon Catcher all had intervals crossing zero. No new card rule. Across the study, 200 opening games passed diagnostics parity, 34,240 paired trials completed and 390 review tests passed.
+- Published separate plain-text reports for [3d](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-3d.txt), [Stage 4](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-4.txt) and [Stage 5](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-5.txt). The packet builder now exports a text copy for Markdown reports and handles offline-only reviews. Production and tags remain untouched.
+
 ## 2026-12-13 · Stage 3d freeze and Stage 4 unused-card audit
 
 **Review only.** [Planner regression](yami-stage-3d.md) · [Unused-card report](yami-stage-4.md) · [Build 97cfb00](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/97cfb006081970fd09973f5abc37f671ed023510) · [Audit code](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/40aaf6d1823ff03166a6b9564c01fbfafb150eb2) · [Preview ZIP](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/Yami-3d.zip) · [Decision CSV](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-stage-4-decisions.csv) · [Claude packet](https://raw.githubusercontent.com/ElTomiHub/tomtom-tcg-playmat/yami-phase-2b-stage-1/docs/yami-review-latest.txt)
