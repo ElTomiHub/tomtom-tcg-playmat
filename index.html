@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=stage3d"></script>
+  <script src="assets/hub-build.js?v=par252-scr52"></script>
   <link rel="stylesheet" href="playmat.css?v=hub41">
 </head>
 <body>
@@ -6180,6 +6180,122 @@
     VERIFIED_EFFECT_FREE_ATTACKS.push({"cardName":"hisuian electrode","setCode":"S10P","cardNumber":"3","language":"ja","attackName":"irritating bomb","cost":[],"damage":50});
     VERIFIED_EFFECT_FREE_ATTACKS.push({"cardName":"hisuian voltorb","setCode":"S12A","cardNumber":"173","language":"ja","attackName":"ram","cost":["grass"],"damage":10});
     CARD_EFFECT_REGISTRY.pokemonRules.push({"cardName":"Galvantula ex","setCode":"SV7","cardNumber":"128","language":"ja","effectTextExact":"As long as this Pokémon is on your Bench, prevent all damage done to this Pokémon by attacks (both yours and your opponent's).","effect":{"type":"prevent_bench_attack_damage"}});
+
+    // Bind each verified print and its rules from the same text. Keep the Japanese
+    // artwork and original wording even when the playmat uses the English counterpart.
+    const EXACT_PRINTS = new Map();
+    function registerExactPrint({name,set,number,language='ja',counterpart,printed,hp,type,from,weak,resist,retreat,
+      attacks=[],abilities=[],stadium}) {
+      const setCode=set.toUpperCase(), cardNumber=String(number), jp=language==='ja';
+      const printUrl='https://limitlesstcg.com/cards/'+(jp?'jp/':'')+set+'/'+cardNumber;
+      const signature={cardName:name,setCode,cardNumber,language,strictText:true};
+      const meta={
+        source:'Limitless',language,category:stadium?'Trainer':'Pokemon',trainerType:stadium?'Stadium':'',
+        stage:stadium?'':from?'Stage 1':'Basic',evolveFrom:from || '',hp:hp?String(hp):'',types:type?[type]:[],
+        weaknesses:weak?[{type:weak,value:'×2'}]:[],resistances:resist?[{type:resist,value:'-30'}]:[],
+        retreat:retreat ?? null,attackMetadataStatus:'present',effect:stadium?.text || '',attacks:[],abilities:[],rules:[],
+        image:'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/'+
+          (jp?'tpc/'+set+'/'+set+'_'+number+'_R_JP.png':'tpci/'+set+'/'+set+'_'+cardNumber.padStart(3,'0')+'_R_EN.png')
+      };
+      if (jp) {
+        const translationSource=counterpart || 'Japanese card text';
+        const translationStatus=counterpart?'official-counterpart':'unofficial';
+        Object.assign(meta,{textLanguage:'en',translationSource,translationStatus,sourceUrl:printUrl});
+        Object.assign(signature,{translationSource,translationStatus,translationUrl:printUrl});
+      }
+      for (const {name:attackName,cost,damage='',text,effect} of attacks) {
+        meta.attacks.push({name:attackName,cost,damage,effect:text,effectTextStatus:'present'});
+        CARD_EFFECT_REGISTRY.attacks.push({...signature,attackName,costExact:cost,damageExact:damage,effectTextExact:text,effect});
+      }
+      for (const {name:abilityName,text,effect} of abilities) {
+        meta.abilities.push({name:abilityName,type:'Ability',effect:text});
+        CARD_EFFECT_REGISTRY.abilities.push({...signature,abilityName,effectTextExact:text,effect});
+      }
+      if (stadium) CARD_EFFECT_REGISTRY.stadiums.push({...signature,effectTextExact:stadium.text,effect:stadium.effect});
+      const detail={name,setCode,cardNumber,language,meta,printUrl,printed};
+      EXACT_PRINTS.set(setCode+':'+cardNumber,detail);
+      VERIFIED_NEW_PRINT_DETAILS.push(detail);
+    }
+    registerExactPrint({
+      name:'Gholdengo ex',set:'PAR',number:252,language:'en',hp:260,type:'Metal',from:'Gimmighoul',weak:'Fire',resist:'Grass',retreat:2,
+      abilities:[{name:'Coin Bonus',text:'Once during your turn, you may draw a card. If this Pokémon is in the Active Spot, draw 1 more card.',
+        effect:{type:'draw_once_per_pokemon',count:1,activeBonus:1}}],
+      attacks:[{name:'Make It Rain',cost:['Metal'],damage:'50×',
+        text:'Discard any number of Basic Energy cards from your hand. This attack does 50 damage for each card you discarded in this way.',
+        effect:{type:'discard_hand_basic_energy_damage',amount:50}}]
+    });
+    registerExactPrint({
+      name:'Charjabug',set:'SCR',number:52,language:'en',hp:80,type:'Lightning',from:'Grubbin',weak:'Fighting',retreat:2,
+      attacks:[{name:'Parallel Placement',cost:['Lightning'],
+        text:'Search your deck for up to 3 Charjabug and put them onto your Bench. Then, shuffle your deck.',
+        effect:{type:'parallel_lineup'}}]
+    });
+    registerExactPrint({
+      name:'Gimmighoul',set:'M6a',number:67,counterpart:'30C 81',hp:60,type:'Psychic',weak:'Darkness',resist:'Fighting',retreat:1,
+      printed:['たくさんあるく　コインを1回投げオモテなら、自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。'],
+      attacks:[{name:'Strolls So Much',cost:['Colorless'],
+        text:'Flip a coin. If heads, search your deck for a card and put it into your hand. Then, shuffle your deck.',
+        effect:{type:'coin_search_any'}}]
+    });
+    registerExactPrint({
+      name:'Gholdengo',set:'M6a',number:118,counterpart:'30C 142',hp:130,type:'Metal',from:'Gimmighoul',weak:'Fire',resist:'Grass',retreat:2,
+      printed:['セレブレイト　自分の手札が30枚なら、自分のサイドを2枚とる。その後、自分の手札をすべて山札にもどして切る。',
+        'トリプルスマッシュ　コインを3回投げ、オモテの数×50ダメージ。'],
+      attacks:[
+        {name:'Celebration',cost:['Metal'],text:'If you have exactly 30 cards in your hand, take 2 Prize cards. If you do, shuffle your hand into your deck.',
+          effect:{type:'exact_hand_prizes_shuffle',handSize:30,count:2}},
+        {name:'Triple Smash',cost:['Metal'],damage:'50×',text:'Flip 3 coins. This attack does 50 damage for each heads.',
+          effect:{type:'coin_damage',coins:3,damagePerHead:50}}
+      ]
+    });
+    const payDay=(cost,damage)=>({name:'Pay Day',cost,damage,text:'Draw a card.',effect:{type:'draw_cards',count:1}});
+    registerExactPrint({
+      name:'Meowth',set:'M6a',number:120,counterpart:'30C 144',hp:60,type:'Colorless',weak:'Fighting',retreat:1,
+      printed:['ネコにこばん　自分の山札を1枚引く。'],attacks:[payDay(['Colorless','Colorless'],'30')]
+    });
+    registerExactPrint({
+      name:'Alolan Meowth',set:'M6a',number:115,counterpart:'30C 139',hp:60,type:'Darkness',weak:'Grass',retreat:1,
+      printed:['ネコにこばん　自分の山札を1枚引く。'],attacks:[payDay([],'10')]
+    });
+    registerExactPrint({
+      name:'Galarian Meowth',set:'M6a',number:117,counterpart:'30C 141',hp:70,type:'Metal',weak:'Fire',resist:'Grass',retreat:1,
+      printed:['ネコにこばん　自分の山札を1枚引く。','おたからラッシュ　自分の手札の枚数×10ダメージ。'],
+      attacks:[payDay(['Colorless'],'10'),{name:'Treasure Rush',cost:['Metal'],damage:'10×',
+        text:'This attack does 10 damage for each card in your hand.',effect:{type:'damage_per_own_hand',amount:10}}]
+    });
+    registerExactPrint({
+      name:'Persian',set:'M7',number:70,hp:100,type:'Colorless',from:'Meowth',weak:'Fighting',retreat:1,
+      printed:['特性 おおばんこばん　自分の場に、ワザ「ネコにこばん」を持つポケモンが2匹以上いるなら、自分の番に1回使える。自分の山札を2枚引く。',
+        'よくばりスラッシュ　自分の手札の枚数×20ダメージ。'],
+      abilities:[{name:'Big Bonus',text:'Once during your turn, if at least 2 of your Pokémon in play have the attack “Pay Day”, you may draw 2 cards.',
+        effect:{type:'draw_once_per_pokemon',count:2,requiredAttack:'Pay Day',minimumPokemon:2}}],
+      attacks:[{name:'Greedy Slash',cost:['Colorless','Colorless','Colorless'],damage:'20×',
+        text:'This attack does 20 damage for each card in your hand.',effect:{type:'damage_per_own_hand',amount:20}}]
+    });
+    registerExactPrint({
+      name:'Mesagoza',set:'SV1V',number:78,counterpart:'SVI 178',
+      printed:['おたがいのプレイヤーは、自分の番ごとに1回、コインを1回投げてよい。オモテなら、自分の山札からポケモンを1枚選び、相手に見せて、手札に加える。そして山札を切る。'],
+      stadium:{text:'Once during each player’s turn, that player may flip a coin. If heads, that player searches their deck for a Pokémon, reveals it, and puts it into their hand. Then, that player shuffles their deck.',
+        effect:{type:'coin_search_pokemon'}}
+    });
+    const exactPrintSets=new Set(Array.from(EXACT_PRINTS.values(),detail=>detail.setCode));
+    function exactPrintFor(card) {
+      const set=String(card?.setCode || '').toUpperCase();
+      if (!exactPrintSets.has(set)) return null;
+      const detail=EXACT_PRINTS.get(set+':'+normalizeCollectorNumber(card?.cardNumber));
+      return detail && cleanCardKey(detail.name)===cleanCardKey(card.name) ? detail : null;
+    }
+
+    function exactPrintTextMatches(card,detail) {
+      const meta=card.meta, expected=detail.meta;
+      if (!meta || meta.category!==expected.category || (meta.language && meta.language!==detail.language) ||
+          (card.language && card.language!==detail.language) ||
+          (meta.effect || '')!==expected.effect || (meta.abilities || []).length!==expected.abilities.length ||
+          (meta.attacks || []).length!==expected.attacks.length) return false;
+      return expected.abilities.every(a=>meta.abilities.some(b=>b?.name===a.name && b.type===a.type && b.effect===a.effect)) &&
+        expected.attacks.every(a=>meta.attacks.some(b=>b?.name===a.name && b.effect===a.effect && b.effectTextStatus!=='missing' &&
+          String(b.damage)===a.damage && JSON.stringify(b.cost)===JSON.stringify(a.cost)));
+    }
     const DEFAULT_DECKS = [
       {
         id: 'dragonite-tide-spark', name: 'Dragonite ex · Tide & Spark', builtIn: true,
@@ -6399,6 +6515,7 @@
     function newDeckAttackDamage(side,pokemon,attack,effect) {
       if(effect?.type==='electric_web')return 50+((pokemon.energy || []).some(e=>energyProvidesType(e,pokemon,'lightning'))?80:0);
       if(effect?.type==='upper_thread')return 110+(/ (ex|v)$/.test(cleanCardKey(player(oppositeSide(side)).active?.name)) || /vmax|vstar|v union/.test(cleanCardKey(player(oppositeSide(side)).active?.name)) ? 110 : 0);
+      if(effect?.type==='damage_per_own_hand')return effect.amount*player(side).hand.length;
       if(effect?.type==='damage_per_opposing_bench')return effect.amount*player(oppositeSide(side)).bench.length;
       if(effect?.type==='bench_damage_bonus')return (attackBaseDamage(attack)?.amount || 0)+(player(side).bench.some(row=>row.damage>0)?effect.amount:0);
       if(effect?.type==='combo_bonus')return (attackBaseDamage(attack)?.amount || 0)+(comboAttackWasUsed(side,effect.previous)?effect.amount:0);
@@ -6935,7 +7052,7 @@
       });
       cards.forEach(card => {
         if (typeof repairNewPrintMetadata === 'function' && !Object.keys(card.meta || {}).length &&
-            (card.setCode === 'SP' && normalizeCollectorNumber(card.cardNumber) === '154' &&
+            (exactPrintFor(card) || card.setCode === 'SP' && normalizeCollectorNumber(card.cardNumber) === '154' &&
             cleanCardKey(card.name) === 'hiding darkness energy' ||
             String(card.setCode).toUpperCase() === 'SV7' && normalizeCollectorNumber(card.cardNumber) === '108' && cleanCardKey(card.name) === 'joltik' ||
             ['S6K:82','SVP:95'].includes(String(card.setCode).toUpperCase()+':'+normalizeCollectorNumber(card.cardNumber))))
@@ -9911,7 +10028,7 @@
     }
     function setLibraryMode(mode) {
       libraryMode = mode;
-      if (mode === 'registered' && selectedLibraryCard && !registeredCards.some(card => card.id === cardCatalogKey(selectedLibraryCard))) selectedLibraryCard = null;
+      if (mode === 'registered' && selectedLibraryCard && !registeredCards.some(card => card.id === selectedLibraryCard.id || card.id === cardCatalogKey(selectedLibraryCard))) selectedLibraryCard = null;
       if (mode === 'catalog') { selectedLibraryCard = null; catalogCardResults = []; }
       $('registeredCardFilters').classList.toggle('app-hidden', mode !== 'registered');
       $('cardSearchForm').classList.toggle('app-hidden', mode !== 'catalog');
@@ -9968,6 +10085,13 @@
         return;
       }
       const meta = card.meta || {}, details = [];
+      const print=exactPrintFor(card);
+      if (print?.printed && meta.language==='ja' && exactPrintTextMatches(card,print)) {
+        const source=print.meta.translationStatus==='official-counterpart'?'English text from '+print.meta.translationSource:'Unofficial English translation';
+        details.push('<p>Japanese print · '+escapeHtml(source)+'</p><details><summary>Original Japanese text</summary>'+
+          print.printed.map(line=>'<p lang="ja">'+escapeHtml(line)+'</p>').join('')+
+          '<a target="_blank" rel="noopener noreferrer" href="'+escapeHtml(print.printUrl)+'">View print on Limitless</a></details>');
+      }
       if (meta.textLanguage === 'en' && meta.translationSource === 'Limitless' && String(card.language || meta.language) === 'ja') details.push('<p><strong>Japanese print · English translation</strong> (Limitless, unofficial).</p>');
       if (card.setCode && card.cardNumber) details.push(`<p><strong>Card ref:</strong> ${escapeHtml(card.setCode)} ${escapeHtml(card.cardNumber)}</p>`);
       if (card.lookupError) details.push(`<p><strong>Card data lookup:</strong> Limitless could not verify this print, and the fallback lookup did not find a match. The deck entry and card record are saved as Not checked. Retry or search the exact print. <span class="muted">${escapeHtml(card.lookupError)}</span></p>`);
@@ -9981,6 +10105,10 @@
       if (meta.trainerType) details.push(`<p><strong>${escapeHtml(meta.trainerType)}</strong></p>`);
       if (meta.energyType) details.push(`<p><strong>${escapeHtml(meta.energyType)} Energy</strong></p>`);
       if (meta.retreat !== null && meta.retreat !== undefined) details.push(`<p>Retreat cost: ${escapeHtml(meta.retreat)}</p>`);
+      if (print && meta.category==='Pokemon' && Array.isArray(meta.weaknesses) && Array.isArray(meta.resistances)) {
+        const modifiers=entries=>entries.map(entry=>[entry.type,entry.value].join(' ')).join(', ') || 'None';
+        details.push('<p>Weakness '+escapeHtml(modifiers(meta.weaknesses))+' · Resistance '+escapeHtml(modifiers(meta.resistances))+'</p>');
+      }
       if (meta.effect) details.push(`<p>${escapeHtml(meta.effect)}</p>`);
       (meta.abilities || []).forEach(a => details.push(`<p><strong>${escapeHtml(a.name)}${a.type ? ` · ${escapeHtml(a.type)}` : ''}:</strong> ${escapeHtml(a.effect)}</p>`));
       (meta.attacks || []).forEach(a => details.push(`<p><strong>${escapeHtml(a.name)}${a.damage ? ` · ${escapeHtml(a.damage)} damage` : ''}</strong>${a.cost?.length ? `<br>Cost: ${escapeHtml(a.cost.join(' + '))}` : ''}<br>${escapeHtml(a.effect || 'No additional effect text.')}</p>`));
@@ -10081,10 +10209,11 @@
       } catch (error) { $('cardLibraryStatus').textContent = `Could not load that card: ${error.message}`; }
     }
     function updateLibraryEffectStatus() {
-      if (!selectedLibraryCard) return;
+      const card=selectedLibraryCard;
+      if (!card) return;
       const registeredId = cardCatalogKey(selectedLibraryCard);
       const selectedTcgId = selectedLibraryCard.tcgdexId || selectedLibraryCard.id;
-      const existing = registeredCards.find(card => card.id === registeredId || card.tcgdexId === selectedTcgId);
+      const existing = registeredCards.find(row => row.id === registeredId || row.id === card.id || row.tcgdexId === selectedTcgId);
       const state = cardImplementationState(selectedLibraryCard), resolution = effectResolutionFor(selectedLibraryCard), decks = decksUsingCard(selectedLibraryCard);
       const automated = state.key === 'implemented';
       $('implementLibraryCardBtn').disabled = false;
@@ -10134,7 +10263,12 @@
         const cacheKey = cardMetadataKey(selectedCard);
         const selectedId = (selectedCard.tcgdexId && !String(selectedCard.tcgdexId).includes('/')) ? selectedCard.tcgdexId : (libraryMode === 'catalog' && selectedCard.source !== 'Limitless' && !String(selectedCard.id).startsWith('print:') ? selectedCard.id : null);
         const existingRecord = registeredCards.some(card => card.id === cardCatalogKey(selectedCard) || (selectedCard.tcgdexId && card.tcgdexId === selectedCard.tcgdexId));
-        if (existingRecord || !selectedCard.meta?.category || !selectedCard.meta?.image) {
+        const savedPrint=libraryMode==='registered' && selectedCard.id && exactPrintFor(selectedCard);
+        if (savedPrint && hasVerifiedCardData(selectedCard)) {
+          // A support check must not replace saved wording or rely on a network retry.
+          setImplementationProgress(55, 'Checking the saved print against the local rules…');
+          repairNewPrintMetadata(selectedCard);
+        } else if (existingRecord || !selectedCard.meta?.category || !selectedCard.meta?.image) {
           setImplementationProgress(22, 'Refreshing this exact card print and its picture from Limitless…');
           details = selectedId ? await fetchJson(`${TCGDEX_BASE}/cards/${encodeURIComponent(selectedId)}`) : await fetchDetailedCard(selectedCard);
           cardMetadataCache.set(cacheKey, details);
@@ -10147,7 +10281,7 @@
           selectedCard.category = selectedCard.meta.category;
         } else setImplementationProgress(55, 'Using the verified card data just loaded from Limitless…');
         setImplementationProgress(76, 'Checking whether the local game can carry out each printed attack and ability…');
-        const record = { ...selectedCard, id: cardCatalogKey(selectedCard), tcgdexId: selectedCard.tcgdexId || null, limitlessId: selectedCard.limitlessId || null, builtIn: false };
+        const record = { ...selectedCard, id: savedPrint ? selectedCard.id : cardCatalogKey(selectedCard), tcgdexId: selectedCard.tcgdexId || null, limitlessId: selectedCard.limitlessId || null, builtIn: false };
         const index = registeredCards.findIndex(card => card.id === record.id || (record.tcgdexId && card.tcgdexId === record.tcgdexId) || (record.limitlessId && card.limitlessId === record.limitlessId));
         const previous = index >= 0 ? { ...registeredCards[index] } : null, previousDeletedCards = new Set(deletedCardIds);
         deletedCardIds.delete(record.id);
@@ -10163,10 +10297,12 @@
         refreshDeckReadinessUi(); renderDeckBuilder(); populateRegisteredCardDeckFilter(); setLibraryMode('registered');
         const state = cardImplementationState(record);
         const hasImage = !!record.meta?.image;
-        $('cardLibraryStatus').textContent = state.key === 'implemented'
+        $('cardLibraryStatus').textContent = savedPrint ? record.name+' · '+state.label :
+          state.key === 'implemented'
           ? `${record.name}: refreshed card data${hasImage ? ' and artwork link' : ''}. Its effects match rules already supported by this local engine.`
           : `${record.name}: refreshed card data${hasImage ? ' and artwork link' : ''}. Status: Registered — effect implementation is still needed.`;
-        const result = state.key === 'implemented'
+        const result = savedPrint ? (state.key==='implemented' ? 'Implemented — saved card text matches the local rules.' : 'Registered — saved card text does not match the verified rules.') :
+          state.key === 'implemented'
           ? `Success — card data${hasImage ? ' and artwork link' : ''} refreshed. This card’s effects are supported by the local engine.`
           : `Saved — card data${hasImage ? ' and artwork link' : ''} refreshed. Tagged Registered; the card can be played with a manual effect warning.`;
         setImplementationProgress(100, result, 'success');
@@ -10399,6 +10535,11 @@
       return { source: 'Built-in rule', id: null, name: card.name, setCode: card.setCode || '', cardNumber: card.cardNumber || '', category: 'Energy', energyType, image: '', effect: '', rules: [], attacks: [], abilities: [] };
     }
     async function fetchDetailedCard(card) {
+      const local=exactPrintFor(card);
+      if (local && card.categoryHint && !['Unknown',local.meta.category].includes(card.categoryHint))
+        throw new Error('The saved category does not match this print.');
+      if (local?.language==='en' && (!card.language || card.language==='en'))
+        return {...structuredClone(local.meta),name:local.name,setCode:local.setCode,cardNumber:local.cardNumber};
       const japanese = verifiedJapaneseDetailsFor(card);
       if (japanese) return { ...structuredClone(japanese.meta), name: japanese.name, setCode: japanese.setCode, cardNumber: japanese.cardNumber };
       const verified = verifiedPromoDetailsFor(card);
@@ -11430,6 +11571,7 @@
         (!rule.language || cardLanguage === String(rule.language).toLowerCase()) &&
         (rule.language !== 'ja' || card?.meta?.textLanguage === 'en' && card?.meta?.translationSource === (rule.translationSource || 'Limitless') && card?.meta?.translationStatus === (rule.translationStatus || 'unofficial') &&
           String(card?.meta?.sourceUrl || '').toLowerCase() === (rule.translationUrl || `https://limitlesstcg.com/cards/jp/${rule.setCode}/${normalizeCollectorNumber(rule.cardNumber)}?translate=en`).toLowerCase()) &&
+        (!rule.strictText || text===rule.effectTextExact && actionName===(rule.attackName || rule.abilityName || '')) &&
         (!rule.attackName || cleanCardKey(rule.attackName) === action) &&
         (!rule.abilityName || cleanCardKey(rule.abilityName) === action) &&
         normalizedText === normalizeText(rule.effectTextExact)) || null;
@@ -11449,7 +11591,9 @@
       return matchEffectRule(CARD_EFFECT_REGISTRY.stadiums, card, card?.meta?.effect || '');
     }
     function abilityEffectRuleFor(card, ability) {
-      return matchEffectRule(CARD_EFFECT_REGISTRY.abilities, card, ability?.effect || '', ability?.name);
+      const rule=matchEffectRule(CARD_EFFECT_REGISTRY.abilities, card, ability?.effect || '', ability?.name);
+      if (rule?.strictText && (!exactPrintTextMatches(card,exactPrintFor(card)) || ability.type!=='Ability')) return null;
+      return rule;
     }
     function watchtowerSuppresses(pokemon) {
       return pokemonHasType(pokemon,'colorless') && stadiumEffectRuleFor(game?.stadium?.card)?.effect?.type === 'suppress_colorless_abilities';
@@ -11546,6 +11690,10 @@
       Object.assign(handlers.supporter,{gardenia:[],aarune:[]});
       Object.assign(handlers.tool,{hp_bonus:['amount'],counter_gain:[]});
       Object.assign(handlers.stadium,{lava_pair:[]});
+      Object.assign(handlers.ability,{draw_once_per_pokemon:['count']});
+      Object.assign(handlers.stadium,{coin_search_pokemon:[]});
+      Object.assign(handlers.attack,{discard_hand_basic_energy_damage:['amount'],damage_per_own_hand:['amount'],
+        coin_search_any:[],exact_hand_prizes_shuffle:['handSize','count']});
       const required = handlers[kind]?.[effect.type];
       if (!required) return false;
       return required.every(key => Number.isFinite(Number(effect[key])) && Number(effect[key]) > 0);
@@ -11625,6 +11773,8 @@
             (toolEffectRuleFor(card)?.effect?.type !== 'technical_machine_evolution' || technicalMachineAttack(card))) return 'automatic';
       }
       if (meta.category === 'Pokemon') {
+        const exact=typeof exactPrintFor==='function' && exactPrintFor(card);
+        if (exact && !exactPrintTextMatches(card,exact)) return 'manual';
         if (!waterPrintMetadataComplete(card)) return 'manual';
         if (!hasCompleteAttackEffectMetadata(card)) return 'manual';
         const abilities = meta.abilities || [], rules = meta.rules || [];
@@ -11679,7 +11829,8 @@
       }
       if (!card?.meta || !Object.keys(card.meta).length) {
         const unnamed = verifiedUnnamedJapanesePrint(card);
-        const verified = unnamed || verifiedJapaneseDetailsFor(card) || VERIFIED_NEW_PRINT_DETAILS.find(detail=>
+        const local=exactPrintFor(card);
+        const verified = unnamed || japanese || (local?.language==='en' && (!card.language || card.language==='en') && local) || VERIFIED_NEW_PRINT_DETAILS.find(detail=>
           detail.setCode==='30C' && detail.cardNumber==='152' && card.setCode==='30C' && normalizeCollectorNumber(card.cardNumber)==='152' &&
           cleanCardKey(card.name)==='mew ex' && (!card.language || card.language==='en'));
         if (!verified || card.categoryHint && !['Unknown',verified.meta.category].includes(card.categoryHint)) return false;
@@ -12968,6 +13119,13 @@
       const effect = abilityEffectRuleFor(pokemon, ability)?.effect, p = player(side), board = [p?.active, ...(p?.bench || [])].filter(Boolean);
       if (!effect || !effectHandlerIsImplemented('ability', effect) || !p || !board.some(card => card.id === pokemon?.id)) return false;
       if (typeof pokemonAbilitiesSuppressed === 'function' && pokemonAbilitiesSuppressed(pokemon)) return false;
+      if (effect.type==='draw_once_per_pokemon') {
+        if (!board.includes(pokemon) || !p.deck.length || game.pendingPromotion || game.pendingCheckup ||
+            p.attackedThisTurn || pokemon.abilityUses?.[ability.name]===game.turnNumber) return false;
+        // Count Pokémon, not matching attacks, attached cards or earlier evolution stages.
+        return !effect.requiredAttack || board.filter(mon=>mon.meta?.category==='Pokemon' &&
+          mon.meta.attacks?.some(move=>move.name===effect.requiredAttack)).length>=effect.minimumPokemon;
+      }
       if (['search_any_once_per_turn','active_draw_once_per_turn'].includes(effect.type)) return p.deck.length > 0 &&
         (effect.type !== 'active_draw_once_per_turn' || p.active === pokemon) &&
         p.namedAbilityTurns?.[effect.type] !== game.turnNumber;
@@ -13054,6 +13212,11 @@
       }
       if (!canUsePokemonAbility(pokemon, ability, side)) return false;
       const p = player(side), effect = rule.effect, board = [p.active, ...p.bench].filter(Boolean);
+      if (effect.type==='draw_once_per_pokemon') {
+        const count=effect.count+(p.active===pokemon ? effect.activeBonus || 0 : 0);
+        (pokemon.abilityUses ||= {})[ability.name]=game.turnNumber;
+        return drawCards(side,count)>0;
+      }
       if (effect.type==='bad_upper') {
         const options=p.deck.filter(card=>basicEnergyHasType(card,'darkness'));
         const chosen=await chooseCardsInApp(side,ability.name+': find a Basic Darkness Energy.',options,0,1,p.deck);
@@ -13331,6 +13494,7 @@
       const rule = stadiumEffectRuleFor(game?.stadium?.card), p = player(side);
       if (!effectHandlerIsImplemented('stadium',rule?.effect) || side !== game?.turn || game.phase !== 'play' || game.stadiumUsage?.[side] === game.turnNumber) return false;
       if (rule.effect.type==='switch_matching_type') return pokemonHasType(p.active,rule.effect.pokemonType) && p.bench.some(card=>pokemonHasType(card,rule.effect.pokemonType));
+      if (rule.effect.type==='coin_search_pokemon') return !game.pendingPromotion && !game.pendingCheckup && !p.attackedThisTurn && p.deck.length>0;
       if (rule.effect.type==='rocket_factory') return p.deck.length>0 && p.rocketSupporterTurn===game.turnNumber;
       if (rule.effect.type === 'discard_energy_draw_to_board') return p.deck.length > 0 &&
         p.hand.some(card=>card.meta?.category === 'Energy') &&
@@ -13350,6 +13514,16 @@
     async function resolveActiveStadiumAbility(side) {
       if (!canUseActiveStadium(side)) return false;
       const card = game.stadium.card, effect = stadiumEffectRuleFor(card).effect, p = player(side);
+      if (effect.type==='coin_search_pokemon') {
+        const live=()=>game.stadium?.card===card && stadiumEffectRuleFor(card)?.effect===effect && canUseActiveStadium(side);
+        const heads=await flipEffectCoin(card.name);
+        if (!live()) return false;
+        logEvent(p.name+' flipped '+(heads?'heads':'tails')+' for '+card.name+'.');
+        if (heads && !await searchDeckForCards(side,card.name,item=>item.meta?.category==='Pokemon',1,false,live)) return false;
+        (game.stadiumUsage ||= {})[side]=game.turnNumber;
+        queueStadiumCue(side);
+        return true;
+      }
       if (effect.type==='switch_matching_type') {
         const previous = p.active;
         const targets = p.bench.filter(item=>pokemonHasType(item,effect.pokemonType));
@@ -15197,6 +15371,8 @@
         if(!copiedAttackIsLive(card,attack,source))return null;
         card=source.card;attack=source.originalAttack;
       }
+      const exact=typeof exactPrintFor==='function' && exactPrintFor(card);
+      if (exact && (!exactPrintTextMatches(card,exact) || !attack?.effect)) return null;
       if (typeof attack?.effect !== 'string') return null;
       if (!attack.effect.trim() && typeof verifiedJapaneseDetailsFor === 'function' && verifiedJapaneseDetailsFor(card) &&
           !verifiedEffectFreeAttack(card, attack)) return null;
@@ -15252,12 +15428,16 @@
       if (!rule) return null;
       if(rule.effect.type==='combo_spread' && !game)return rule.effect.amount;
       if(typeof newDeckAttackDamage==='function' && game){const value=newDeckAttackDamage(sideForPokemon(pokemon),pokemon,attack,rule.effect);if(value!==null)return value>0?value+attackDamageBonusBeforeWeakness(sideForPokemon(pokemon),pokemon,attack):0;}
-      if (!base && ['reveal_opposing_basics','parallel_lineup','good_charge','inflict_burn','doom_curse','recover_discard_card','copy_n_bench_attack','search_stadium','discard_energy_multi_damage','search_attach_basic_energy','devolve_opponent_board','both_discard_one','gust_then_damage','active_counters','place_bench_damage_counters'].includes(rule.effect.type)) return 0;
+      if (!base && ['coin_search_any','exact_hand_prizes_shuffle','reveal_opposing_basics','parallel_lineup','good_charge','inflict_burn','doom_curse','recover_discard_card','copy_n_bench_attack','search_stadium','discard_energy_multi_damage','search_attach_basic_energy','devolve_opponent_board','both_discard_one','gust_then_damage','active_counters','place_bench_damage_counters'].includes(rule.effect.type)) return 0;
       if (!base) return ['search_grass_stadium','lower_defending_attack','draw_cards','search_pokemon_type','move_bench_damage_counters','recover_basic_energy','heal_and_retreat_lock','discard_hand_card_draw','selected_opponent_damage', 'search_basic_energy', 'defender_damage_reduction', 'search_attach_basic_water_to_basic', 'return_attacker_to_hand', 'shuffle_hand_draw', 'recover_supporter', 'search_basic_pokemon_to_bench', 'inflict_poison', 'inflict_sleep', 'coin_discard_opponent_energy', 'discard_opponent_special_energy', 'coin_discard_energy_per_tails', 'heal_attacker', 'attack_lock_next_turn','search_attach_each_bench','coin_heal_attacker','search_pokemon_to_hand','gust_and_confuse','attach_discard_basic_to_one','look_attach_then_order','technical_machine_evolution'].includes(rule.effect.type) ? 0 : null;
       let damage = base.amount;
       if (['rocket_feather','rocket_discard_damage','defender_counter_damage','rocket_energy_bonus'].includes(rule.effect.type) && game) {
         const side = sideForPokemon(pokemon);
         return calculateAttackDamageBeforeModifiers(side,pokemon,attack,0,player(side).hand.filter(isRocketSupporter).length);
+      }
+      if (rule.effect.type==='discard_hand_basic_energy_damage' && game) {
+        const side=sideForPokemon(pokemon);
+        return calculateAttackDamageBeforeModifiers(side,pokemon,attack,0,player(side).hand.filter(isBasicEnergyCard).length);
       }
       if (rule.effect.type==='damage_per_opponent_hand' && game) return rule.effect.amount * (player(oppositeSide(sideForPokemon(pokemon)))?.hand?.length || 0);
       if (rule.effect.type==='bonus_per_defending_energy' && game) return damage + rule.effect.amount*pokemonEnergyCount(player(oppositeSide(sideForPokemon(pokemon)))?.active);
@@ -15347,7 +15527,8 @@
       const coinCount=effect.type==='coin_until_tails_damage'?2:effect.type==='coin_damage'?effect.coins:['coin_bonus_damage','coin_bonus_and_attack_lock'].includes(effect.type)?1:0;
       const sources=effect.type==='move_bench_damage_counters'?damagedBenchCandidates(player(side),effect):[null];
       const targets=['selected_opponent_damage','discard_energy_multi_damage'].includes(effect.type)?[opponent.active,...opponent.bench].filter(Boolean):[opponent.active].filter(Boolean);
-      const discardMaximum = effect.type === 'discard_board_energy_damage' ? typedBoardEnergy(side,effect.energyType).length : 0;
+      const discardMaximum = effect.type==='discard_hand_basic_energy_damage' ? player(side).hand.filter(isBasicEnergyCard).length :
+        effect.type==='discard_board_energy_damage' ? typedBoardEnergy(side,effect.energyType).length : null;
       const outcomes=[];
       for(const target of targets)for(const source of sources)for(let heads=0;heads<=Math.max(coinCount,discardMaximum);heads++) {
         const zone=target===opponent.active?'active':'bench';
@@ -15357,7 +15538,7 @@
         const retaliation=result.applied>0 && zone==='active' && effect.type!=='move_bench_damage_counters'?attackRetaliationCounters(target)*10:0;
         const selfDamage=effect.type==='self_damage'?effect.amount:0,healing=['heal_attacker','heal_and_retreat_lock'].includes(effect.type)?effect.amount:0;
         const attackerRemaining=Math.max(0,Math.min(effectivePokemonHp(pokemon),effectivePokemonHp(pokemon)-Number(pokemon.damage || 0)-retaliation-selfDamage+healing));
-        outcomes.push({targetId:target.id,targetName:target.name,zone,sourceName:source?.name || '',heads,discardedCards:effect.type==='discard_board_energy_damage'?heads:null,coinCount,raw,damage:result.applied,remaining,knockout:result.applied>0 && remaining===0,weakness:result.weakness,resistance:result.resistance,reductions:result.reductions,prevented:!!result.prevented,selfDamage,retaliation,attackerRemaining,attackerKnockout:(retaliation+selfDamage)>0 && attackerRemaining===0});
+        outcomes.push({targetId:target.id,targetName:target.name,zone,sourceName:source?.name || '',heads,discardedCards:discardMaximum!==null?heads:null,coinCount,raw,damage:result.applied,remaining,knockout:result.applied>0 && remaining===0,weakness:result.weakness,resistance:result.resistance,reductions:result.reductions,prevented:!!result.prevented,selfDamage,retaliation,attackerRemaining,attackerKnockout:(retaliation+selfDamage)>0 && attackerRemaining===0});
       }
       return {supported:true,reason,cost:attackCostForPokemon(pokemon,attack),outcomes,effect:effect.type,discardCount:attackEffectChoiceCount(pokemon,attack),effectText:attack.effect || '',coinCount,unbounded:effect.type==='coin_until_tails_damage'};
     }
@@ -15564,7 +15745,41 @@
         if (!p.deck.length || !(side==='codex' && localAiEnabled) && !await confirmInPlaymat({title:attack.name,message:'Search your deck for up to two cards?',accept:'Search deck',cancel:'Skip search'})) return true;
         return searchDeckForCards(side,attack.name,()=>true,2);
       }
-      if (effect?.type==='parallel_lineup') return searchDeckForCards(side,attack.name,c=>cleanCardKey(c.name)==='charjabug',3,true);
+      if (effect?.type==='parallel_lineup' || effect?.type==='coin_search_any') {
+        const live=()=>game.phase==='play' && game.turn===side && p.active===pokemon && !p.attackedThisTurn &&
+          attackEffectRuleFor(pokemon,attack)?.effect===effect && canUseAttack(pokemon,attack);
+        if (effect.type==='parallel_lineup') return searchDeckForCards(side,attack.name,
+          c=>c.meta?.category==='Pokemon' && cleanCardKey(c.name)==='charjabug',3,true,live);
+        const heads=await flipEffectCoin(attack.name);
+        if (!live()) return false;
+        logEvent(attack.name+': '+(heads?'heads':'tails')+'.');
+        if (!heads || !p.deck.length) return true;
+        // Searching for an unrestricted card requires one selection and no reveal.
+        const card=await pickEffectCard(side,attack.name+' — choose a card to put into your hand.',p.deck);
+        if (!card || !live() || !p.deck.includes(card)) return false;
+        p.deck=shuffled(p.deck.filter(item=>item!==card),p);
+        p.hand.push(card);
+        queueHiddenCardMovement(side,'deck','hand',1,[card]);
+        logEvent(p.name+' took a card and shuffled the deck.');
+        return true;
+      }
+      if (effect?.type==='exact_hand_prizes_shuffle') {
+        if (p.hand.length!==effect.handSize) {
+          logEvent(attack.name+' requires exactly '+effect.handSize+' cards in hand. No Prize cards taken.');
+          return true;
+        }
+        // The newly taken Prizes are part of the hand that gets shuffled.
+        const count=Math.min(effect.count,p.prizes.length);
+        if (!count) return true;
+        const taken=p.prizes.splice(-count).reverse();
+        p.hand.push(...taken);
+        queuePrizeMovement(side,count,taken);
+        shuffleHandIntoDeck(side);
+        logEvent(p.name+' took '+count+' Prize card'+(count===1?'':'s')+' with '+attack.name+
+          ' and shuffled the whole hand into the deck.',true,null,null,{prizes:count,side});
+        if (!p.prizes.length) finishMatch(side,'all Prize cards taken');
+        return true;
+      }
       if (effect?.type==='dodge_flip') {if(await flipEffectCoin(attack.name)) pokemon.dodgeTurn=game.turnNumber+1;return true;}
       if (effect?.type==='good_charge') {
         const used=new Set();
@@ -15968,7 +16183,7 @@
       if (effect?.type === 'bonus_damage_if_attacker_damaged' && Number(pokemon?.damage || 0) > 0) damage += Number(effect.amount || 0);
       if (effect?.type === 'bonus_if_evolved_this_turn' && pokemon?.evolvedTurn === game?.turnNumber && pokemon.evolutionStack?.some(stage => cleanCardKey(stage.name) === cleanCardKey(effect.from))) damage += Number(effect.amount || 0);
       if (effect?.type === 'bonus_per_opponent_bench') damage += Number(effect.amount || 0) * (player(oppositeSide(side)).bench.length + (effect.bothBenches ? player(side).bench.length : 0));
-      if (['discard_board_energy_damage','rocket_feather'].includes(effect?.type)) damage = effect.amount * discardedCardCount;
+      if (['discard_board_energy_damage','discard_hand_basic_energy_damage','rocket_feather'].includes(effect?.type)) damage = effect.amount * discardedCardCount;
       if (effect?.type === 'damage_per_opponent_hand') damage = effect.amount * (player(oppositeSide(side)).hand?.length || 0);
       if (effect?.type === 'bonus_per_defending_energy') damage += effect.amount*pokemonEnergyCount(player(oppositeSide(side)).active);
       if (effect?.type === 'rocket_discard_damage') damage = effect.amount * player(side).discard.filter(isRocketSupporter).length;
@@ -15997,7 +16212,7 @@
       const flips=Array.from({length:count},(_,i)=>Array.isArray(coinResults) && i<coinResults.length?coinResults[i]:randomCoin());
       if(flips.length)logEvent(attack.name+': '+flips.map(heads=>heads?'heads':'tails').join(', ')+'.');
       if(effect?.type==='coin_bonus_and_attack_lock' && !flips[0]) {pokemon.cannotAttackUntilTurn=game.turnNumber+2;pokemon.attackLockSource=attack.name;logEvent(pokemon.name+' cannot attack during its controller’s next turn.');}
-      return calculateAttackDamageBeforeModifiers(side,pokemon,attack,flips.filter(Boolean).length,choices.rocketPayments?.length ?? choices.boardEnergyIds?.length ?? 0);
+      return calculateAttackDamageBeforeModifiers(side,pokemon,attack,flips.filter(Boolean).length,choices.handPayments?.length ?? choices.rocketPayments?.length ?? choices.boardEnergyIds?.length ?? 0);
     }
 
     function rocketResistVeil(side, target) {
@@ -16425,6 +16640,11 @@
     }
     function attackChoicesAreValid(side, pokemon, attack, choices) {
       const effect = attackEffectRuleFor(pokemon, attack)?.effect, owner = player(side), opponent = player(oppositeSide(side));
+      if (effect?.type==='discard_hand_basic_energy_damage') {
+        const paid=choices.handPayments;
+        if (!Array.isArray(paid) || new Set(paid.map(card=>card?.id)).size!==paid.length ||
+            paid.some(card=>!owner.hand.includes(card) || !isBasicEnergyCard(card))) return false;
+      }
       if (effect?.type === 'discard_board_energy_damage') {
         const candidates = typedBoardEnergy(side,effect.energyType), ids = choices.boardEnergyIds;
         if (!Array.isArray(ids) || new Set(ids).size !== ids.length || ids.some(id=>!candidates.some(card=>card.id === id))) return false;
@@ -16588,7 +16808,7 @@
         const plan = side==='codex' && localAiEnabled && typeof hasChienPaoStrategy==='function' && hasChienPaoStrategy() ?
           chienPaoAttackPlan(attacker,option.attack,target,true) : null;
         const chosen = plan ? energies.filter(card=>plan.energyIds.includes(card.id)) :
-          side === 'codex' && localAiEnabled ? energies.slice(0,aiHailBladeCount(side,attacker,option.attack,target)) :
+          side === 'codex' && localAiEnabled ? energies.slice(0,aiEnergyDiscardCount(side,attacker,option.attack,target,energies.length)) :
           await chooseUpToEffectCards(side,option.attack.name + ': choose Water Energy cards from your Pokémon to discard (60 damage per card).',energies,energies.length);
         if (chosen === null) return false;
         choices.boardEnergyIds = chosen.map(card=>card.id);
@@ -16759,6 +16979,14 @@
         choices.handDiscard = await pickEffectCard(side,`${option.attack.name}: choose a card from your hand to discard.`,p.hand);
         if (!choices.handDiscard) return false;
       }
+      if (effect?.type==='discard_hand_basic_energy_damage') {
+        const energies=p.hand.filter(isBasicEnergyCard);
+        choices.handPayments=side==='codex' && localAiEnabled
+          ? energies.slice(0,aiEnergyDiscardCount(side,attacker,option.attack,target,energies.length))
+          : await chooseUpToEffectCards(side,option.attack.name+' — discard any number of Basic Energy cards from your hand ('+
+              effect.amount+' damage each).',energies,energies.length);
+        if (!choices.handPayments) return false;
+      }
       if (effect?.type === 'rocket_feather') {
         const candidates = p.hand.filter(isRocketSupporter);
         choices.rocketPayments = side==='codex' && localAiEnabled && stageTwoAiProfile()==='rocketo_dan'
@@ -16818,12 +17046,14 @@
       if (option.manual && ![defender.active, ...defender.bench].some(item => item?.id === manualTarget?.id)) return false;
       const committed = await runAttackTransaction(async () => {
         if (coach && typeof rememberCoachMoment==='function') rememberCoachMoment(coach.moment,coach.attack);
-        if (choices.rocketPayments) {
-          const paid = choices.rocketPayments;
-          if (new Set(paid).size !== paid.length || paid.some(card=>!p.hand.includes(card) || !isRocketSupporter(card))) return false;
+        if (choices.rocketPayments || choices.handPayments) {
+          const paid=choices.handPayments || choices.rocketPayments;
+          const eligible=choices.handPayments ? isBasicEnergyCard : isRocketSupporter;
+          if (new Set(paid).size !== paid.length || paid.some(card=>!p.hand.includes(card) || !eligible(card))) return false;
           p.hand = p.hand.filter(card=>!paid.includes(card)); p.discard.push(...paid);
           paid.forEach(card=>queueCardMovement(side,card,'discard',null,null,option.attack.name));
-          logEvent(p.name + ' discarded ' + paid.length + ' Team Rocket Supporters for ' + option.attack.name + '.');
+          const label=choices.handPayments ? ' Basic Energy card'+(paid.length===1?'':'s') : ' Team Rocket Supporters';
+          logEvent(p.name+' discarded '+paid.length+label+' for '+option.attack.name+'.');
         }
         let damageCoins = null;
         if(effect?.type==='coin_until_tails_damage') {
@@ -18731,8 +18961,7 @@
       return options[0]?.score>0 ? options[0].target : null;
     }
 
-    function aiHailBladeCount(side,pokemon,attack,target) {
-      const effect = attackEffectRuleFor(pokemon,attack)?.effect, total = typedBoardEnergy(side,effect.energyType).length;
+    function aiEnergyDiscardCount(side,pokemon,attack,target,total) {
       for (let n=1;n<=total;n++) {
         const raw = calculateAttackDamageBeforeModifiers(side,pokemon,attack,0,n);
         if (calculateAttackDamageModifiers(side,oppositeSide(side),target,'active',raw,true,true,pokemon).applied >= effectivePokemonHp(target)-Number(target.damage || 0)) return n;
@@ -18796,6 +19025,9 @@
     function aiAttackScore(pokemon,attack,target=player('you')?.active) {
       if (!canUseAttack(pokemon,attack)) return -1;
       const effect=attackEffectRuleFor(pokemon,attack)?.effect, gen = genAiProfile();
+      if (effect?.type==='exact_hand_prizes_shuffle') return player('codex').hand.length===effect.handSize ? 2000 : -1;
+      if (effect?.type==='coin_search_any') return player('codex').deck.length>1 ? 25 : 0;
+      if (effect?.type==='parallel_lineup') return 20*Math.min(3,5-player('codex').bench.length);
       if(stageTwoAiProfile()==='mega_malamar' && effect?.type==='reveal_opposing_basics')
         return player('you').deck.length && player('you').bench.length<3 && stageTwoAiBoard().some(c=>['inkay','mega malamar ex'].includes(cleanCardKey(c.name))) ? 75 : 0;
       if (stageTwoAiProfile()==='free_hisui') {
@@ -19425,6 +19657,7 @@
     }
     function genAiAttackOutcomes(pokemon, attack, target, side = 'codex') {
       const effect = attackEffectRuleFor(pokemon,attack)?.effect;
+      const discarded=effect?.type==='discard_hand_basic_energy_damage' ? player(side).hand.filter(isBasicEnergyCard).length : 0;
       const heads = effect?.type === 'coin_damage' ? effect.coins :
         ['coin_bonus_damage','coin_bonus_and_attack_lock','coin_until_tails_damage'].includes(effect?.type) ? 1 : 0;
       let weights = [1];
@@ -19433,7 +19666,7 @@
         weights = Array.from({length:13},(_,count) => 2 ** -(count + (count === 12 ? 0 : 1)));
       }
       return weights.map((probability,count) => {
-        const raw = calculateAttackDamageBeforeModifiers(side,pokemon,attack,count);
+        const raw = calculateAttackDamageBeforeModifiers(side,pokemon,attack,count,discarded);
         const damage = calculateAttackDamageModifiers(side,oppositeSide(side),target,'active',raw,true,
           effect?.type !== 'ignore_defender_effects',pokemon,effect?.type==='lunatone_cosmo_beam' || effect?.ignoreWeaknessResistance ? true : effect?.type==='assault_gate' ? 'weakness' : false).applied;
         return {damage,probability};
@@ -20417,6 +20650,7 @@
         case 'discard_basic_energy_draw': return p.deck.length>2 && count(p.hand,isBasicEnergyCard)>1 ? 2 : 0;
         case 'attach_discard_fire_damage': return p.discard.some(c=>basicEnergyHasType(c,'fire')) && p.bench.some(c=>pokemonHasType(c,'fire') && effectivePokemonHp(c)-(c.damage||0)>20) ? 4 : 0;
         case 'old_cemetery': return count(board,typed('psychic'))===board.length && opposing.some(c=>!pokemonHasType(c,'psychic')) ? 3 : 0;
+        case 'coin_search_pokemon': return p.deck.length>1 ? 2 : 0;
         case 'search_bench_without_rulebox': return p.bench.length<3 && p.deck.some(basicWithoutRuleBox) ? 3 : 0;
         case 'suppress_colorless_abilities': {
           const affected = c=>pokemonHasType(c,'colorless') && c.meta?.abilities?.length;
@@ -20683,6 +20917,11 @@
 
     function chooseLocalAiAction() {
       const policy={},p=player('codex'),foe=player('you'),history=aiDepartures.get(game);
+      // Use Celebration before any setup action changes the exact hand size.
+      if (p.active && foe.active && p.hand.length===30) {
+        const move=playableAttacks('codex').find(({attack})=>attackEffectRuleFor(p.active,attack)?.effect?.type==='exact_hand_prizes_shuffle');
+        if (move) return {type:'attack',name:move.attack.name,index:move.index,attackerId:p.active.id,discardEnergyIds:[]};
+      }
       let a=chooseLegacyAiAction(policy);
       if(!p.active || !foe.active)return a;
       const target=aiPivotTarget(a,p);
@@ -20872,6 +21111,10 @@
       return best;
     }
 
+    function aiCanSpareDraw(owner,{pokemon,ability}) {
+      const effect=abilityEffectRuleFor(pokemon,ability).effect;
+      return owner.deck.length>effect.count+(pokemon===owner.active ? effect.activeBonus || 0 : 0);
+    }
     function chooseLegacyAiAction(policy={}) {
       const codex = player('codex'), hand = codex.hand;
       if (!codex.active) return { type: 'end_turn' };
@@ -21012,7 +21255,7 @@
       const board = [codex.active, ...codex.bench].filter(Boolean);
       const abilityActions = board.flatMap(pokemon => availablePokemonAbilities(pokemon, 'codex').map(ability => ({ pokemon, ability, effectType: pokemonAbilityEffectType(pokemon, ability) })));
       const masterDeckAbility = !prizeLine?.matchWinning && abilityActions.find(action =>
-        ['attach_basic_discard_once','move_own_counters_to_opponent'].includes(action.effectType) ||
+        ['attach_basic_discard_once','move_own_counters_to_opponent'].includes(action.effectType) || action.effectType==='draw_once_per_pokemon' && aiCanSpareDraw(codex,action) ||
         action.effectType==='look_top_take_one_bottom' && codex.deck.length>2 && (game.yamiDifficulty!=='casual' || hand.length<4) ||
         action.effectType==='luna_cycle' && codex.deck.length>3 && hand.length<= (game.yamiStyle==='control' ? 6 : 5) &&
           (codex.energyAttachedThisTurn || hand.filter(card=>basicEnergyHasType(card,'fighting')).length>1));
