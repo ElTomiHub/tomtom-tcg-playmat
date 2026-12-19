@@ -763,14 +763,34 @@
   const generationLabel = id => 'Generation ' + ['I','II','III','IV','V','VI','VII','VIII','IX'][generationEnds.findIndex(end=>id<=end)];
   const additionDate = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
 
+  // Keep the current cards mounted so loading a page never collapses the scroll area.
+  function renderPages(list, rows, tile, showAll = false) {
+    const more = el('more');
+    const append = () => {
+      const end = showAll ? rows.length : Math.min(limit,rows.length);
+      for (let i = list.childElementCount; i < end; i++) list.append(tile(rows[i],i));
+      more.hidden = end === rows.length;
+    };
+    append();
+    el('results').append(list);
+    more.onclick = event => {
+      const start = list.childElementCount;
+      limit += pageSize;
+      append();
+      if (event.detail === 0) {
+        const first = list.children[start];
+        (first.querySelector('button') || first).focus({preventScroll:true});
+      }
+    };
+  }
+
   function renderRecent() {
     const rows = [...data.cards.map(card=>({card,destination:'cards'})),
       ...data.binder.map(card=>({card,destination:'binder'}))]
       .map(row=>({...row,time:Date.parse(row.card.createdAt)}))
       .filter(row=>Number.isFinite(row.time)).sort((a,b)=>b.time-a.time);
     if (!rows.length) { el('results').append(node('p','Dated card additions will appear here.','note')); return; }
-    const list = node('div',null,'recent-list');
-    for (const {card,destination,time} of rows.slice(0,limit)) {
+    renderPages(node('div',null,'recent-list'),rows,({card,destination,time}) => {
       const entry = validSpecies(Number(card.pokemonId)) ? catalogEntry({...card,pokemonId:Number(card.pokemonId)}) :
         editorNames.get(normalizeSearch(card.name));
       const item = button(null,()=>entry ? showSpecies(entry,card.id) : openEditor(card,null,{destination}));
@@ -786,10 +806,8 @@
       const location = node('small',destination==='cards' && entry ?
         generationLabel(entry.id)+' · Binder '+binderNumber(entry.id) : 'Special Collection');
       item.append(date,photo(card.image,'No image'),print,metadata,location);
-      list.append(item);
-    }
-    el('results').append(list);
-    el('more').hidden = limit >= rows.length;
+      return item;
+    });
   }
 
   const specialOrderId = 'binder:special-order';
@@ -908,6 +926,7 @@
     el('results').replaceChildren();
     el('resultCount').textContent = '';
     el('more').hidden = true;
+    el('more').onclick = null;
     if (view === 'value') { priceUI.renderValue(el('results')); return; }
     if (view === 'progress') { renderProgress(owned); return; }
     if (view === 'recent') { renderRecent(); return; }
@@ -997,9 +1016,7 @@
       return;
     }
     const grid = node('div',null,special || wanted ? 'grid special-grid' : 'grid');
-    grid.append(...rows.slice(0,reorderingSpecial ? rows.length : limit).map(tile));
-    el('results').append(grid);
-    el('more').hidden = reorderingSpecial || limit >= rows.length;
+    renderPages(grid,rows,tile,reorderingSpecial);
   }
 
   function updateFormChoices(preferred = '') {
@@ -1082,32 +1099,56 @@
     organization.replaceChildren(node('span',generationLabel(id)),node('span','Binder '+binderNumber(id)));
   }
 
+  // The picture and the collector's variant label are independent choices.
   function updateEditorArtwork() {
     const figure = el('editorArtwork');
-    const selected = editorFields.variant.value;
+    el('replacePhoto').textContent = editing.image ? 'Replace image' : 'Choose image';
+    if (!editing.image) {
+      figure.replaceChildren(node('figcaption','No image selected'));
+      return;
+    }
     const sameReference = editorFields.set.value.trim() === editing.reference.set &&
       editorNumber.value() === editing.reference.number;
-    const choices = sameReference && editing.artworkForVariant ? editing.artworkForVariant(selected==='any-variant' ? '' : selected) :
-      [{url:editing.originalImage,label:sameReference ? 'Card artwork' : 'Artwork from the previous print'}];
-    editing.image = choices.map(pick=>safeImage(pick.url)).find(Boolean) || editing.originalImage;
-    const show = index => {
-      const pick = choices[index];
-      if (!pick) {
-        figure.replaceChildren(node('figcaption','Card artwork unavailable'));
-        return;
-      }
-      const url = safeImage(pick.url);
-      if (!url) { show(index+1); return; }
-      const image = node('img');
-      image.alt = 'Card artwork preview';
-      image.referrerPolicy = 'no-referrer';
-      image.addEventListener('error',()=>{ if (image.isConnected) show(index+1); },{once:true});
-      editing.image = url;
-      image.src = url;
-      figure.replaceChildren(image,node('figcaption',pick.label));
-    };
-    show(0);
+    const label = sameReference || editing.image.startsWith('data:') ? editing.imageLabel : 'Image from the previous print';
+    const image = node('img');
+    image.alt = 'Image to save';
+    image.referrerPolicy = 'no-referrer';
+    image.addEventListener('error',()=>{
+      if (image.isConnected) figure.replaceChildren(node('figcaption','Preview unavailable. You can replace this image.'));
+    },{once:true});
+    figure.replaceChildren(image,node('figcaption',label));
+    image.src = editing.image;
   }
+
+  async function replacePhoto(file) {
+    if (!file || editorSave.disabled) return;
+    editorSave.disabled = true;
+    el('replacePhoto').disabled = true;
+    el('editorStatus').textContent = 'Preparing image…';
+    try {
+      editing.image = await PokedexPhoto.prepare(file);
+      editing.imageLabel = 'Your photo';
+      updateEditorArtwork();
+      el('editorStatus').textContent = 'Your photo is ready. Save the card to keep it.';
+    } catch {
+      el('editorStatus').textContent = 'Image unchanged. Choose a readable image under 25 MB.';
+    } finally {
+      editorSave.disabled = false;
+      el('replacePhoto').disabled = false;
+    }
+  }
+  el('replacePhoto').addEventListener('click',()=>el('editorPhoto').click());
+  el('editorPhoto').addEventListener('change',event=>{
+    const file = event.target.files[0];
+    event.target.value = '';
+    void replacePhoto(file);
+  });
+  el('editor').addEventListener('paste',event=>{
+    const file = PokedexPhoto.pastedImage(event.clipboardData);
+    if (!file) return;
+    event.preventDefault();
+    void replacePhoto(file);
+  });
 
   editorFields.name.addEventListener('input',()=>{
     if (editing.type !== 'cards') return;
@@ -1129,14 +1170,15 @@
     updateEditorSpecies();
   });
   editorFields.set.addEventListener('input',()=>editorNumber.clearTotal());
-  for (const key of ['set','number','variant']) editorFields[key].addEventListener('change',updateEditorArtwork);
+  for (const key of ['set','number']) editorFields[key].addEventListener('change',updateEditorArtwork);
   mountReferenceNavigation(editorFields.set,editorFields.number,editorNumber,updateEditorArtwork);
   function openEditor(card, entry = speciesFilter, draft = null) {
     if (editorSave.disabled) return;
     const values = card || draft;
     const type = draft?.destination || (['binder','wanted'].includes(view) ? view : 'cards');
-    editing = {card,language:draft?.language,type,originalImage:safeImage(values?.image),
-      reference:{set:values?.set || '',number:values?.number || ''},artworkForVariant:draft?.artworkForVariant};
+    editing = {card,language:draft?.language,type,image:safeImage(values?.image),
+      reference:{set:values?.set || '',number:values?.number || ''},
+      imageLabel:draft?.imageLabel || (card ? 'Saved image' : 'Card image')};
     editorForm.reset();
     const inferred = type==='cards' && values?.name ? editorNames.get(normalizeSearch(values.name)) : null;
     const id = values?.pokemonId ?? entry?.id ?? inferred?.id;
@@ -1336,7 +1378,6 @@
         'Could not share the collection. '+error.message;
     } finally { share.disabled=false; }
   });
-  el('more').addEventListener('click', () => {limit += pageSize; render();});
   for (const [region] of regions) {
     const option = node('option',regionIcons[region] + ' ' + region);
     option.value = region;
@@ -1399,7 +1440,8 @@
   const openCardCapture = mountPokedexScanner({
     cards:()=>data.cards,
     savedPrints:()=>[...(globalThis.PLAYMAT_STARTER_LIBRARY?.cards || []),...readLocalList('codexPokemonPlaymat.cards.v1')],
-    speciesNames:names,catalogEntry,displayVariant,variantOptionLabel,variantBadge,variants,mountNumberField,mountNameSuggestions,mountReferenceNavigation,
+    speciesNames:names,catalogEntry,displayVariant,variantOptionLabel,variantBadge,variants,safeImage,
+    mountNumberField,mountNameSuggestions,mountReferenceNavigation,
     openAdd:draft=>openEditor(null,null,draft)
   });
   el('addCard').disabled = false;

@@ -107,6 +107,64 @@
     return found.map(url=>({url,label:catalog.includes(url) ? 'Selected variant · catalog' : 'Selected variant · collection photo'}));
   }
 
+  // CardCorpus supplies scans by printing. A front with "of" is a stand-in
+  // for a missing scan, so it must not be presented as a distinct finish.
+  const finishKeys = {non_holo:'normal',holo:'holo',reverse_holo:'reverse-holo',
+    poke_ball:'pokeball-reverse-holo',master_ball:'masterball-reverse-holo',energy:'energy-reverse-holo'};
+
+  function corpusArtwork(row) {
+    const photos = new Map();
+    for (const variant of row.variants || []) {
+      const front = variant.picture?.front;
+      if (!front || front.of || variant.oversized || ['oversized','test'].includes(variant.role) ||
+          !/^[a-f0-9]{32}$/.test(front.image) || photos.has(front.image)) continue;
+      const finish = finishKeys[variant.finish] || '';
+      const label = variant.name && variant.name !== 'Standard' ? variant.name :
+        ({non_holo:'Normal',holo:'Holo',reverse_holo:'Reverse holo'}[variant.finish] ||
+          variant.finish?.replaceAll('_',' ') || 'Standard');
+      photos.set(front.image,{url:'https://img.cardcorpus.com/s1/960/'+front.image+'.avif',
+        thumb:'https://img.cardcorpus.com/s1/240/'+front.image+'.avif',label,finish});
+    }
+    return [...photos.values()];
+  }
+
+  function makeVariantLookup(fetcher) {
+    // Cache only public set files. No photo, account or collection data is sent.
+    const cache = new Map();
+    function read(path) {
+      if (!cache.has(path)) {
+        if (cache.size >= 6) cache.delete(cache.keys().next().value);
+        const url = 'https://pokemon.cardcorpus.com/v1/sets/'+path+'.json';
+        cache.set(path,fetcher(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)})
+          .then(response=>{
+            if (!response.ok) throw new Error('Variant scans unavailable.');
+            return response.json();
+          }).catch(error=>{cache.delete(path); throw error;}));
+      }
+      return cache.get(path);
+    }
+    return async (card,identity) => {
+      const {language,set,number,speciesId} = identity;
+      const catalog = {ja:'japanese',en:'english',fr:'french'}[language];
+      if (!catalog || !set || !number) return [];
+      const total = card.set?.cardCount?.official;
+      const codes = [set,card.set?.id].filter(Boolean).map(setKey);
+      const {sets} = await read(catalog);
+      const matches = sets.filter(s=>s.language===language && (!total || !s.printedTotal || s.printedTotal===total) &&
+        (codes.includes(setKey(s.code)) || codes.includes(setKey(s.printedCode))));
+      if (matches.length !== 1) return [];
+      const id = matches[0].id;
+      if (!id.startsWith(catalog+'/') || !/^[a-z]+\/[a-z0-9-]+$/.test(id)) return [];
+      const details = await read(id);
+      if (details.id!==id || details.language!==language) return [];
+      const found = details.cards.filter(row=>row.language===language &&
+        cardNumber(row.number?.short || row.number?.printed)===cardNumber(number) &&
+        (speciesId && row.species?.length ? row.species.some(species=>species.id===speciesId) :
+          card.name && setKey(row.name)===setKey(card.name)));
+      return found.length===1 ? corpusArtwork(found[0]) : [];
+    };
+  }
+
   function selectVisualVariant(sampleByCrop, references, complete = true) {
     if (references.length<2 || !sampleByCrop.length) return '';
     // Require both a close match and visible separation from the other finishes.
@@ -336,7 +394,7 @@
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = {printIdentity,checkCollection,availableVariants,readPrintedClues,cardNumber,makeCatalog,limitlessLink,cameraCrop,resolveScannerPrints,variantArtwork,variantClue,selectVisualVariant,parseLimitlessAttack,ownedVariantCounts,scanCardType};
+    module.exports = {printIdentity,checkCollection,availableVariants,readPrintedClues,cardNumber,makeCatalog,limitlessLink,cameraCrop,resolveScannerPrints,variantArtwork,variantClue,selectVisualVariant,parseLimitlessAttack,ownedVariantCounts,scanCardType,corpusArtwork,makeVariantLookup};
     return;
   }
 
@@ -384,6 +442,29 @@
     } finally {
       URL.revokeObjectURL(url);
     }
+  }
+
+  async function preparePokedexPhoto(file, canvas) {
+    if (!file.type.startsWith('image/') || file.size>25000000) throw new Error('Choose an image under 25 MB.');
+    const source = canvas || await photoCanvas(file);
+    const preview = element('canvas');
+    for (const dimension of [480,360,240]) {
+      const scale = Math.min(1,dimension/Math.max(source.width,source.height));
+      preview.width = Math.max(1,Math.round(source.width*scale));
+      preview.height = Math.max(1,Math.round(source.height*scale));
+      const drawing = preview.getContext('2d');
+      drawing.fillStyle = '#ffffff';
+      drawing.fillRect(0,0,preview.width,preview.height);
+      drawing.drawImage(source,0,0,preview.width,preview.height);
+      const jpeg = preview.toDataURL('image/jpeg',.78);
+      if (jpeg.startsWith('data:image/jpeg;base64,') && jpeg.length<=150000) return jpeg;
+    }
+    throw new Error('This image could not be prepared.');
+  }
+
+  function pastedImage(clipboard) {
+    return [...(clipboard?.files || [])].find(file=>file.type.startsWith('image/')) ||
+      [...(clipboard?.items || [])].find(item=>item.kind==='file' && item.type.startsWith('image/'))?.getAsFile();
   }
 
   function enhanceText(canvas, {x=0,y=.75,w=1,h=.25,binary=false} = {}) {
@@ -540,7 +621,7 @@
     return {name:title.textContent.trim(),attacks,abilities,effect};
   }
 
-  function mountPokedexScanner({cards, savedPrints, speciesNames, catalogEntry, displayVariant, variantOptionLabel, variantBadge, variants, openAdd,
+  function mountPokedexScanner({cards, savedPrints, speciesNames, catalogEntry, displayVariant, variantOptionLabel, variantBadge, variants, openAdd, safeImage,
     mountNumberField,mountNameSuggestions,mountReferenceNavigation}) {
     const el = id => document.getElementById(id);
     const dialog = el('scanner');
@@ -548,6 +629,7 @@
     const state = el('scannerStatus');
     const candidates = el('scannerCandidates'), result = el('scannerResult');
     const lookup = makeCatalog(window.fetch.bind(window));
+    const lookupVariants = makeVariantLookup(window.fetch.bind(window));
     const video = el('scannerVideo'), camera = el('scannerPreview'), take = el('scannerTake');
     const torch = el('scannerTorch'), start = el('scannerStart'), manual = el('scannerManual'), phone = el('scannerPhone');
     const variant = form.elements.variant;
@@ -563,7 +645,7 @@
     const mobile = navigator.userAgentData?.mobile === true || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints>1);
     let client, request = 0, previewUrl = '', cameraVersion = 0, stream, supportsTorch = false;
-    let context, scanPhoto, photoFile, scannedVariant, updateVariant, lookupTimer;
+    let context, scanPhoto, photoFile, scannedVariant, updateVariant, lookupTimer, chosenArt;
 
     function variantOptions(finishes = []) {
       const selected = variant.value;
@@ -580,7 +662,7 @@
     manual.hidden = !mobile;
     take.hidden = !mobile;
     el('scannerPasteHint').hidden = mobile;
-    el('scannerPaste').hidden = mobile;
+    el('scannerPaste').hidden = mobile && !navigator.clipboard?.read;
     variantOptions();
     try {
       client = createLibrarySyncClient({...playmatSyncConfig,storage:localStorage,
@@ -588,6 +670,7 @@
     } catch { /* Lookup remains available without Playmat sync. */ }
 
     function clearPhoto() {
+      resolvedDraft = selectedPokemon = chosenArt = null;
       scanPhoto = null;
       photoFile = null;
       scannedVariant = '';
@@ -671,40 +754,29 @@
       }
     }
 
-    async function registerManually() {
+    // Both Add actions use the same selected picture. Convert the temporary
+    // photo URL before the scanner closes and releases its camera resources.
+    async function reviewCard(draft, trigger) {
+      const job = ++request;
+      clearTimeout(lookupTimer);
+      trigger.disabled = true;
+      try {
+        const usePhoto = photoFile && (!chosenArt || chosenArt.url===previewUrl);
+        const image = usePhoto ? await preparePokedexPhoto(photoFile,scanPhoto) : chosenArt?.url || '';
+        if (!dialog.open || job!==request) return;
+        dialog.close();
+        openAdd({...draft,image,imageLabel:usePhoto ? 'Your photo' : chosenArt?.label});
+      } catch {
+        if (job===request) state.textContent = 'Could not prepare this photo. Choose another image and try again.';
+      } finally { trigger.disabled = false; }
+    }
+
+    function registerManually() {
       const fields = Object.fromEntries(new FormData(form));
       const draft = {...resolvedDraft,name:fields.name.trim(),set:fields.set.trim(),number:collector.value(),variant:fields.variant,
         pokemonId:selectedPokemon?.id ?? resolvedDraft?.pokemonId ?? context.entry?.id,
         pokemonKey:selectedPokemon?.key ?? resolvedDraft?.pokemonKey ?? context.entry?.key,destination:destination.value};
-      const job = ++request;
-      clearTimeout(lookupTimer);
-      register.disabled = true;
-      try {
-        if (photoFile) {
-          const source = scanPhoto || await photoCanvas(photoFile);
-          const preview = element('canvas');
-          for (const dimension of [480,360,240]) {
-            const scale = Math.min(1,dimension/Math.max(source.width,source.height));
-            preview.width = Math.max(1,Math.round(source.width*scale));
-            preview.height = Math.max(1,Math.round(source.height*scale));
-            const drawing = preview.getContext('2d');
-            drawing.fillStyle = '#ffffff';
-            drawing.fillRect(0,0,preview.width,preview.height);
-            drawing.drawImage(source,0,0,preview.width,preview.height);
-            const jpeg = preview.toDataURL('image/jpeg',.78);
-            if (jpeg.startsWith('data:image/jpeg;base64,') && jpeg.length<=150000) {
-              draft.image = jpeg;
-              break;
-            }
-          }
-          if (!draft.image) throw new Error('This image could not be prepared.');
-        }
-        if (!dialog.open || job!==request) return;
-        dialog.close();
-        openAdd(draft);
-      } catch {
-        if (job===request) state.textContent = 'Could not save this photo. Choose another image to continue.';
-      } finally { register.disabled = false; }
+      return reviewCard(draft,register);
     }
 
     function open(options = {}) {
@@ -825,9 +897,7 @@
     }
 
     dialog.addEventListener('paste',event=>{
-      const clipboard = event.clipboardData;
-      const image = [...(clipboard?.files || [])].find(file=>file.type.startsWith('image/')) ||
-        [...(clipboard?.items || [])].find(item=>item.kind==='file' && item.type.startsWith('image/'))?.getAsFile();
+      const image = pastedImage(event.clipboardData);
       if (!image) return;
       event.preventDefault();
       void scan(image);
@@ -968,7 +1038,7 @@
     });
     const refreshReference = () => {
       if (resolvedDraft && form.elements.name.value === resolvedDraft.name) form.elements.name.value = '';
-      resolvedDraft = null;
+      resolvedDraft = chosenArt = null;
       updateVariant = null;
       candidates.replaceChildren();
       result.replaceChildren();
@@ -991,6 +1061,7 @@
 
     async function find(fields, job, found) {
       state.textContent = 'Looking up the card…';
+      resolvedDraft = chosenArt = null;
       result.replaceChildren();
       candidates.replaceChildren();
       updateVariant = null;
@@ -1035,6 +1106,7 @@
       const code = setDetails?.abbreviation?.official || match.code;
       const identity = printIdentity(card,language,code,speciesNames);
       if (identity.speciesId) identity.pokemonKey = catalogEntry({pokemonId:identity.speciesId,pokemonKey:identity.pokemonKey}).key;
+      selectedPokemon = null;
       form.elements.set.value = code;
       collector.set(identity.printedNumber);
       form.elements.name.value = (identity.speciesId && speciesNames[identity.speciesId-1]?.[0]) || card.name || '';
@@ -1048,15 +1120,14 @@
       const baseUrls = [catalogArt,fallbackArt].filter(Boolean);
       const panel = element('section',null,'scan-card');
       const picture = element('figure',null,'scan-artwork');
-      panel.append(picture);
       const finishes = availableVariants(card);
       variantOptions(finishes);
       setManual(true);
       const structurallyKnown = !variant.value && finishes.length === 1;
       if (!variant.value && scannedVariant && finishes.includes(scannedVariant)) variant.value = scannedVariant;
       if (!variant.value && structurallyKnown) variant.value = finishes[0];
+      const samePrint = checkCollection(cards(),identity,'',[card.set?.id],owned=>catalogEntry(owned).key).samePrint;
       const artByFinish = selected => {
-        const samePrint = checkCollection(cards(),identity,selected,[card.set?.id]).samePrint;
         const exact = variantArtwork(card,selected,samePrint,baseUrls);
         if (!exact.length && (selected==='normal' && finishes.includes('normal') ||
             finishes.length===1 && finishes[0]===selected)) {
@@ -1064,32 +1135,111 @@
         }
         return exact;
       };
-      const artworkForVariant = selected => {
-        const exact = artByFinish(selected);
-        const label = selected ? 'Catalog artwork · '+displayVariant(selected)+' image unavailable' : 'Catalog artwork';
-        return [...exact,...baseUrls.filter(url=>!exact.some(item=>item.url===url)).map(url=>({url,label}))];
-      };
-      let art = '';
-      function refreshArt() {
-        const previews = artworkForVariant(variant.value);
-        const showArt = index => {
-          if (!previews[index]) {
-            art = '';
-            picture.replaceChildren(element('p','Card image unavailable.','note'));
+
+      const gallery = element('div',null,'scan-gallery');
+      const strip = element('div',null,'scan-thumbs');
+      strip.setAttribute('role','group');
+      strip.setAttribute('aria-label','Choose the image to save');
+      const note = element('small','Checking for other scans…');
+      const credit = element('a','CardCorpus');
+      credit.href = 'https://github.com/cardcorpus/pokemon-card-dataset';
+      credit.target = '_blank';
+      credit.rel = 'noopener noreferrer';
+      const help = element('small','Pick the image to save. You can label the variant separately.');
+      gallery.append(picture,help,strip,note);
+      const choices = new Map();
+      let pinned = Boolean(photoFile);
+      function selectArt(pick) {
+        chosenArt = pick;
+        for (const option of choices.values())
+          option.button.setAttribute('aria-pressed',String(option===pick));
+        if (!pick) {
+          picture.replaceChildren(element('p','No image available. You can add your own in the editor.','note'));
+          return;
+        }
+        const image = element('img');
+        image.alt = card.name+' · '+pick.label;
+        image.referrerPolicy = 'no-referrer';
+        image.addEventListener('error',()=>{
+          if (!image.isConnected || chosenArt!==pick) return;
+          if (pick.url===previewUrl) {
+            picture.replaceChildren(element('p','Photo preview unavailable. Choose another image if needed.','note'));
             return;
           }
-          const {url,label} = previews[index];
-          const image = element('img');
-          image.alt = card.name+' card artwork';
-          image.referrerPolicy = 'no-referrer';
-          image.addEventListener('error',()=>{ if (image.isConnected) showArt(index+1); },{once:true});
-          art = url;
-          if (resolvedDraft) Object.assign(resolvedDraft,{image:url,artworkForVariant});
-          picture.replaceChildren(image,element('figcaption',label,'note'));
-          image.src = url;
-        };
-        showArt(0);
+          pick.button.remove();
+          choices.delete(pick.url);
+          if (pick.url===catalogArt && fallbackArt && fallbackArt!==catalogArt)
+            addChoice({url:fallbackArt,label:'Limitless'});
+          pinned = Boolean(photoFile);
+          selectArt(choices.values().next().value);
+          if (pick.url!==catalogArt) note.textContent = 'That scan could not load. Check the selected image before saving.';
+        },{once:true});
+        picture.replaceChildren(image,element('figcaption','Selected · '+pick.label,'note'));
+        image.src = pick.url;
       }
+      function addChoice(pick) {
+        if (!pick.url || choices.has(pick.url)) return;
+        const thumb = element('img');
+        thumb.referrerPolicy = 'no-referrer';
+        thumb.alt = '';
+        thumb.addEventListener('error',()=>thumb.remove(),{once:true});
+        thumb.src = pick.thumb || pick.url;
+        pick.button = action(null,()=>{
+          pinned = true;
+          selectArt(pick);
+        });
+        pick.button.setAttribute('aria-pressed','false');
+        pick.button.append(thumb,element('span',pick.label));
+        choices.set(pick.url,pick);
+        strip.append(pick.button);
+      }
+      function refreshArt() {
+        if (pinned && chosenArt) return;
+        const exact = variant.value && [...choices.values()].find(pick=>pick.finish===variant.value);
+        selectArt(exact || choices.values().next().value);
+      }
+      if (photoFile) addChoice({url:previewUrl,label:'Your photo'});
+      addChoice({url:catalogArt || fallbackArt,label:catalogArt ? 'TCGdex' : 'Limitless'});
+      for (const detail of card.variants_detailed || []) {
+        if (detail.size && detail.size!=='standard') continue;
+        const finish = catalogFinish(detail);
+        addChoice({url:imageUrl(detail.image),label:finish ? displayVariant(finish) : 'Catalog scan',finish});
+      }
+      for (const copy of samePrint) {
+        const url = safeImage(copy.image);
+        if (url && !baseUrls.includes(url))
+          addChoice({url,label:'Owned · '+displayVariant(copy.variant),finish:variantKey(copy.variant)});
+      }
+      const listed = element('div',null,'scan-finishes');
+      function showFinishes() {
+        listed.hidden = !finishes.length;
+        listed.replaceChildren(element('small','Listed finishes'));
+        for (const key of finishes) {
+          const choose = action(displayVariant(key),()=>{
+            variant.value = key;
+            updateVariant();
+          });
+          choose.setAttribute('aria-pressed',String(variant.value===key));
+          listed.append(choose);
+        }
+      }
+      void lookupVariants(card,identity).then(scans=>{
+        if (job!==request || !dialog.open) return;
+        for (const scan of scans) {
+          addChoice(scan);
+          if (scan.finish && !finishes.includes(scan.finish) && !finishes.includes('illustration-rare'))
+            finishes.push(scan.finish);
+        }
+        if (scans.length) {
+          note.replaceChildren('Additional scans via ',credit);
+          if (structurallyKnown && finishes.length>1) variantStatus.hidden = true;
+          showFinishes();
+          if (!pinned && (!chosenArt || chosenArt.url===catalogArt || chosenArt.url===fallbackArt))
+            refreshArt();
+        } else note.textContent = 'Some finishes may share a catalog image.';
+      }).catch(()=>{
+        if (job===request) note.textContent = 'Additional scans unavailable. You can still save your own photo.';
+      });
       const content = element('div',null,'scan-info');
       const name = element('h3',card.name);
       const metadata = element('p',[code,identity.printedNumber,card.set?.name,card.rarity].filter(Boolean).join(' · '),'note');
@@ -1098,11 +1248,9 @@
           'Variant suggested from the scan. You can correct it above.' : '','note');
       const collection = element('div',null,'scan-ownership');
       collection.setAttribute('aria-live','polite');
-      const add = action(addLabel(),()=>{
-        dialog.close();
-        openAdd({name:name.textContent,language,set:code,number:identity.printedNumber,variant:variant.value,image:art,artworkForVariant,cardType,
-          pokemonId:identity.speciesId,pokemonKey:identity.pokemonKey,destination:destination.value});
-      },'primary');
+      const add = action(addLabel(),()=>reviewCard({name:name.textContent,language,set:code,
+        number:identity.printedNumber,variant:variant.value,cardType,pokemonId:identity.speciesId,
+        pokemonKey:identity.pokemonKey,destination:destination.value},add),'primary');
       const refreshOwnership = () => {
         const found = checkCollection(cards(),identity,variant.value,[card.set?.id],owned=>catalogEntry(owned).key);
         const speciesRequired = destination.value==='cards' && cardType && cardType!=='Pokémon';
@@ -1135,6 +1283,7 @@
       updateVariant = ()=>{
         variantStatus.textContent = '';
         variantStatus.hidden = true;
+        showFinishes();
         refreshArt();
         refreshOwnership();
       };
@@ -1142,7 +1291,8 @@
       refreshOwnership();
       const translation = element('section',null,'scan-translation');
       variantStatus.hidden = !variantStatus.textContent;
-      content.append(name,metadata,variantStatus,collection,add,translation);
+      showFinishes();
+      content.append(name,metadata,listed,variantStatus,collection,add,translation);
       if (link) {
         const source = element('a',language==='ja'?'English card text on Limitless':'View print on Limitless');
         source.href = link;
@@ -1150,7 +1300,7 @@
         source.rel = 'noopener noreferrer';
         content.append(source);
       }
-      panel.append(content);
+      panel.append(gallery,content);
       candidates.replaceChildren();
       result.replaceChildren(panel);
       if (!variant.value && scanPhoto) {
@@ -1210,5 +1360,6 @@
     return open;
   }
 
+  window.PokedexPhoto = {prepare:preparePokedexPhoto,pastedImage};
   window.mountPokedexScanner = mountPokedexScanner;
 })();

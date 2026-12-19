@@ -35,3 +35,12 @@ Use the normal local app and a verified pair of registered decks. Perform at 144
 | Rescue Board PRE 126 | Check the one-Energy reduction at 31 remaining HP and free Retreat at 30 HP. Heal above 30 and check the restored reduced cost. Sleep, Paralysis and Retreat restrictions still prevent Retreat. Inspect the Tool through its title tab. |
 
 Record the viewport, browser version, result, and screenshot for any failure. The app’s **Report a problem** download captures engine context for follow-up.
+
+## Pokédex
+
+Use an isolated browser profile with sync off for these checks.
+
+- At 390 × 820, open Filters and select Kanto and Missing in an empty collection. Scroll to Show more. After each tap the previous row stays in place and the new rows appear below it. Check the final partial page, then open a card and go back. Repeat with a search, without filters, and on desktop.
+- Look up SV2a 025. Confirm the available scans are selectable. Pick a scan, choose a different variant label and verify the preview and saved image still match the selection after reloading.
+- Repeat with a pasted image and a camera photo. Your photo starts selected and survives a finish change, either Add action, and a reload. Try Add without lookup after a failed scan. Check that a second scan does not inherit the first picture.
+- In Edit card, paste or choose a replacement image. Cancel leaves the old image intact. Saving updates the same copy. Check that unavailable variant scans do not prevent saving a local photo.

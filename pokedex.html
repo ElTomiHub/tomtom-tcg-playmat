@@ -9,17 +9,17 @@
   <title>Pokédex · Tomtom TCG Hub</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
-  <link rel="stylesheet" href="assets/pokedex.css?v=27">
+  <link rel="stylesheet" href="assets/pokedex.css?v=28">
   <script defer src="assets/starter-library.js"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
   <script defer src="assets/pokedex-evolutions.js?v=1"></script>
   <script defer src="assets/library-sync.js?v=9"></script>
   <script defer src="assets/pokedex-sync.js?v=6"></script>
-  <script defer src="assets/pokedex-scan.js?v=12"></script>
+  <script defer src="assets/pokedex-scan.js?v=13"></script>
   <script defer src="assets/pokedex-imported-prices.js?v=1"></script>
   <script defer src="assets/pokedex-prices.js?v=3"></script>
   <script defer src="assets/pokedex-prices-ui.js?v=3"></script>
-  <script defer src="assets/pokedex.js?v=37"></script>
+  <script defer src="assets/pokedex.js?v=38"></script>
 </head>
 <body>
   <main>
@@ -187,7 +187,12 @@
           </div>
           <label id="editorTags" hidden>Tags <input name="tags" placeholder="Separate tags with commas"></label>
         </div>
-        <figure id="editorArtwork" class="editor-artwork"></figure>
+        <div class="editor-picture">
+          <figure id="editorArtwork" class="editor-artwork"></figure>
+          <button type="button" id="replacePhoto">Replace image</button>
+          <input type="file" id="editorPhoto" accept="image/*" hidden>
+          <small>Or paste an image here</small>
+        </div>
       </div>
       <div id="editorFeaturedOffer" class="panel" hidden>
         <p id="editorFeaturedMessage"></p>

@@ -154,3 +154,61 @@ test('catalogue Trainer and Energy prints keep their card types without a Pokéd
   assert.equal(scanCardType({category:'Pokémon'}),'Pokémon');
   assert.equal(scanCardType({}), '');
 });
+
+const {corpusArtwork,makeVariantLookup}=require('../assets/pokedex-scan.js');
+
+test('only distinct, actual front scans appear in the variant picker',()=>{
+  const picture=(id,of)=>({front:{image:id.repeat(32),of}});
+  const options=corpusArtwork({variants:[
+    {name:'Standard',finish:'non_holo',picture:picture('a')},
+    {name:'Master Ball pattern',finish:'master_ball',picture:picture('b')},
+    {name:'Duplicate',picture:picture('b')},
+    {name:'Stand-in',picture:picture('c',{id:'normal'})},
+    {role:'oversized',picture:picture('d')},
+    {picture:picture('!')},
+    {name:'Unclassified',picture:picture('e')}
+  ]});
+  assert.deepEqual(options.map(o=>[o.label,o.finish]),[
+    ['Normal','normal'],['Master Ball pattern','masterball-reverse-holo'],['Unclassified','']
+  ]);
+  assert.equal(options[1].url,'https://img.cardcorpus.com/s1/960/'+'b'.repeat(32)+'.avif');
+  assert.equal(options[1].thumb,'https://img.cardcorpus.com/s1/240/'+'b'.repeat(32)+'.avif');
+});
+
+test('variant scans match a single set, language, printed total, number and species',async()=>{
+  const set={id:'japanese/pokemon-card-151',code:'SV2a',language:'ja',printedTotal:165};
+  const row={language:'ja',number:{short:'025'},species:[{id:25}],variants:[
+    {finish:'poke_ball',name:'Poké Ball pattern',picture:{front:{image:'a'.repeat(32)}}}
+  ]};
+  const urls=[];
+  const lookup=makeVariantLookup(async (url,options)=>{
+    urls.push(url);
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.body,undefined);
+    return Response.json(url.endsWith('/japanese.json') ? {sets:[set]} :
+      {...set,cards:[row,{...row,language:'en'}]});
+  });
+  const card={set:{id:'SV2a',cardCount:{official:165}}};
+  const identity={language:'ja',set:'sv2A',number:'25/165',speciesId:25};
+  assert.deepEqual((await lookup(card,identity)).map(o=>o.finish),['pokeball-reverse-holo']);
+  assert.deepEqual(await lookup(card,{...identity,speciesId:26}),[]);
+  assert.deepEqual(await lookup(card,{...identity,number:'26'}),[]);
+  assert.deepEqual(await lookup({set:{cardCount:{official:166}}},identity),[]);
+  assert.deepEqual(urls,[
+    'https://pokemon.cardcorpus.com/v1/sets/japanese.json',
+    'https://pokemon.cardcorpus.com/v1/sets/japanese/pokemon-card-151.json'
+  ]);
+});
+
+test('ambiguous set codes and mismatched trainer names do not supply variant images',async()=>{
+  const set={id:'english/test',language:'en',code:'TST'};
+  const identity={language:'en',set:'TST',number:'009'};
+  const row={language:'en',name:'Rare Candy',number:{short:'9'},variants:[
+    {finish:'reverse_holo',picture:{front:{image:'a'.repeat(32)}}}
+  ]};
+  const fetcher=sets=>async url=>Response.json(url.endsWith('/english.json') ? {sets} : {...set,cards:[row]});
+  const lookup=makeVariantLookup(fetcher([set]));
+  assert.deepEqual(await lookup({name:'Potion'},identity),[]);
+  assert.equal((await lookup({name:'Rare Candy'},identity))[0].finish,'reverse-holo');
+  assert.deepEqual(await makeVariantLookup(fetcher([set,set]))({name:'Rare Candy'},identity),[]);
+});
