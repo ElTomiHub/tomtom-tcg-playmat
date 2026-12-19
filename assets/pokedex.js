@@ -216,8 +216,29 @@
     } catch { return ''; }
   }
 
+  function specialTagKey(tag) { return tag.toLowerCase(); }
+
+  // A card can appear under several tags. All groups retain the original card
+  // references and relative order, so counts and edits still use physical copies.
+  function specialCategories(cards, order = []) {
+    const groups = new Map();
+    for (const card of cards) {
+      const tags = normalizeSpecialTags(card.tags);
+      for (const tag of tags.length ? tags : ['']) {
+        const key = tag ? 'tag:'+specialTagKey(tag) : 'untagged';
+        const label = !tag ? 'Untagged' : key==='tag:untagged' ? tag+' (tag)' : tag;
+        if (!groups.has(key)) groups.set(key,{key,label,tag,cards:[]});
+        groups.get(key).cards.push(card);
+      }
+    }
+    const ranks = new Map((Array.isArray(order) ? order : []).map((key,i)=>[key,i]));
+    return [...groups.values()].sort((a,b)=>
+      (ranks.get(a.key) ?? Infinity) - (ranks.get(b.key) ?? Infinity) ||
+      Number(!a.tag)-Number(!b.tag) || a.label.localeCompare(b.label,undefined,{numeric:true}));
+  }
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {inRegion,normalizeSavedVariants,binderNumber,catalogEntry,entryInRegion,tomaPokemonNames,normalizeSearch,featuredCard,chooseFeaturedCard,collectedSpecies,hasOwnedPrint,evolutionFamily,preferredPrintId};
+    module.exports = {inRegion,normalizeSavedVariants,binderNumber,catalogEntry,entryInRegion,tomaPokemonNames,normalizeSearch,featuredCard,chooseFeaturedCard,collectedSpecies,hasOwnedPrint,evolutionFamily,preferredPrintId,specialCategories};
     return;
   }
 
@@ -230,7 +251,6 @@
       .replace('masterball','master-ball').replaceAll('-',' ').replace(/\S+/g,word=>word[0].toUpperCase()+word.slice(1));
   }
   const variantOptionLabel = value => (variantIcons[value] || '◇') + ' ' + displayVariant(value);
-  const specialTagKey = tag => tag.toLowerCase();
 
   if (document.getElementById('sharedCollection')) {
     await mountSharedCollection({catalog,catalogEntry,entryName:entry=>[entry.label,globalThis.POKEDEX_SPECIES_NAMES[entry.id-1]?.[0]].filter(Boolean).join(' '),
@@ -764,18 +784,25 @@
   const additionDate = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
 
   // Keep the current cards mounted so loading a page never collapses the scroll area.
-  function renderPages(list, rows, tile, showAll = false) {
-    const more = el('more');
+  function renderPages(list, rows, tile, {showAll=false,container=el('results'),category} = {}) {
+    const more = category ? node('button','Show more') : el('more');
+    let count = category ? categoryLimits.get(category) || pageSize : limit;
     const append = () => {
-      const end = showAll ? rows.length : Math.min(limit,rows.length);
-      for (let i = list.childElementCount; i < end; i++) list.append(tile(rows[i],i));
+      const end = showAll ? rows.length : Math.min(count,rows.length);
+      for (let i = list.childElementCount; i < end; i++) list.append(tile(rows[i],i,rows));
       more.hidden = end === rows.length;
     };
     append();
-    el('results').append(list);
+    container.append(list);
+    if (category) {
+      more.type = 'button';
+      container.append(more);
+    }
     more.onclick = event => {
       const start = list.childElementCount;
-      limit += pageSize;
+      count += pageSize;
+      if (category) categoryLimits.set(category,count);
+      else limit = count;
       append();
       if (event.detail === 0) {
         const first = list.children[start];
@@ -813,6 +840,126 @@
   const specialOrderId = 'binder:special-order';
   let reorderingSpecial = false, draggedSpecial = '';
 
+  const categoryOrderId = 'binder:special-tag-order';
+  const categoryOrder = () => data.preferences.find(row=>row.id===categoryOrderId)?.order;
+  let groupedSpecial = true;
+  const closedCategories = new Set();
+  const categoryLimits = new Map();
+
+  function updateCollapseControl() {
+    const groups = el('results').querySelectorAll('.special-category');
+    el('toggleCategories').hidden = groups.length<2;
+    el('toggleCategories').textContent = [...groups].some(group=>group.open) ? 'Collapse all' : 'Expand all';
+  }
+
+  function renderCategories(categories) {
+    for (const {key,label,cards} of categories) {
+      const section = node('details',null,'special-category');
+      const summary = node('summary');
+      summary.append(node('span',label),node('small',cards.length+(cards.length===1?' card':' cards')));
+      section.append(summary);
+      section.open = !closedCategories.has(key);
+      section.addEventListener('toggle',()=>{
+        if (!section.isConnected) return;
+        if (section.open) closedCategories.delete(key);
+        else closedCategories.add(key);
+        updateCollapseControl();
+      });
+      renderPages(node('div',null,'grid special-grid'),cards,specialTile,{container:section,category:key});
+      el('results').append(section);
+    }
+    updateCollapseControl();
+  }
+
+  el('toggleCategories').addEventListener('click',()=>{
+    const groups = [...el('results').querySelectorAll('.special-category')];
+    const expand = !groups.some(group=>group.open);
+    for (const group of groups) group.open = expand;
+  });
+  for (const [id,grouped] of [['groupSpecial',true],['flatSpecial',false]]) {
+    el(id).addEventListener('click',()=>{
+      groupedSpecial = grouped;
+      render();
+    });
+  }
+
+  const categoryDialog = el('categoryDialog');
+  const categoryList = el('categoryList');
+  const categoryForm = el('categoryForm');
+  let draftCategories, resetOrder = false;
+  function showCategoryOrder() {
+    categoryList.replaceChildren(...draftCategories.map(({label,cards},index)=>{
+      const item = node('li');
+      const description = node('div');
+      description.append(node('span',label),node('small',cards.length+(cards.length===1 ? ' card' : ' cards')));
+      item.append(node('small',index+1),description);
+      for (const offset of [-1,1]) {
+        const target = index+offset;
+        const move = button(offset<0 ? '↑' : '↓',()=>{
+          const [group] = draftCategories.splice(index,1);
+          draftCategories.splice(target,0,group);
+          resetOrder = false;
+          showCategoryOrder();
+          const row = categoryList.children[target];
+          const controls = row.querySelectorAll('button');
+          const same = controls[offset<0 ? 0 : 1];
+          (same.disabled ? row.querySelector('button:enabled') : same).focus({preventScroll:true});
+          row.scrollIntoView({block:'nearest'});
+          el('categoryStatus').textContent = label+' moved to '+(target+1)+' of '+draftCategories.length+'.';
+        });
+        move.disabled = target<0 || target>=draftCategories.length;
+        move.setAttribute('aria-label','Move '+label+(offset<0 ? ' up' : ' down'));
+        item.append(move);
+      }
+      return item;
+    }));
+  }
+  function startCategoryOrder(reset) {
+    resetOrder = reset;
+    draftCategories = specialCategories(data.binder,reset ? [] : categoryOrder());
+    showCategoryOrder();
+    categoryList.scrollTop = 0;
+    el('categoryStatus').textContent = reset ? 'Alphabetical order, with untagged cards last.' : '';
+  }
+  el('orderCategories').addEventListener('click',()=>{
+    startCategoryOrder(false);
+    categoryDialog.showModal();
+  });
+  el('alphabetizeCategories').addEventListener('click',()=>startCategoryOrder(true));
+  el('cancelCategories').addEventListener('click',()=>categoryDialog.close());
+  categoryDialog.addEventListener('cancel',event=>{if (categoryForm.inert) event.preventDefault();});
+  categoryForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if (categoryForm.inert) return;
+    const order = resetOrder ? [] : draftCategories.map(group=>group.key);
+    const preferences = data.preferences.filter(row=>row.id!==categoryOrderId);
+    categoryForm.inert = true;
+    try {
+      await save({...data,preferences:[...preferences,{id:categoryOrderId,order}]});
+      categoryDialog.close();
+      groupedSpecial = true;
+      render();
+      el('notice').textContent = 'Category order saved.';
+    } catch (error) {
+      el('categoryStatus').textContent = 'Could not save category order. '+error.message;
+    } finally { categoryForm.inert = false; }
+  });
+
+  function showTagSuggestions() {
+    const field = editorFields.tags;
+    const selected = new Set(normalizeSpecialTags(field.value).map(specialTagKey));
+    el('tagSuggestions').replaceChildren(...specialCategories(data.binder,categoryOrder()).filter(group=>group.tag).map(({tag})=>{
+      const key = specialTagKey(tag);
+      const choose = button(tag,()=>{
+        const tags = normalizeSpecialTags(field.value);
+        const active = tags.some(value=>specialTagKey(value)===key);
+        field.value = (active ? tags.filter(value=>specialTagKey(value)!==key) : [...tags,tag]).join(', ');
+        choose.setAttribute('aria-pressed',String(!active));
+      });
+      choose.setAttribute('aria-pressed',String(selected.has(key)));
+      return choose;
+    }));
+  }
 
   function normalizeSpecialTags(value) {
     let list = value;
@@ -820,8 +967,13 @@
       try { list = JSON.parse(list); } catch { /* Treat legacy text as a delimited list. */ }
     }
     const tags = Array.isArray(list) ? list : String(list || '').replace(/^\{|\}$/g,'').split(/[,;\n|]/);
-    return [...new Map(tags.filter(tag=>typeof tag==='string').map(tag=>tag.trim().replace(/^"|"$/g,'').trim())
-      .filter(Boolean).map(tag=>[specialTagKey(tag),tag])).values()];
+    const unique = new Map();
+    for (const value of tags) {
+      if (typeof value!=='string') continue;
+      const tag = value.trim().replace(/^"|"$/g,'').trim();
+      if (tag && !unique.has(specialTagKey(tag))) unique.set(specialTagKey(tag),tag);
+    }
+    return [...unique.values()];
   }
 
   function orderedSpecialCards() {
@@ -858,6 +1010,10 @@
       node('small',[card.set,card.number].filter(Boolean).join(' · ')));
     if (wanted) tile.append(node('small',[card.cardType,card.category,
       card.quantity+(card.quantity===1 ? ' copy wanted' : ' copies wanted')].filter(Boolean).join(' · ')));
+    if (!wanted && (!groupedSpecial || reorderingSpecial)) {
+      const tags = normalizeSpecialTags(card.tags);
+      tile.append(node('small',tags.join(' · ') || 'Untagged','special-tags'));
+    }
     if (reorderingSpecial) {
       const actions = node('div',null,'special-order-actions');
       for (const [offset,label] of [[-1,'Move earlier'],[1,'Move later']]) {
@@ -919,7 +1075,12 @@
     el('variantField').hidden = special || wanted;
     el('specialTagField').hidden = !special;
     el('reorderSpecial').hidden = !special;
-    el('reorderSpecial').textContent = reorderingSpecial ? 'Done' : 'Reorder';
+    el('reorderSpecial').textContent = reorderingSpecial ? 'Done' : 'Reorder cards';
+    el('specialTools').hidden = !special || reorderingSpecial;
+    el('toggleCategories').hidden = true;
+    el('groupSpecial').setAttribute('aria-pressed',String(groupedSpecial));
+    el('flatSpecial').setAttribute('aria-pressed',String(!groupedSpecial));
+    el('search').placeholder = special ? 'Name, set, number or tag' : 'Name, set, or number (EN, FR, JP)';
     el('reorderSpecial').setAttribute('aria-pressed',String(reorderingSpecial));
     el('variantFilter').disabled = showCollection && collection === 'missing';
     el('regionField').hidden = special || wanted || !!speciesFilter;
@@ -935,22 +1096,13 @@
     const variant = special || wanted ? '' : el('variantFilter').value;
     const tagFilter = el('specialTagFilter');
     const previousTag = tagFilter.value;
+    const specials = special ? orderedSpecialCards() : [];
+    const categories = special ? specialCategories(specials,categoryOrder()) : [];
     if (special) {
-      const counts = new Map();
-      for (const card of data.binder) for (const tag of normalizeSpecialTags(card.tags)) {
-        const key = specialTagKey(tag);
-        const row = counts.get(key) || {label:tag,count:0};
-        row.count++;
-        counts.set(key,row);
-      }
-      const all = node('option','All tags ('+data.binder.length+')');
-      all.value = '';
-      tagFilter.replaceChildren(all,...[...counts].sort((a,b)=>a[1].label.localeCompare(b[1].label)).map(([key,row])=>{
-        const option = node('option',row.label+' ('+row.count+')');
-        option.value = key;
-        return option;
-      }));
-      tagFilter.value = counts.has(previousTag) ? previousTag : '';
+      el('orderCategories').disabled = damagedStorage || categories.length<2;
+      tagFilter.replaceChildren(new Option('All categories ('+specials.length+')',''),
+        ...categories.map(group=>new Option(group.label+' ('+group.cards.length+')',group.key)));
+      tagFilter.value = categories.some(group=>group.key===previousTag) ? previousTag : '';
     }
     const tag = special && !reorderingSpecial ? tagFilter.value : '';
     tagFilter.disabled = reorderingSpecial;
@@ -988,8 +1140,21 @@
         (!wantedCategory || card.category===wantedCategory) && matchesCard(card));
       tile = (card,index)=>specialTile(card,index,rows);
     } else if (special) {
-      rows = orderedSpecialCards().filter(card=>matchesCard(card) && (!tag || normalizeSpecialTags(card.tags).some(label=>specialTagKey(label)===tag)));
-      tile = (card,index) => specialTile(card,index,rows);
+      const results = categories.filter(group=>!tag || group.key===tag).map(group=>({
+        ...group,cards:group.cards.filter(card=>matches(group.label) || matchesCard(card))
+      })).filter(group=>group.cards.length);
+      const visible = new Set(results.flatMap(group=>group.cards));
+      rows = specials.filter(card=>visible.has(card));
+      if (groupedSpecial && !reorderingSpecial && rows.length) {
+        const count = rows.length+(rows.length===1 ? ' card' : ' cards');
+        const multi = results.reduce((n,group)=>n+group.cards.length,0)>rows.length;
+        const help = categories.length===1 ? 'Edit a card’s tags to create more categories.' :
+          multi ? 'Cards with multiple tags appear in each category.' : '';
+        el('resultCount').textContent = count+(help ? ' · '+help : '');
+        renderCategories(results);
+        return;
+      }
+      tile = specialTile;
     } else {
       const groups = new Map();
       for (const [key, {cards}] of copiesByEntry) {
@@ -1012,11 +1177,13 @@
     }
     if (filtered) el('resultCount').textContent = rows.length + (rows.length === 1 ? ' result' : ' results');
     if (!rows.length) {
-      el('results').append(node('p', wanted && !filtered ? 'Your Wanted List is empty. Add a card to start your hunt.' : 'No results match these filters.', 'note'));
+      const emptyText = special ? 'Add a card and give it a tag to create a category.' :
+        'Your Wanted List is empty. Add a card to start your hunt.';
+      el('results').append(node('p',(special || wanted) && !filtered ? emptyText : 'No results match these filters.','note'));
       return;
     }
     const grid = node('div',null,special || wanted ? 'grid special-grid' : 'grid');
-    renderPages(grid,rows,tile,reorderingSpecial);
+    renderPages(grid,rows,tile,{showAll:reorderingSpecial});
   }
 
   function updateFormChoices(preferred = '') {
@@ -1214,6 +1381,7 @@
     el('confirmDeleteCard').textContent = wanted ? 'Remove entry' : 'Delete this copy';
     el('editorTags').hidden = type !== 'binder';
     editorFields.tags.value = normalizeSpecialTags(values?.tags).join(', ');
+    if (type==='binder') showTagSuggestions();
     editorFields.name.placeholder = type === 'cards' ? 'Search Pokémon' : wanted ? 'Card name as printed' : '';
     updateFormChoices(validSpecies(Number(id)) ? catalogEntry({pokemonId:id,pokemonKey:formKey}).key : '');
     updateEditorSpecies();
@@ -1322,14 +1490,23 @@
     for (const other of document.querySelectorAll('[data-view]')) other.setAttribute('aria-pressed',String(other === item));
     el('search').value = ''; el('variantFilter').value = ''; render();
   });
-  for (const id of ['search','variantFilter','regionFilter','wantedCategoryFilter']) el(id).addEventListener('input', () => {limit = pageSize; render();});
+  for (const id of ['search','variantFilter','regionFilter','wantedCategoryFilter']) el(id).addEventListener('input', () => {
+    if (view==='binder') closedCategories.clear();
+    limit = pageSize;
+    render();
+  });
   for (const item of collectionButtons) item.addEventListener('click', () => {
     collection = item.dataset.collection;
     if (collection === 'missing') el('variantFilter').value = '';
     limit = pageSize;
     render();
   });
-  el('specialTagFilter').addEventListener('change',()=>{limit=pageSize; render();});
+  editorFields.tags.addEventListener('input',showTagSuggestions);
+  el('specialTagFilter').addEventListener('change',()=>{
+    closedCategories.delete(el('specialTagFilter').value);
+    limit=pageSize;
+    render();
+  });
   el('reorderSpecial').addEventListener('click',()=>{reorderingSpecial=!reorderingSpecial; render();});
   el('resetFilters').addEventListener('click', () => {
     if (!el('specialTagField').hidden) el('specialTagFilter').value = '';

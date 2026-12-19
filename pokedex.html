@@ -9,7 +9,7 @@
   <title>Pokédex · Tomtom TCG Hub</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
-  <link rel="stylesheet" href="assets/pokedex.css?v=28">
+  <link rel="stylesheet" href="assets/pokedex.css?v=29">
   <script defer src="assets/starter-library.js"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
   <script defer src="assets/pokedex-evolutions.js?v=1"></script>
@@ -19,7 +19,7 @@
   <script defer src="assets/pokedex-imported-prices.js?v=1"></script>
   <script defer src="assets/pokedex-prices.js?v=3"></script>
   <script defer src="assets/pokedex-prices-ui.js?v=3"></script>
-  <script defer src="assets/pokedex.js?v=38"></script>
+  <script defer src="assets/pokedex.js?v=39"></script>
 </head>
 <body>
   <main>
@@ -69,7 +69,7 @@
           <div class="inputs filter-fields">
             <label id="regionField">Region <select id="regionFilter"><option value="">All regions</option></select></label>
             <label id="wantedCategoryField" hidden>Category <select id="wantedCategoryFilter"><option value="">All categories</option><option>Pokédex</option><option>Special Collection</option><option>Deck</option></select></label>
-            <label id="specialTagField" hidden>Tag <select id="specialTagFilter"></select></label>
+            <label id="specialTagField" hidden>Category <select id="specialTagFilter"></select></label>
             <label id="variantField">Variant <select id="variantFilter"><option value="">All variants</option></select></label>
           </div>
           <div class="filter-actions">
@@ -78,7 +78,7 @@
               <button type="button" data-collection="collected" aria-pressed="false">Collected</button>
               <button type="button" data-collection="missing" aria-pressed="false">Missing</button>
             </div>
-            <button type="button" id="reorderSpecial" aria-pressed="false" hidden>Reorder</button>
+            <button type="button" id="reorderSpecial" aria-pressed="false" hidden>Reorder cards</button>
             <button type="button" id="resetFilters">Reset filters</button>
           </div>
         </div>
@@ -95,12 +95,33 @@
         <h2 id="viewHeading" tabindex="-1">Pokédex</h2>
         <button type="button" id="copyMissing">Copy missing Pokémon</button>
         <button type="button" id="scanWanted" hidden disabled>Scan or look up a card</button>
+        <button type="button" id="toggleCategories" hidden>Collapse all</button>
+      </div>
+      <div id="specialTools" hidden>
+        <div role="group" aria-label="Special Collection layout">
+          <button type="button" id="groupSpecial" aria-pressed="true">By tag</button>
+          <button type="button" id="flatSpecial" aria-pressed="false">All cards</button>
+        </div>
+        <button type="button" id="orderCategories" aria-haspopup="dialog">Order categories</button>
       </div>
       <p id="resultCount" aria-live="polite"></p>
       <div id="results"></div>
       <button type="button" id="more" hidden>Show more</button>
     </section>
   </main>
+  <dialog id="categoryDialog" aria-labelledby="categoryTitle">
+    <form id="categoryForm">
+      <h2 id="categoryTitle">Order categories</h2>
+      <p class="note">Move a category up or down. The cards inside keep their order.</p>
+      <ol id="categoryList"></ol>
+      <p id="categoryStatus" role="status"></p>
+      <footer>
+        <button type="button" id="alphabetizeCategories">Reset A–Z</button>
+        <button type="button" id="cancelCategories">Cancel</button>
+        <button type="submit" class="primary">Save order</button>
+      </footer>
+    </form>
+  </dialog>
   <dialog id="copyDialog"><h2 id="copyHeading"></h2><label>Copy and share<textarea id="copyText" readonly rows="5"></textarea></label><form method="dialog"><button>Close</button></form></dialog>
   <div class="collection-actions">
     <button class="primary" type="button" id="addCard">＋ Add card</button>
@@ -185,7 +206,10 @@
             <label>Wanted for <select name="wantedCategory"><option>Pokédex</option><option>Special Collection</option><option>Deck</option></select></label>
             <label>Copies wanted <input type="number" name="wantedQuantity" min="1" step="1" value="1" required disabled></label>
           </div>
-          <label id="editorTags" hidden>Tags <input name="tags" placeholder="Separate tags with commas"></label>
+          <div id="editorTags" hidden>
+            <label>Tags <input name="tags" placeholder="Separate tags with commas"></label>
+            <div id="tagSuggestions" role="group" aria-label="Existing tags"></div>
+          </div>
         </div>
         <div class="editor-picture">
           <figure id="editorArtwork" class="editor-artwork"></figure>

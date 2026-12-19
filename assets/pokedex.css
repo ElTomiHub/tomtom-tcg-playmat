@@ -77,6 +77,47 @@ input, select, textarea { width: 100%; min-width: 0; }
 .special-order-actions { display: grid; gap: 4px; }
 .special-order-actions button { font-size: 12px; }
 .special-card[draggable="true"] { cursor: grab; }
+#specialTools, #specialTools > div, #tagSuggestions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#specialTools { justify-content: space-between; margin-bottom: 12px; }
+#specialTools button, #toggleCategories, #categoryForm footer button { font-size: 13px; padding: 6px 9px; }
+#specialTools > div { gap: 0; }
+#specialTools > div button:first-child { border-radius: 8px 0 0 8px; }
+#specialTools > div button:last-child { border-radius: 0 8px 8px 0; }
+#orderCategories { color: #ffdb85; border-color: #ab8e52; }
+.special-category { margin-bottom: 18px; }
+.special-category:not([open]) { margin-bottom: 6px; }
+.special-category summary {
+  display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 12px;
+  background: #153450; border: 1px solid #395979; border-radius: 9px; color: #ffdb85;
+}
+.special-category summary::-webkit-details-marker { display: none; }
+.special-category summary::before {
+  content: ''; width: 7px; height: 7px; flex: none; border: solid currentColor;
+  border-width: 0 2px 2px 0; transform: rotate(-45deg);
+}
+.special-category[open] summary::before { transform: translateY(-2px) rotate(45deg); }
+.special-category summary span { overflow-wrap: anywhere; }
+.special-category summary small { margin-left: auto; white-space: nowrap; font-weight: 500; }
+.special-category .grid, .special-category > button { margin-top: 10px; }
+.special-tags { font-size: 12px; color: #ffdb85; }
+#categoryForm { max-height: 78dvh; grid-template-rows: auto auto minmax(0,1fr) auto auto; }
+#categoryList { margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; }
+#categoryList li {
+  display: flex; align-items: center; gap: 6px; padding: 6px 2px;
+  border-bottom: 1px solid #395979;
+}
+#categoryList li > div { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#categoryList li > div small { font-size: 12px; }
+#categoryList li > small { min-width: 2em; text-align: center; }
+#categoryList button { min-width: 42px; min-height: 42px; font-size: 20px; }
+#categoryStatus { font-size: 13px; color: #ffdb85; overflow-wrap: anywhere; }
+#categoryForm footer { gap: 6px; }
+#alphabetizeCategories { margin-right: auto; }
+#tagSuggestions:not(:empty) { margin-top: 8px; max-height: 140px; overflow-y: auto; }
+#tagSuggestions button { font-size: 12px; min-height: 34px; border-radius: 16px; overflow-wrap: anywhere; }
+@media (max-width: 370px) {
+  #specialTools button, #toggleCategories, #categoryForm footer button { padding-inline: 6px; font-size: 12px; }
+}
 @media (min-width: 1050px) {
   .grid.special-grid:has(> .species-card) { grid-template-columns: repeat(7,minmax(0,1fr)); }
 }

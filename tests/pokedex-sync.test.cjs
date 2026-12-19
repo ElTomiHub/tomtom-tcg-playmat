@@ -188,3 +188,24 @@ test('wanted card type, finish, quantity and category sync separately from owned
   await desktop.sync(cloud,session);
   assert.deepEqual(desktop.read().collection.preferences.filter(row=>!row.removed),[{...deck,quantity:2}]);
 });
+
+test('category order syncs independently of card order and survives a backup round trip',async()=>{
+  const desktop=device(),phone=device(),cloud=server();
+  const binder=[{id:'a',tags:['Stadiums','Favorites']},{id:'b'}];
+  const cardOrder={id:'binder:special-order',order:['b','a']};
+  const tagOrder={id:'binder:special-tag-order',order:['tag:stadiums','untagged','tag:favorites']};
+  desktop.save(empty(),{...empty(),binder,preferences:[cardOrder]});
+  await desktop.sync(cloud,session);
+  await phone.sync(cloud,session);
+  const previous=phone.read().collection;
+  phone.save(previous,{...previous,preferences:[...previous.preferences,tagOrder]});
+  await phone.sync(cloud,session);
+  await desktop.sync(cloud,session);
+  const saved=desktop.read().collection;
+  assert.deepEqual(saved,{...empty(),binder,preferences:[cardOrder,tagOrder]});
+  assert.deepEqual(device().restoreBackup(parsePokedexBackup(desktop.exportBackup())),saved);
+  desktop.save(saved,{...saved,preferences:[cardOrder,{...tagOrder,order:[]}]});
+  await desktop.sync(cloud,session);
+  await phone.sync(cloud,session);
+  assert.deepEqual(phone.read().collection.preferences,[cardOrder,{...tagOrder,order:[]}]);
+});

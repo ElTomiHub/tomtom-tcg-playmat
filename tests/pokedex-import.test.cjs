@@ -125,3 +125,33 @@ test('regional print names do not duplicate native Hisui evolutions',()=>{
   assert.equal(catalogEntry({pokemonId:128,pokemonKey:'128-paldean-blaze'}).key,'128-paldean-blaze');
   assert.equal(catalogEntry({pokemonId:128,pokemonKey:'128-paldean'}).key,'128-paldean');
 });
+
+const {specialCategories}=require('../assets/pokedex.js');
+
+test('grouping preserves card order, physical copies and distinct tags on each card',()=>{
+  const first={id:'a',tags:[' Favorites ','Trainers','FAVORITES']};
+  const second={id:'b',tags:'["trainers","Items"]'};
+  const third={id:'c',tags:'Items|Favorites'};
+  const missing={id:'d',tags:' , ; '};
+  const cards=[second,first,missing,third];
+  const groups=specialCategories(cards);
+  assert.deepEqual(groups.map(g=>g.label),['Favorites','Items','trainers','Untagged']);
+  assert.deepEqual(groups.map(g=>g.cards.map(c=>c.id)),[['a','c'],['b','c'],['b','a'],['d']]);
+  assert.equal(groups[0].cards[0],groups[2].cards[1]);
+  assert.equal(new Set(groups.flatMap(g=>g.cards)).size,4);
+  assert.deepEqual(first.tags,[' Favorites ','Trainers','FAVORITES']);
+});
+
+test('category order ignores removed tags and appends new categories without moving cards',()=>{
+  const cards=[{id:'a',tags:'Favorites,Trainers'},{id:'b',tags:'Items'},{id:'c'}];
+  const groups=specialCategories(cards,['untagged','tag:removed','tag:trainers']);
+  assert.deepEqual(groups.map(g=>g.label),['Untagged','Trainers','Favorites','Items']);
+  assert.deepEqual(cards.map(c=>c.id),['a','b','c']);
+  assert.deepEqual(specialCategories([],['tag:trainers']),[]);
+});
+
+test('a literal Untagged tag stays separate from cards with no tags',()=>{
+  const groups=specialCategories([{id:'1'},{id:'2',tags:'Untagged'}]);
+  assert.deepEqual(groups.map(g=>g.key),['tag:untagged','untagged']);
+  assert.notEqual(groups[0].label,groups[1].label);
+});

@@ -44,3 +44,9 @@ Use an isolated browser profile with sync off for these checks.
 - Look up SV2a 025. Confirm the available scans are selectable. Pick a scan, choose a different variant label and verify the preview and saved image still match the selection after reloading.
 - Repeat with a pasted image and a camera photo. Your photo starts selected and survives a finish change, either Add action, and a reload. Try Add without lookup after a failed scan. Check that a second scan does not inherit the first picture.
 - In Edit card, paste or choose a replacement image. Cancel leaves the old image intact. Saving updates the same copy. Check that unavailable variant scans do not prevent saving a local photo.
+
+### Special Collection
+
+- Add copies with two tags, one tag and no tags. Check the section counts, the unique total, the Untagged filter and the All cards layout. Edit a copy through one category and check that all its appearances update.
+- Move a category using the arrows, cancel, then repeat and save. Reload and check the category filter and sections follow the saved order. Reorder cards and verify the categories stay in place.
+- Check Collapse all, Expand all, tag search and Reset A–Z on a narrow phone. In a category with more than 48 cards, Show more should keep the previous row in place.
