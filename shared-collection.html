@@ -7,12 +7,13 @@
   <title>Shared collection · Tomtom TCG Hub</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
-  <link rel="stylesheet" href="assets/pokedex.css?v=26">
-  <script defer src="assets/library-sync.js?v=9"></script>
+  <link rel="stylesheet" href="assets/pokedex.css?v=30">
+  <script defer src="assets/library-sync.js?v=12"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
-  <script defer src="assets/shared-collection.js?v=3"></script>
-  <script defer src="assets/pokedex.js?v=36"></script>
+  <script defer src="assets/shared-collection.js?v=4"></script>
+  <script defer src="assets/pokedex.js?v=40"></script>
   <style>
+    #shareStatus { margin: .8rem 0; color: #c5d5e6; font-size: .9rem; }
     #galleryFilters { margin-bottom: 1rem; }
     #galleryMore { margin-top: 1rem; }
     #sharedPrints { max-height: 88vh; overflow: auto; }
@@ -24,13 +25,18 @@
   <header class="hero"><div class="heading"><img src="logo.png" width="48" height="48" alt=""><div><p>Tomtom TCG Hub</p><h1>Shared collection</h1></div></div></header>
   <p role="status" id="shareStatus">Loading collection…</p>
   <section id="gallery" hidden>
-    <nav aria-label="Shared collection"><button id="dexTab" aria-pressed="true">Pokédex</button><button id="specialTab" aria-pressed="false">Special Collection</button></nav>
+    <nav aria-label="Shared collection">
+      <button id="dexTab" aria-pressed="true">Pokédex</button>
+      <button id="specialTab" aria-pressed="false">Special Collection</button>
+      <button id="wantedTab" aria-pressed="false" hidden>Wanted List</button>
+    </nav>
     <div id="galleryFilters">
       <div class="inputs filter-fields">
         <label>Search <input id="gallerySearch" type="search" placeholder="Name (EN, FR, JP), set or number"></label>
         <label id="galleryRegionField">Region <select id="galleryRegion"><option value="">All regions</option></select></label>
         <label id="galleryVariantField">Variant <select id="galleryVariant"><option value="">All variants</option></select></label>
         <label id="galleryTagField" hidden>Tag <select id="galleryTag"></select></label>
+        <label id="galleryCategoryField" hidden>Wanted for <select id="galleryCategory"><option value="">All categories</option><option>Pokédex</option><option>Special Collection</option><option>Deck</option></select></label>
       </div>
       <div class="filter-actions">
         <div id="collectionFilter" role="group" aria-label="Collection status">

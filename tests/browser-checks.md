@@ -50,3 +50,11 @@ Use an isolated browser profile with sync off for these checks.
 - Add copies with two tags, one tag and no tags. Check the section counts, the unique total, the Untagged filter and the All cards layout. Edit a copy through one category and check that all its appearances update.
 - Move a category using the arrows, cancel, then repeat and save. Reload and check the category filter and sections follow the saved order. Reorder cards and verify the categories stay in place.
 - Check Collapse all, Expand all, tag search and Reset A–Z on a narrow phone. In a category with more than 48 cards, Show more should keep the previous row in place.
+
+### Wanted List and sharing
+
+- On a phone, tap Add wanted card and enter a set and collector number. Confirm that the lookup shows images and finishes, with Wanted List selected. Save a print with two copies for Deck. Check that the owned counts have not changed.
+- Open an existing wanted card, choose Look up print, cancel and verify unsaved fields remain. Repeat, select a print, save and reload. Verify the same entry has the new image and retained its category and quantity.
+- Share while signed out. The Sign in action must leave the sign-in form open. While signed in, try Share during sync and check that the link appears inside the dialog. Block clipboard access and verify Copy link selects the URL for manual copying.
+- Open Preview in a signed-out browser. Check all three read-only tabs, quantity, category filter, variants, photos and Show more. A previous two-section link must omit the Wanted List. Verify that a removed entry and private tags, notes and prices are absent from the response.
+

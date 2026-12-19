@@ -1062,7 +1062,7 @@
     const wanted = view==='wanted';
     if (!special) reorderingSpecial = false;
     el('wantedCategoryField').hidden = !wanted;
-    el('scanWanted').hidden = !wanted || showingDetails;
+    el('manualWanted').hidden = !wanted || showingDetails;
     el('addCard').textContent = wanted ? '＋ Add wanted card' : '＋ Add card';
     el('collectionProgress').hidden = showingDetails || view !== 'cards';
     el('addCard').hidden = ['progress','value'].includes(view) || showingDetails;
@@ -1343,7 +1343,7 @@
     if (editorSave.disabled) return;
     const values = card || draft;
     const type = draft?.destination || (['binder','wanted'].includes(view) ? view : 'cards');
-    editing = {card,language:draft?.language,type,image:safeImage(values?.image),
+    editing = {card,language:draft?.language,type,image:safeImage(values?.image),wantedPrint:values,
       reference:{set:values?.set || '',number:values?.number || ''},
       imageLabel:draft?.imageLabel || (card ? 'Saved image' : 'Card image')};
     editorForm.reset();
@@ -1370,7 +1370,7 @@
     el('speciesField').hidden = type !== 'cards';
     el('editorNameLabel').textContent = type === 'cards' ? 'Pokémon' : 'Card name';
     editorFields.name.required = type !== 'cards';
-    el('wantedFields').hidden = !wanted;
+    el('wantedFields').hidden = el('findWanted').hidden = !wanted;
     editorFields.wantedCardType.disabled = !wanted;
     editorFields.wantedCardType.value = values?.cardType || '';
     editorFields.wantedQuantity.disabled = !wanted;
@@ -1395,6 +1395,28 @@
     el('editorHeading').focus({preventScroll:true});
     editorNameSuggestions.close();
   }
+  // Keep edits, category and copy count intact when looking up an existing wish.
+  el('findWanted').addEventListener('click',()=>{
+    if (editorSave.disabled) return;
+    const print = {name:editorFields.name.value,set:editorFields.set.value.trim(),number:editorNumber.value()};
+    openCardCapture({destination:'wanted',print,onReview:draft=>{
+      const samePrint = draft.set===print.set && draft.number===print.number;
+      editing.wantedPrint = draft;
+      editing.language = draft.language;
+      editorFields.name.value = draft.name;
+      editorFields.set.value = draft.set;
+      editorNumber.set(draft.number);
+      editorFields.wantedCardType.value = draft.cardType || '';
+      editorFields.variant.value = draft.variant || (samePrint ? editorFields.variant.value : 'any-variant');
+      if (draft.image) {
+        editing.reference = {set:draft.set,number:draft.number};
+        editing.image = safeImage(draft.image);
+        editing.imageLabel = draft.imageLabel || 'Card image';
+      }
+      updateEditorArtwork();
+      el('editorStatus').textContent = 'Review the print and image, then save to update your Wanted List.';
+    }});
+  });
   const editorSave = editorForm.querySelector('button[type="submit"]');
   el('editorForm').addEventListener('submit', async event => {
     event.preventDefault();
@@ -1420,6 +1442,12 @@
         return;
       }
       entry.cardType = read('wantedCardType');
+      const print = editing.wantedPrint;
+      if (validSpecies(Number(print?.pokemonId)) && entry.name===print.name &&
+          (!entry.cardType || entry.cardType==='Pokémon')) {
+        entry.pokemonId = Number(print.pokemonId);
+        entry.pokemonKey = print.pokemonKey || String(entry.pokemonId);
+      }
       entry.category = read('wantedCategory');
       entry.quantity = Number(read('wantedQuantity'));
       if (!Number.isSafeInteger(entry.quantity) || entry.quantity<1) {
@@ -1473,10 +1501,9 @@
   el('cancelEdit').addEventListener('click', () => { if (!editorSave.disabled) el('editor').close(); });
   el('editor').addEventListener('cancel',event => { if (editorSave.disabled) event.preventDefault(); });
   el('addCard').addEventListener('click', () => {
-    if (view==='wanted') openEditor(null,null,{destination:'wanted'});
-    else openCardCapture({destination:view==='binder' ? 'binder' : 'cards'});
+    openCardCapture({destination:['binder','wanted'].includes(view) ? view : 'cards'});
   });
-  el('scanWanted').addEventListener('click',()=>openCardCapture({destination:'wanted'}));
+  el('manualWanted').addEventListener('click',()=>openEditor(null,null,{destination:'wanted'}));
   const filterToggle = el('toggleCollectionFilters');
   filterToggle.addEventListener('click', () => {
     const open = filterToggle.getAttribute('aria-expanded') === 'true';
@@ -1536,24 +1563,98 @@
     void copyCollectionText(missing.map(entry=>dexLabel(entry.id)+' '+entryName(entry)).join('\n'),
       'Missing Pokémon','Copied '+missing.length+' missing Pokémon and forms.');
   });
-  el('shareLibrary').addEventListener('click',async ()=>{
-    const share=el('shareLibrary');
-    share.disabled=true;
-    const client=createLibrarySyncClient({...playmatSyncConfig,storage:localStorage,fetcher:fetch.bind(window)});
+  const shareDialog = el('shareDialog'), shareLink = el('shareLink'), feedback = el('shareFeedback');
+  let shareRequest = 0, shareOwner;
+  function clearShareLink() {
+    el('shareReady').hidden = true;
+    el('sharePreview').removeAttribute('href');
+    shareLink.value = '';
+  }
+  function needSignIn() {
+    clearShareLink();
+    feedback.textContent = 'Sign in to sync your collection, then tap Share again.';
+    el('shareSignIn').hidden = false;
+    el('shareRetry').hidden = true;
+  }
+  async function prepareShare() {
+    const job = ++shareRequest;
+    const {client,sync} = collectionSync;
+    const owner = shareOwner = client.getSession()?.userId;
+    const current = () => job===shareRequest && shareDialog.open;
+    clearShareLink();
+    el('shareSignIn').hidden = el('shareRetry').hidden = true;
+    feedback.textContent = 'Syncing your collection…';
+    if (!shareDialog.open) shareDialog.showModal();
+    if (!owner) return needSignIn();
+    if (damagedStorage) {
+      feedback.textContent = 'Recover your collection before sharing.';
+      return;
+    }
     try {
-      if (!client.getSession()) { el('collectionSync').open=true; el('notice').textContent='Sign in to share your collection.'; return; }
-      if (damagedStorage) throw Error('Recover your collection before sharing.');
-      const synced=await collectionStore.sync(client,client.getSession());
-      if (!synced) throw Error('Sync is catching up. Please try sharing again.');
-      await refreshCollection(); render();
-      const key=await client.collectionShareLink();
-      const url=new URL('shared-collection.html',location.href);
-      url.hash=new URLSearchParams({key}).toString();
-      await copyCollectionText(url.href,'Read-only collection link','Read-only link copied. Anyone with the link can browse both collections.');
-    } catch(error) {
-      el('notice').textContent=error.status===404 ? 'Sharing needs the collection-share.sql update in Supabase.' :
-        'Could not share the collection. '+error.message;
-    } finally { share.disabled=false; }
+      let saved = await sync();
+      // A pending edit may have arrived during a background upload.
+      if (saved===false && current() && client.getSession()?.userId===owner) saved = await sync();
+      if (!current()) return;
+      if (client.getSession()?.userId!==owner) return needSignIn();
+      if (!saved) {
+        feedback.textContent = 'Could not finish syncing. Check your connection and try again.';
+        el('shareRetry').hidden = false;
+        return;
+      }
+      feedback.textContent = 'Preparing link…';
+      const key = await client.collectionFullShareLink();
+      if (!current()) return;
+      if (client.getSession()?.userId!==owner) return needSignIn();
+      if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(key)) throw Error();
+      const url = new URL('shared-collection.html',location.protocol==='file:' ?
+        'https://eltomihub.github.io/tomtom-tcg-playmat/' : location.href);
+      url.hash = new URLSearchParams({key}).toString();
+      shareLink.value = el('sharePreview').href = url.href;
+      el('shareSend').hidden = typeof navigator.share!=='function';
+      el('shareReady').hidden = false;
+      feedback.textContent = 'Link ready. Copy it or preview what others will see.';
+    } catch (error) {
+      if (!current()) return;
+      if (!client.getSession()) return needSignIn();
+      feedback.textContent = error.details?.message==='Sync the collection before sharing' ?
+        'Add and sync a card before sharing.' : 'Could not create the link. Check your connection and try again.';
+      el('shareRetry').hidden = false;
+    }
+  }
+  el('shareLibrary').addEventListener('click',prepareShare);
+  el('shareRetry').addEventListener('click',prepareShare);
+  el('shareSignIn').addEventListener('click',event=>{
+    event.stopPropagation();
+    shareDialog.close();
+    el('collectionSync').open = true;
+    el('collectionSyncUsername').focus();
+  });
+  shareDialog.addEventListener('close',()=>{
+    if (shareDialog.open) return;
+    shareRequest++;
+    clearShareLink();
+  });
+  window.addEventListener('storage',event=>{
+    if (shareDialog.open && collectionSync.client.getSession()?.userId!==shareOwner) shareDialog.close();
+  });
+  shareLink.addEventListener('click',()=>shareLink.select());
+  el('shareCopy').addEventListener('click',async ()=>{
+    const link = shareLink.value;
+    try {
+      await navigator.clipboard.writeText(link);
+      if (link===shareLink.value) feedback.textContent = 'Link copied.';
+    } catch {
+      if (link!==shareLink.value) return;
+      shareLink.focus();
+      shareLink.select();
+      feedback.textContent = 'Link selected. Use Copy on your device.';
+    }
+  });
+  el('shareSend').addEventListener('click',async ()=>{
+    try { await navigator.share({title:'Shared collection',url:shareLink.value}); }
+    catch (error) {
+      if (error.name!=='AbortError') feedback.textContent = 'Sharing unavailable. Use Copy link instead.';
+    }
   });
   for (const [region] of regions) {
     const option = node('option',regionIcons[region] + ' ' + region);
@@ -1622,5 +1723,5 @@
     openAdd:draft=>openEditor(null,null,draft)
   });
   el('addCard').disabled = false;
-  el('scanWanted').disabled = false;
+  el('manualWanted').disabled = false;
 })();

@@ -9,17 +9,17 @@
   <title>Pokédex · Tomtom TCG Hub</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
-  <link rel="stylesheet" href="assets/pokedex.css?v=29">
+  <link rel="stylesheet" href="assets/pokedex.css?v=30">
   <script defer src="assets/starter-library.js"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
   <script defer src="assets/pokedex-evolutions.js?v=1"></script>
-  <script defer src="assets/library-sync.js?v=9"></script>
-  <script defer src="assets/pokedex-sync.js?v=6"></script>
-  <script defer src="assets/pokedex-scan.js?v=13"></script>
+  <script defer src="assets/library-sync.js?v=12"></script>
+  <script defer src="assets/pokedex-sync.js?v=7"></script>
+  <script defer src="assets/pokedex-scan.js?v=14"></script>
   <script defer src="assets/pokedex-imported-prices.js?v=1"></script>
   <script defer src="assets/pokedex-prices.js?v=3"></script>
   <script defer src="assets/pokedex-prices-ui.js?v=3"></script>
-  <script defer src="assets/pokedex.js?v=39"></script>
+  <script defer src="assets/pokedex.js?v=40"></script>
 </head>
 <body>
   <main>
@@ -34,7 +34,7 @@
         <button type="button" data-view="value" aria-pressed="false">Value</button>
       </nav>
       <div class="pokedex-tools">
-        <button type="button" id="shareLibrary" aria-label="Share collection">Share</button>
+        <button type="button" id="shareLibrary" aria-haspopup="dialog" aria-label="Share collection">Share</button>
         <button type="button" data-view="progress" aria-pressed="false">Progress</button>
         <button type="button" data-view="recent" aria-pressed="false">History</button>
       <details id="collectionSync">
@@ -94,7 +94,7 @@
       <div class="toolbar">
         <h2 id="viewHeading" tabindex="-1">Pokédex</h2>
         <button type="button" id="copyMissing">Copy missing Pokémon</button>
-        <button type="button" id="scanWanted" hidden disabled>Scan or look up a card</button>
+        <button type="button" id="manualWanted" hidden disabled>Add without lookup</button>
         <button type="button" id="toggleCategories" hidden>Collapse all</button>
       </div>
       <div id="specialTools" hidden>
@@ -121,6 +121,25 @@
         <button type="submit" class="primary">Save order</button>
       </footer>
     </form>
+  </dialog>
+  <dialog id="shareDialog" aria-labelledby="shareTitle" aria-describedby="shareScope">
+    <form method="dialog" class="scanner-heading">
+      <h2 id="shareTitle">Share collection</h2>
+      <button aria-label="Close sharing" autofocus>×</button>
+    </form>
+    <p id="shareScope">Anyone with the link can view your Pokédex, Special Collection and Wanted List, including photos. Changes appear after sync.</p>
+    <p class="note">Read-only · Tags, notes and prices stay private.</p>
+    <div id="shareReady" hidden>
+      <label>Collection link <input type="url" id="shareLink" readonly></label>
+      <div class="share-actions">
+        <button type="button" class="primary" id="shareCopy">Copy link</button>
+        <button type="button" id="shareSend" hidden>Share…</button>
+        <a id="sharePreview" class="button" target="_blank" rel="noopener noreferrer">Preview ↗</a>
+      </div>
+    </div>
+    <p id="shareFeedback" role="status" aria-live="polite"></p>
+    <button type="button" id="shareSignIn" class="primary" hidden>Sign in</button>
+    <button type="button" id="shareRetry" hidden>Try again</button>
   </dialog>
   <dialog id="copyDialog"><h2 id="copyHeading"></h2><label>Copy and share<textarea id="copyText" readonly rows="5"></textarea></label><form method="dialog"><button>Close</button></form></dialog>
   <div class="collection-actions">
@@ -206,6 +225,7 @@
             <label>Wanted for <select name="wantedCategory"><option>Pokédex</option><option>Special Collection</option><option>Deck</option></select></label>
             <label>Copies wanted <input type="number" name="wantedQuantity" min="1" step="1" value="1" required disabled></label>
           </div>
+          <button type="button" id="findWanted" hidden>Look up print</button>
           <div id="editorTags" hidden>
             <label>Tags <input name="tags" placeholder="Separate tags with commas"></label>
             <div id="tagSuggestions" role="group" aria-label="Existing tags"></div>

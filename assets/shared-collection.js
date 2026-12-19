@@ -9,7 +9,7 @@ async function mountSharedCollection({catalog,catalogEntry,entryName,featuredCar
   let data;
   try {
     const response = await fetch(playmatSyncConfig.projectUrl+'/rest/v1/rpc/playmat_collection_view',{
-      method:'POST',cache:'no-store',credentials:'omit',
+      method:'POST',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(20000),
       headers:{apikey:playmatSyncConfig.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({link_key:key})
     });
     if (!response.ok) throw Error();
@@ -42,7 +42,20 @@ async function mountSharedCollection({catalog,catalogEntry,entryName,featuredCar
   tag.add(new Option('All tags ('+specials.length+')',''));
   for (const [key,group] of [...tagCounts].sort((a,b)=>a[1].label.localeCompare(b[1].label)))
     tag.add(new Option(group.label+' ('+group.count+')',key));
-  let special=false, limit=48, ownership='all';
+  const category=get('galleryCategory'), hasWanted=Array.isArray(data.wanted);
+  const tabs=['dexTab','specialTab'];
+  if (hasWanted) {
+    get('wantedTab').hidden=false;
+    tabs.push('wantedTab');
+  }
+  let view='dexTab', ownership='all';
+  function wantedLabel(card) {
+    const copies=Number(card.quantity) || 1;
+    return [card.cardType,card.category,copies+(copies===1?' copy wanted':' copies wanted')].filter(Boolean).join(' · ');
+  }
+  function printLabel(card) {
+    return [card.set,card.number,card.variant && variantOptionLabel(card.variant)].filter(Boolean).join(' · ');
+  }
   function element(tag,text,cls) {
     const el=document.createElement(tag);
     if (text) el.textContent=text;
@@ -65,19 +78,24 @@ async function mountSharedCollection({catalog,catalogEntry,entryName,featuredCar
     for (const c of cards) {
       const row=element('article',null,'card');
       row.append(artwork(c.image,c.name || name),element('strong',c.name || name),
-        element('small',[c.set,c.number,c.variant?.replaceAll('-',' ')].filter(Boolean).join(' · ')));
+        element('small',printLabel(c)));
+      if (view==='wantedTab') row.append(element('small',wantedLabel(c)));
       list.append(row);
     }
     dialog.showModal();
   }
   function render() {
+    const dex=view==='dexTab', wanted=view==='wantedTab';
     const query=normalizeSearch(search.value);
     const contains=(...values)=>values.some(value=>normalizeSearch(value).includes(query));
     const matchPrint=c=>contains(c.name,c.set,c.number);
     const speciesMatches=r=>contains(entryName(r),String(r.id),'#'+String(r.id).padStart(4,'0'),...(POKEDEX_SPECIES_NAMES[r.id-1] || []));
     const covers=new Map();
-    const matches=special ? specials.filter(c=>(!tag.value || tagsById.get(c.id).includes(tag.value)) &&
-      (matchPrint(c) || contains(...(POKEDEX_SPECIES_NAMES[Number(c.pokemonId)-1] || [])))) : catalog.filter(r=>{
+    const byName=c=>matchPrint(c) || contains(...(POKEDEX_SPECIES_NAMES[Number(c.pokemonId)-1] || []));
+    const matches=wanted ? data.wanted.filter(c=>(!category.value || c.category===category.value) &&
+      (byName(c) || contains(c.cardType,c.category,printLabel(c)))) :
+      !dex ? specials.filter(c=>(!tag.value || tagsById.get(c.id).includes(tag.value)) && byName(c)) :
+      catalog.filter(r=>{
       if (!entryInRegion(r,region.value)) return false;
       const cards=groups.get(r.key) || [];
       if (ownership==='missing' && cards.length || ownership==='collected' && !cards.length) return false;
@@ -86,39 +104,53 @@ async function mountSharedCollection({catalog,catalogEntry,entryName,featuredCar
       if (matching.length) covers.set(r.key,featuredCard(matching,preferredPrintId(preferredPrints,r.key,cards)));
       return matching.length || (!variant.value && byName);
     });
-    const filtered=Boolean(query || (special ? tag.value : region.value || variant.value || ownership!=='all'));
+    const filtered=Boolean(query || (wanted ? category.value : dex ? region.value || variant.value || ownership!=='all' : tag.value));
     get('galleryReset').disabled=!filtered;
     get('galleryCount').textContent=filtered ? matches.length+(matches.length===1?' result':' results') : '';
-    get('galleryRegionField').hidden=special; get('galleryVariantField').hidden=special;
-    get('galleryTagField').hidden=!special; get('collectionFilter').hidden=special;
+    get('galleryRegionField').hidden=get('galleryVariantField').hidden=get('collectionFilter').hidden=!dex;
+    get('galleryTagField').hidden=view!=='specialTab' || !tagCounts.size;
+    get('galleryCategoryField').hidden=!wanted;
     variant.disabled=ownership==='missing';
     for (const btn of document.querySelectorAll('[data-status]')) btn.setAttribute('aria-pressed',String(btn.dataset.status===ownership));
     const results=get('galleryResults'); results.replaceChildren();
-    for (const r of matches.slice(0,limit)) {
-      const cards=special ? [r] : groups.get(r.key) || [];
-      const cover=special ? r : covers.get(r.key);
-      const name=special ? r.name : entryName(r);
-      const tile=element('article',null,'card species-card'); tile.dataset.owned=String(!!cards.length);
-      const open=element('button',null,'species-open'); open.setAttribute('aria-label','View '+name);
-      open.append(artwork(cover?.image || (!special && 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+r.sprite+'.png'),name));
-      open.onclick=()=>details(name,cards);
-      tile.append(open,element('h3',name),element('small',special ? [r.set,r.number].filter(Boolean).join(' · ') : '#'+String(r.id).padStart(4,'0')));
-      results.append(tile);
+    // Keep the existing tiles mounted so loading more does not move a phone's viewport.
+    let shown=0;
+    function appendPage() {
+      const page=matches.slice(shown,shown+48);
+      for (const r of page) {
+        const cards=dex ? groups.get(r.key) || [] : [r];
+        const cover=dex ? covers.get(r.key) : r;
+        const name=dex ? entryName(r) : r.name;
+        const tile=element('article',null,'card species-card'); tile.dataset.owned=String(!!cards.length);
+        const open=element('button',null,'species-open'); open.setAttribute('aria-label','View '+name);
+        open.append(artwork(cover?.image || (dex && 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+r.sprite+'.png'),name));
+        open.onclick=()=>details(name,cards);
+        tile.append(open,element('h3',name),element('small',dex ? '#'+String(r.id).padStart(4,'0') : printLabel(r)));
+        if (wanted) tile.append(element('small',wantedLabel(r)));
+        results.append(tile);
+      }
+      shown+=page.length;
+      get('galleryMore').hidden=shown>=matches.length;
     }
-    if (!matches.length) results.append(element('p','No cards found.'));
-    get('galleryMore').hidden=limit>=matches.length;
-    get('dexTab').setAttribute('aria-pressed',String(!special)); get('specialTab').setAttribute('aria-pressed',String(special));
+    if (!matches.length) results.append(element('p',wanted && !filtered ? 'No wanted cards yet.' : 'No cards found.'));
+    get('galleryMore').onclick=appendPage;
+    appendPage();
+    for (const id of tabs) get(id).setAttribute('aria-pressed',String(id===view));
   }
-  function update() { limit=48; render(); }
-  function reset() { search.value=''; region.value=''; variant.value=''; tag.value=''; ownership='all'; update(); }
-  for (const [id,value] of [['dexTab',false],['specialTab',true]]) get(id).onclick=()=>{special=value;reset();};
+  function reset() {
+    search.value=region.value=variant.value=tag.value=category.value='';
+    ownership='all';
+    render();
+  }
+  for (const id of tabs) get(id).onclick=()=>{view=id;reset();};
   for (const btn of document.querySelectorAll('[data-status]')) btn.onclick=()=>{
-    ownership=btn.dataset.status; if (ownership==='missing') variant.value=''; update();
+    ownership=btn.dataset.status; if (ownership==='missing') variant.value=''; render();
   };
-  for (const field of [region,variant,tag]) field.onchange=update;
+  for (const field of [region,variant,tag,category]) field.onchange=render;
   get('galleryReset').onclick=reset;
-  search.oninput=update;
-  get('galleryMore').onclick=()=>{limit+=48;render();};
-  status.textContent='Read-only · '+data.cards.length+' Pokédex cards · '+specials.length+' Special Collection cards';
+  search.oninput=render;
+  const count=(cards,label)=>cards.length+' '+label+(cards.length===1?' card':' cards');
+  status.textContent='Read-only · '+count(data.cards,'Pokédex')+' · '+count(specials,'Special Collection')+
+    (hasWanted ? ' · '+data.wanted.length+' Wanted List '+(data.wanted.length===1?'entry':'entries') : '');
   get('gallery').hidden=false; render();
 }

@@ -57,6 +57,25 @@ test('owner sign-in remembers a refreshable session and sends conditional writes
   assert.throws(()=>createLibrarySyncClient({...config,projectUrl:'https://fake.test/supabase.co'}));
 });
 
+test('three-section sharing requires a session and requests a separate owner-scoped link', async()=>{
+  const entries=new Map(), requests=[];
+  const storage={getItem:key=>entries.get(key),setItem:(key,value)=>entries.set(key,value)};
+  const client=createLibrarySyncClient({projectUrl:'https://sample.supabase.co',publishableKey:'sb_publishable_example',
+    storage,fetcher:async(url,options)=>{
+      requests.push({url,options});
+      return {ok:true,status:200,json:async()=>'link-key'};
+    }});
+  await assert.rejects(client.collectionFullShareLink(),/Sign in/);
+  assert.equal(requests.length,0);
+  storage.setItem(client.sessionKey,JSON.stringify({userId:'owner',access_token:'session',expires_at:Date.now()/1000+300}));
+  assert.equal(await client.collectionFullShareLink(),'link-key');
+  const [{url,options}]=requests;
+  assert.equal(url,'https://sample.supabase.co/rest/v1/rpc/playmat_collection_full_share_link');
+  assert.equal(options.headers.Authorization,'Bearer session');
+  assert.deepEqual(JSON.parse(options.body),{});
+});
+
+
 test('applying an online library keeps match data and writes only library keys',()=>{
   const r = createEngineRunner(loadFixture());
   const run = code=>vm.runInContext(code,r.context);

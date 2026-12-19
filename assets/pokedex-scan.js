@@ -634,14 +634,14 @@
     const torch = el('scannerTorch'), start = el('scannerStart'), manual = el('scannerManual'), phone = el('scannerPhone');
     const variant = form.elements.variant;
     const destination = el('scannerDestination');
-    const addLabel = () => 'Add to '+destination.selectedOptions[0].textContent;
+    const addLabel = () => context?.onReview ? 'Use this print' : 'Add to '+destination.selectedOptions[0].textContent;
     const register = el('scannerRegister');
     const collector = mountNumberField(form.elements.number,el('scannerSetTotal'));
     let resolvedDraft = null, selectedPokemon = null;
     const nameSuggestions = mountNameSuggestions(form.elements.name,entry=>{
       resolvedDraft = null;
       selectedPokemon = entry;
-    },()=>destination.value!=='wanted');
+    });
     const mobile = navigator.userAgentData?.mobile === true || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints>1);
     let client, request = 0, previewUrl = '', cameraVersion = 0, stream, supportsTorch = false;
@@ -765,7 +765,7 @@
         const image = usePhoto ? await preparePokedexPhoto(photoFile,scanPhoto) : chosenArt?.url || '';
         if (!dialog.open || job!==request) return;
         dialog.close();
-        openAdd({...draft,image,imageLabel:usePhoto ? 'Your photo' : chosenArt?.label});
+        (context.onReview || openAdd)({...draft,image,imageLabel:usePhoto ? 'Your photo' : chosenArt?.label});
       } catch {
         if (job===request) state.textContent = 'Could not prepare this photo. Choose another image and try again.';
       } finally { trigger.disabled = false; }
@@ -786,6 +786,10 @@
       selectedPokemon = null;
       nameSuggestions.close();
       destination.value = context.destination;
+      destination.disabled = Boolean(context.onReview);
+      el('scannerHeading').textContent = context.onReview ? 'Find wanted card' :
+        destination.value==='wanted' ? 'Add wanted card' : 'Add card';
+      register.hidden = Boolean(context.onReview);
       request++;
       updateVariant = null;
       clearPhoto();
@@ -833,6 +837,7 @@
     });
     register.addEventListener('click',registerManually);
     destination.addEventListener('change',()=>{
+      el('scannerHeading').textContent = destination.value==='wanted' ? 'Add wanted card' : 'Add card';
       nameSuggestions.close();
       updateVariant?.();
     });

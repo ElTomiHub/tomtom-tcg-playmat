@@ -270,7 +270,7 @@ function mountPokedexSync({store, refresh}) {
   const status = el('collectionSyncStatus'), badge = el('collectionSyncBadge');
   const client = createLibrarySyncClient({...playmatSyncConfig,storage:localStorage,
     fetcher:(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(12000)})});
-  let timer, running = false, signingIn = false;
+  let timer, activeSync, running = false, signingIn = false;
 
   function show(label, detail) {
     badge.textContent = label;
@@ -291,9 +291,15 @@ function mountPokedexSync({store, refresh}) {
     if (client.getSession()) timer = setTimeout(sync,delay);
   }
 
-  async function sync() {
+  // Share, focus events and the background timer must wait for the same upload.
+  function sync() {
+    if (!activeSync) activeSync = runSync().finally(()=>{ activeSync = null; });
+    return activeSync;
+  }
+
+  async function runSync() {
     const session = client.getSession();
-    if (!session || running) return;
+    if (!session) return;
     running = true;
     refreshControls();
     show('Syncing','Checking for collection changes online…');
@@ -302,11 +308,13 @@ function mountPokedexSync({store, refresh}) {
       const saved = await store.sync(client,session);
       if (client.getSession()?.userId !== session.userId) return;
       if (saved) {
-        refresh();
-        show('Synced','Your Pokédex and Binder are up to date.');
+        await refresh();
+        show('Synced','Your Pokédex, Special Collection and Wanted List are up to date.');
+        return true;
       } else {
         show('Syncing','Checking for newer changes…');
         delay = 750;
+        return false;
       }
     } catch (error) {
       if (client.getSession()?.userId !== session.userId) return;
@@ -362,7 +370,7 @@ function mountPokedexSync({store, refresh}) {
   refreshControls();
   schedule(0);
 
-  return {changed:()=>schedule(500)};
+  return {changed:()=>schedule(500),client,sync};
 }
 
 if (typeof module === 'object' && module.exports) {
