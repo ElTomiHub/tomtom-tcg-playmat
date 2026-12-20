@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=dlr108-dri69"></script>
+  <script src="assets/hub-build.js?v=hisui-pad"></script>
   <link rel="stylesheet" href="playmat.css?v=hub41">
 </head>
 <body>
@@ -8746,6 +8746,28 @@
     }
     // Exact reviewed lists keep subsequent composition edits visible in the manager.
     const reviewedStrategyLists = new Set([
+      // Hisui Legends
+      [
+        ["print:M1L:86:lillie s determination",4],
+        ["print:M2A:216:ultra ball",2],
+        ["print:M3:103:poke pad",4],
+        ["print:M6A:103:switch",4],
+        ["print:S10A:29:hisuian zorua",3],
+        ["print:S10A:30:hisuian zoroark",3],
+        ["print:S10A:32:hisuian growlithe",3],
+        ["print:S10A:85:iscan",4],
+        ["print:S10A:86:arezu",2],
+        ["print:S10D:79:zisu",2],
+        ["print:S12:125:gapejaw bog",4],
+        ["print:S2:106:boss s command",2],
+        ["print:S9A:47:hisuian qwilfish",3],
+        ["print:S9A:48:hisuian overqwil",3],
+        ["print:SV2A:160:leftovers",4],
+        ["print:SV2P:71:reversal energy",4],
+        ["print:SV5A:42:hisuian arcanine",3],
+        ["print:SV5A:92:perrin",2],
+        ["print:WCS23:18:great ball",4]
+      ],
       // Iono Fan
       [
         ["print:M2A:216:ultra ball",3],
@@ -20402,7 +20424,7 @@
         return p.hand.filter(item=>item!==card && aiCardKeepScore(item)<13).length>=2 &&
           stageTwoAiUltraTargets(p.deck,profile).length>0;
       const eligible=effect.operation==='searchAndMove'?basicPokemon:
-        c=>c.meta?.category==='Pokemon' && !basicPokemon(c);
+        c=>matchesDeckSearch(c,effect);
       const limit=effect.operation==='searchAndMove'?1:Math.min(1,Math.max(0,p.deck.length-1));
       return stageTwoAiSearchChoice(p.deck.filter(eligible),limit).length>0;
     }
@@ -21273,6 +21295,8 @@
         const e=itemEffectRuleFor(c)?.effect;
         if(e?.operation==='searchAndMove')return true;
         if(e?.type==='search_basic_to_bench_by_hp')return pool.some(b=>Number(b.meta.hp)>0 && Number(b.meta.hp)<=e.maxHp);
+        // Hisui's filtered search leaves one card for the next draw.
+        if(e?.type==='filtered_deck_search' && p.deck.length===1 && stageTwoAiProfile()==='free_hisui')return false;
         return e?.type==='filtered_deck_search' && pool.some(b=>matchesDeckSearch(b,e));
       });
       const item=guaranteed || items.find(c=>itemEffectRuleFor(c)?.effect?.type==='discard_two_search_pokemon') ||
@@ -21974,7 +21998,8 @@
         if (stageTwo==='dracaufeu' && effect?.operation==='searchAndMove') return codex.bench.length<4 &&
           codex.deck.some(card=>basicPokemon(card) && stageTwoAiSearchScore(card)>=70);
         if (stageTwo && (effect?.type==='discard_two_search_pokemon' || effect?.operation==='searchAndMove' ||
-          effect?.type==='filtered_deck_search' && effect.filter==='evolution')) return stageTwoAiWantsSearch(card,effect,stageTwo);
+          effect?.type==='filtered_deck_search' && (effect.filter==='evolution' ||
+            stageTwo==='free_hisui' && effect.filter==='no_rulebox'))) return stageTwoAiWantsSearch(card,effect,stageTwo);
         if (ethan && effect?.type==='recover_basic_energy') return codex.hand.filter(item=>basicEnergyHasType(item,'fire')).length<2 &&
           codex.discard.some(item=>basicEnergyHasType(item,'fire'));
         if (ethan && effect?.type==='recover_pokemon_or_basic_energy') return codex.discard.some(item=>isRecoverablePokemonOrEnergy(item) &&
