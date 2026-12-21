@@ -80,6 +80,26 @@ for (const [style,difficulty] of [['aggro','casual'],['balanced','competitor'],[
   });
 }
 
+test('Yami draws to six with Corkscrew Dive before taking two Prizes for an ex',async()=>{
+  const {runner,game,ai,foe,fullBoard,energy}=setup();
+  fullBoard();
+  ai.hand=Array.from({length:5},()=>energy('Psychic'));
+  foe.active.damage=foe.active.meta.hp-70;
+  const next=ai.deck.at(-1),prizes=ai.prizes.slice(-2).reverse();
+  assert.equal(await runner.api.attack('codex',0),true);
+  assert.equal(ai.hand.length,8);
+  assert.equal(ai.hand[5],next);
+  assert.equal(ai.hand[6],prizes[0]);
+  assert.equal(ai.hand[7],prizes[1]);
+  assert.equal(ai.prizes.length,4);
+  assert.equal(game.pendingPromotion,'you');
+  const log=game.log.map(entry=>entry.message).reverse();
+  const draw=log.lastIndexOf(ai.name+' drew 1 card.');
+  const knockout=log.findIndex(line=>line.includes('was Knocked Out.'));
+  const award=log.indexOf(ai.name+' took 2 Prize cards.');
+  assert.ok(draw>=0 && draw<knockout && knockout<award);
+});
+
 test('Nest Ball picks a missing species ahead of a duplicate',async()=>{
   const {runner,ai,thunder,land,love,card} = setup();
   ai.bench = [thunder(),land()];

@@ -179,6 +179,33 @@ test('Corkscrew Dive can decline drawing and can draw to six after doing damage'
    assert.equal(h.p.hand.length,draw?6:2);
  }
 });
+for (const draw of [true,false]) test('Corkscrew Dive resolves '+(draw?'drawing':'skipping')+' before the last Prize',async()=>{
+ const h=ready('Tornadus'),foe=h.g.players[h.other];
+ h.p.deck.push(...h.p.hand.splice(2),...h.p.prizes.splice(1));
+ h.c.energy=Array.from({length:3},(_,i)=>energy('m'+i));
+ h.target.meta.hp=70;
+ const prize=h.p.prizes[0],deckSize=h.p.deck.length;
+ h.r.api.setChoices(h.r.random,null);
+ const attacking=h.r.api.attack('you',0);
+ await new Promise(resolve=>setImmediate(resolve));
+ const dialog=h.r.document.getElementById('playmatConfirmDialog');
+ assert.equal(dialog.open,true);
+ assert.equal(h.r.document.getElementById('playmatConfirmAccept').textContent,'Draw 4 cards');
+ assert.equal(h.target.damage,70);
+ assert.equal(foe.active,h.target);
+ assert.equal(h.g.phase,'play');
+ assert.equal(h.p.prizes.length,1);
+ assert.equal(h.p.hand.length,2);
+ dialog.close(draw?'accept':'cancel');
+ assert.equal(await attacking,true);
+ assert.equal(h.p.deck.length,deckSize-(draw?4:0));
+ assert.equal(h.p.hand.length,draw?7:3);
+ assert.equal(h.p.hand.at(-1),prize);
+ assert.equal(h.p.prizes.length,0);
+ assert.equal(h.g.winner,'you');
+ assert.equal(h.g.finishReason,'all Prize cards taken');
+ assert.equal(h.g.phase,'finished');
+});
 test('Incarnate Union allows Tornadus to attack with no Energy while all four are present',async()=>{
  const h=ready('Tornadus');h.p.bench=[];for(const name of ['Thundurus','Landorus','Enamorus'])bench(h,name,'M6',record(name).cardNumber,name);assert.equal(h.r.api.canPay(h.c,h.c.meta.attacks[0]),true);assert.equal(await h.r.api.attack('you',0),true);assert.equal(h.target.damage,70);
 });

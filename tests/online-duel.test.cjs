@@ -167,6 +167,29 @@ test('an attack awards a Prize and waits for the human guest to promote',async()
   assert.equal(next.match.turnNumber,4);
 });
 
+test('Corkscrew Dive offers the host a draw at five cards before the guest promotes',async()=>{
+  const duel=await createRoom('guest',catalog.decks.find(deck=>deck.name==='4 Seasons Djin'));
+  await chooseOpening(duel,'host');
+  await chooseOpening(duel,'guest');
+  await duel.move('guest',{kind:'pass'});
+  const {you,codex}=duel.room.state.game.players;
+  you.deck.push(you.active,...you.bench.splice(0),...you.hand.splice(0));
+  you.active=take(you,card=>card.name==='Tornadus');
+  for (const name of ['Thundurus','Landorus','Enamorus']) you.bench.push(take(you,card=>card.name===name));
+  you.hand=you.deck.splice(0,5);
+  if (!codex.bench.length) codex.bench.push(take(codex,card=>card.meta.stage==='Basic'));
+  codex.active.meta.hp=70;
+  codex.active.meta.resistances=[];
+  const waiting=await duel.move('host',{kind:'attack',card:you.active.id,index:0});
+  assert.equal(waiting.choice?.accept,'Draw 1 card');
+  assert.equal(waiting.match.you.prizeCount,6);
+  assert.equal((await duel.call('guest','read')).waitingFor,'host');
+  const result=await duel.call('host','answer',{step:waiting.choice.step,answer:true});
+  assert.equal(result.match.you.hand.length,7);
+  assert.equal(result.match.you.prizeCount,5);
+  assert.equal(result.match.opponentPromotion,true);
+});
+
 test('Jolting Charge searches for two of each printed Energy type and can split the attachments',async()=>{
   const decklist = '4 Joltik SV7 108\n4 Dratini SVD 88\n18 Grass Energy MEE 1\n22 Lightning Energy MEE 4\n12 Water Energy MEE 3';
   const duel = await createRoom('guest',{name:'Jolting Charge test',decklist});
