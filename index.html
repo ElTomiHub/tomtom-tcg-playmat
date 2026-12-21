@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=hisui-pad"></script>
+  <script src="assets/hub-build.js?v=tornadus-yami-why"></script>
   <link rel="stylesheet" href="playmat.css?v=hub41">
 </head>
 <body>
@@ -6867,7 +6867,7 @@
       const p=player(side);return !!(game?.phase==='play' && game.turn===side && !game.pendingPromotion && !game.pendingCheckup &&
         supporterEffectRuleFor(card)?.effect?.type==='grant_fighting_boost' && p?.discard.includes(card) && p.hand.filter(row=>cleanCardKey(row.name)!=='grant').length>=2);
     }
-    async function recoverGrant(side,card) {
+    async function recoverGrant(side,card,reason = null) {
       if(!canRecoverGrant(side,card) || window.effectResolutionPending || attackResolutionPending)return false;
       window.effectResolutionPending=true;
       try{return await runEffectTransaction(async()=>{
@@ -6875,7 +6875,7 @@
         const cost=await pickEffectCards(side,card.name+': discard 2 cards other than any Grant.',eligible,2);
         if(!cost || !canRecoverGrant(side,card) || cost.some(row=>!p.hand.includes(row) || cleanCardKey(row.name)==='grant'))return false;
         p.hand=p.hand.filter(row=>!cost.includes(row));p.discard.push(...cost);p.discard.splice(p.discard.indexOf(card),1);p.hand.push(card);
-        logEvent(p.name+' recovered Grant by discarding '+cost.map(row=>row.name).join(', ')+'. Supporter use is unchanged.');return true;
+        logEvent(p.name+' recovered Grant by discarding '+cost.map(row=>row.name).join(', ')+'. Supporter use is unchanged.',true,null,null,null,reason);return true;
       },{label:'Recover Grant'});}finally{window.effectResolutionPending=false;render();}
     }
     function copiedAttackIsLive(owner,attack,source) {
@@ -7126,14 +7126,14 @@
         !matchCheckpointBusy() && !visualTransitionBusy() && isTrainerPokemon(card) &&
         (owner.active === card || owner.bench.includes(card));
     }
-    function discardOpeningDoll(side, card) {
+    function discardOpeningDoll(side, card, reason = null) {
       if (!canDiscardOpeningDoll(side, card)) return false;
       const owner = player(side);
       captureUndoSnapshot();
       const attachments = [...(card.energy || []), ...(card.tools || [])];
       for (const discarded of [card, ...attachments]) queueCardMovement(side, discarded, 'discard', null, card, card.name+' → discard');
       owner.discard.push(cleanDiscardedDoll(card), ...attachments);
-      logEvent(`${owner.name} discarded ${card.name} from play.`);
+      logEvent(`${owner.name} discarded ${card.name} from play.`,true,null,null,null,reason);
       if (owner.active === card) {
         owner.active = null;
         if (!owner.bench.length) finishMatch(oppositeSide(side), 'no Pokémon left in play');
@@ -8234,7 +8234,7 @@
         </section>
         ${matchDeckRecordsMarkup(summary)}
         <div class="match-summary-lists">${['you','codex'].map(side=>`<section class="summary-detail-section"><h4>${names[side]} · Pokémon played</h4><ul>${cardList(side,'pokemon')}</ul><h4>Energy attached</h4><ul>${cardList(side,'energy')}</ul></section>`).join('')}</div>
-        <details class="summary-detail-section"><summary>${summary.timelineTrimmed ? 'Reduced move history' : 'Move history'} · ${summary.timeline.length} events</summary><ol>${summary.timeline.map(item=>`<li><b>Turn ${item.turn}</b> · ${escapeHtml(item.message)}</li>`).join('')}</ol></details>
+        <details class="summary-detail-section"><summary>${summary.timelineTrimmed ? 'Reduced move history' : 'Move history'} · ${summary.timeline.length} events</summary><ol>${summary.timeline.map(item=>`<li><b>Turn ${item.turn}</b> · ${escapeHtml(item.message)}${item.reason ? `<details class="yami-why"><summary>Why?</summary><p>${escapeHtml(item.reason)}</p></details>` : ''}</li>`).join('')}</ol></details>
       </article>`;
     }
     let matchRecording = null;
@@ -11786,7 +11786,7 @@
             [owner.active,...owner.bench].some(mon=>passiveEffect(mon,'hp_if_special_energy'))))))
         return playGravityMountain(controlSide,card,reason);
       const benchAbility = (card.meta?.abilities || []).find(ability=>['search_supporter_on_bench','counter_on_bench'].includes(abilityEffectRuleFor(card,ability)?.effect?.type));
-      if (target === 'bench' && game.phase === 'play' && benchAbility && !skipBenchAbility) return playHandPokemonWithBenchAbility(controlSide,card,benchAbility);
+      if (target === 'bench' && game.phase === 'play' && benchAbility && !skipBenchAbility) return playHandPokemonWithBenchAbility(controlSide,card,benchAbility,reason);
       if (controlSide !== 'codex' || !localAiEnabled) captureUndoSnapshot();
       removeCardFromHand(p, selected.id);
       recordDeckCardStat(controlSide, card, 'used');
@@ -11811,7 +11811,7 @@
       if (target !== 'stadium' && game.phase === 'play' && typeof recordMatchActivity === 'function') recordMatchActivity('pokemon', controlSide, card);
       if (game.phase === 'setup' && controlSide === 'you') queueCardMovement(controlSide,card,target,card);
       if (game.phase === 'play' && typeof recordPlayedCard === 'function') recordPlayedCard(controlSide,card,target === 'stadium' ? 'Stadium played' : 'Played to Bench',target === 'stadium' ? null : card,target === 'stadium' ? 'stadium' : 'bench');
-      logEvent(`${p.name} placed ${openingCardIsHidden(controlSide) ? 'a face-down Pokémon' : card.name} in the ${target === 'stadium' ? 'Stadium' : target === 'active' ? 'Active Spot' : 'Bench'}.`);
+      logEvent(`${p.name} placed ${openingCardIsHidden(controlSide) ? 'a face-down Pokémon' : card.name} in the ${target === 'stadium' ? 'Stadium' : target === 'active' ? 'Active Spot' : 'Bench'}.`,true,null,null,null,target==='bench' ? reason : null);
       if (game.phase==='play' && target==='bench') applyHandBenchStadium(controlSide,card);
       selected = null; render();
     }
@@ -12366,14 +12366,14 @@
       }
       return null;
     }
-    async function playHandPokemonWithBenchAbility(side, card, ability) {
+    async function playHandPokemonWithBenchAbility(side, card, ability, reason = null) {
       if (window.effectResolutionPending) return;
       window.effectResolutionPending = true;
       const previousUndo = lastUndoSnapshot;
       let revealed = false;
       try {
         const committed = await runEffectTransaction(async () => {
-          placeSelected('bench',true);
+          placeSelected('bench',true,false,reason);
           const owner = player(side), effect = abilityEffectRuleFor(card,ability)?.effect;
           if (!owner.bench.includes(card)) return false;
           if (effect?.type === 'counter_on_bench') {
@@ -13564,14 +13564,14 @@
       return (pokemon?.meta?.abilities || []).filter(ability => canUsePokemonAbility(pokemon, ability, side) || includeManual && !effectHandlerIsImplemented('ability', abilityEffectRuleFor(pokemon, ability)?.effect) && canUseManualPokemonAbility(pokemon, ability, side))
         .map(ability => ({ ...ability, manual: !effectHandlerIsImplemented('ability', abilityEffectRuleFor(pokemon, ability)?.effect) }));
     }
-    async function usePokemonAbility(side, pokemon, abilityName, allowManual = false, targetId = null) {
+    async function usePokemonAbility(side, pokemon, abilityName, allowManual = false, targetId = null, reason = null) {
       if (window.effectResolutionPending) return false;
       window.effectResolutionPending = true;
       try {
         return await runEffectTransaction(async () => {
           queueAbilityVisualEffect(side,pokemon,abilityName);
           if (!await resolvePokemonAbility(side, pokemon, abilityName, allowManual, targetId)) return false;
-          logEvent(`${pokemon.name} · ${abilityName}`, false, publicActionReference(side, pokemon));
+          logEvent(`${pokemon.name} · ${abilityName}`, !!reason, publicActionReference(side, pokemon),null,null,reason);
           return true;
         }, { label: abilityName });
       }
@@ -13922,10 +13922,15 @@
       if (rule.effect.type==='attach_discard_fire_damage') return p.discard.some(card=>basicEnergyHasType(card,'fire')) && p.bench.some(card=>pokemonHasType(card,'fire'));
       return rule.effect.type === 'recover_basic_lightning' ? p?.discard.some(isBasicLightningEnergy) : rule.effect.type === 'discard_basic_energy_draw' && p?.hand.some(card=>card.meta?.category === 'Energy' && isBasicEnergy(card.name));
     }
-    async function useActiveStadiumAbility(side) {
+    async function useActiveStadiumAbility(side, reason = null) {
       if (window.effectResolutionPending) return false;
       window.effectResolutionPending = true;
-      try { return await runEffectTransaction(() => resolveActiveStadiumAbility(side), { label: game?.stadium?.card?.name }); }
+      const card = game?.stadium?.card;
+      try { return await runEffectTransaction(async () => {
+        if (!await resolveActiveStadiumAbility(side)) return false;
+        if (reason) logEvent(player(side).name+' used '+card.name+'.',true,publicActionReference(side,card),null,null,reason);
+        return true;
+      }, { label: card?.name }); }
       finally { window.effectResolutionPending = false; if (typeof queueMatchAutosave === 'function') queueMatchAutosave(); }
     }
     async function resolveActiveStadiumAbility(side) {
@@ -14117,7 +14122,7 @@
         }
       }
     }
-    async function insertEvolution(side, target, evo, source = 'hand') {
+    async function insertEvolution(side, target, evo, source = 'hand', reason = null) {
       const p = player(side);
       const card = source === 'deck' ? (p.deck.includes(evo) ? p.deck.splice(p.deck.indexOf(evo),1)[0] : null) : removeCardFromHand(p, evo.id);
       if (!card) return false;
@@ -14134,7 +14139,7 @@
       if (targetZone === 'active') p.active = card;
       else p.bench[p.bench.findIndex(item => item.id === target.id)] = card;
       discardInvalidDragonEnergy(p,card);
-      logEvent(`${p.name} evolved ${target.name} into ${card.name}.`);
+      logEvent(`${p.name} evolved ${target.name} into ${card.name}.`,true,null,null,null,reason);
       if (typeof enforcePokemonToolCapacity === 'function' && !await enforcePokemonToolCapacity(side,card)) return false;
       if (source === 'hand' && typeof recordPlayedCard === 'function') recordPlayedCard(side,card,'Evolution',card,'pokemon',target);
       if (source === 'deck' && typeof queueCardMovement === 'function') queueCardMovement(side,card,'pokemon',card,'deck','Evolution',false,target);
@@ -14762,7 +14767,7 @@
       const p = player(side);
       return [p.active,...p.bench].filter(target=>target && (target.tools || []).length < pokemonToolCapacity(target));
     }
-    async function playToolSelected(card, side, targetId = null) {
+    async function playToolSelected(card, side, targetId = null, reason = null) {
       if (!cardEffectIsSafelyImplemented(card)) {
         showToast(`${card.name} is not supported yet. It remains in your hand and no game state was changed.`);
         return false;
@@ -14778,7 +14783,7 @@
       target.tools = [...(target.tools || []), card];
       if (boosterEffect(target, 'Ancient')) target.conditions = [];
       if (typeof recordPlayedCard === 'function') recordPlayedCard(side,card,'Tool attached',target,'pokemon');
-      logEvent(effect.type === 'basic_hp_bonus' && basicPokemon(target) ? `${p.name} attached ${card.name} to ${target.name}; its maximum HP is increased by ${effect.amount}.` : `${p.name} attached ${card.name} to ${target.name}.`);
+      logEvent(effect.type === 'basic_hp_bonus' && basicPokemon(target) ? `${p.name} attached ${card.name} to ${target.name}; its maximum HP is increased by ${effect.amount}.` : `${p.name} attached ${card.name} to ${target.name}.`,true,null,null,null,reason);
       return true;
     }
     function passiveEffect(pokemon,type) {
@@ -15244,13 +15249,13 @@
         language: card.language, meta: card.meta || {}
       }) };
     }
-    function recordPlayedCard(side, card, action, target = null, destination = 'last-played', evolutionBefore = null) {
+    function recordPlayedCard(side, card, action, target = null, destination = 'last-played', evolutionBefore = null, reason = null) {
       try {
         if (!game || game.phase === 'setup' || !card) return;
         game.lastPlayedCards ||= {};
         const reference = publicActionReference(side, card);
         game.lastPlayedCards[side] = {card:reference.card,action,targetName:target?.name || '',turn:game.turnNumber};
-        logEvent(`${player(side).name} · ${action}: ${card.name}${target ? ' → ' + target.name : ''}.`, false, reference);
+        logEvent(`${player(side).name} · ${action}: ${card.name}${target ? ' → ' + target.name : ''}.`, !!reason, reference,null,null,reason);
         const showPlay = side==='codex' && ['Trainer','Energy'].includes(card.meta?.category);
         queueCardMovement(side,card,destination,target,'hand',target ? `${action} · ${target.name}` : action,showPlay,evolutionBefore);
       } catch { /* Presentation records cannot prevent a legal play. */ }
@@ -17019,7 +17024,16 @@
       if (index < 0) throw new Error('Scripted promotion must choose a Pokémon from the offered Bench.');
       codex.active = codex.bench.splice(index, 1)[0];
       if (typeof queueActivePromotion==='function') queueActivePromotion('codex',codex.active,index);
-      logEvent(`Yami promoted ${codex.active.name} from the Bench.`);
+      let reason = null;
+      if (typeof localAiEnabled !== 'undefined' && localAiEnabled && !preferredId) {
+        reason = !codex.bench.length ? 'This was my only Benched Pokémon.'
+          : gen || chien || (typeof hasDjinnStrategy==='function' && hasDjinnStrategy()) ||
+            (typeof hasSkeleridgeStrategy==='function' && hasSkeleridgeStrategy()) ||
+            (typeof stageTwoAiProfile==='function' && ['obstagogo','rafa_psy_zoo'].includes(stageTwoAiProfile()))
+          ? 'I compared my options for attacking, staying in play and setting up my next turn.'
+          : 'I chose a Benched Pokémon with the highest printed HP.';
+      }
+      logEvent(`Yami promoted ${codex.active.name} from the Bench.`,true,null,null,null,reason);
       return true;
     }
     async function resolveExpShare(defenderSide, knockedOut) {
@@ -17286,7 +17300,7 @@
     function snapshotAttackState() { return snapshotResolutionState(); }
     function restoreAttackState(snapshot) { return restoreResolutionState(snapshot, 'Attack'); }
     function runAttackTransaction(resolve) { return runResolutionTransaction(resolve, { label: 'Attack' }); }
-    async function performAttackResolution(side, attackIndex, selectedEnergyIds = [], allowManual = false, attackerId = null, coach = null) {
+    async function performAttackResolution(side, attackIndex, selectedEnergyIds = [], allowManual = false, attackerId = null, coach = null, reason = null) {
       const p = player(side), attacker = attackerId ? [p?.active,...(p?.bench || [])].find(card=>card?.id === attackerId) : p?.active;
       if (!attacker) return false;
       const option = playableAttacks(side, allowManual, attacker).find(item => item.index === attackIndex);
@@ -17308,7 +17322,7 @@
             attacker.damage = Number(attacker.damage || 0) + 30; p.attackedThisTurn = true;
             if (typeof queueAttackFeedback === 'function') queueAttackFeedback(side,attacker,'Attack stopped','Confusion');
             queuePokemonVisualEffect('damage',side,attacker,30);
-            logEvent(`${attacker.name} flipped tails for Confusion and took 30 damage instead of attacking.`);
+            logEvent(`${attacker.name} flipped tails for Confusion and took 30 damage instead of attacking.`,true,null,null,null,reason);
             if (attacker.damage >= effectivePokemonHp(attacker)) await resolveKnockout(defenderSide,side);
             return true;
           });
@@ -17635,11 +17649,13 @@
           logEvent(`${p.name} used ${option.attack.name} with ${attacker.name}. Manual effect resolution: ${option.attack.effect || 'follow the printed card text'}`);
           if (damage > 0) await applyDamageToPokemon(side, defenderSide, manualTarget, manualTarget.id === defender.active?.id ? 'active' : 'bench', damage, false, option.attack.name, false);
         } else {
-          logEvent(`${p.name} used ${option.attack.name} with ${attacker.name}${['selected_opponent_damage','discard_energy_multi_damage','multi_target_damage','gust_then_damage','active_counters','both_discard_one'].includes(effect?.type) ? '.' : ` for ${damage} damage.`}`, true, typeof publicActionReference === 'function' ? publicActionReference(side, attacker) : null);
+          logEvent(`${p.name} used ${option.attack.name} with ${attacker.name}${['selected_opponent_damage','discard_energy_multi_damage','multi_target_damage','gust_then_damage','active_counters','both_discard_one'].includes(effect?.type) ? '.' : ` for ${damage} damage.`}`, true, typeof publicActionReference === 'function' ? publicActionReference(side, attacker) : null,null,null,reason);
           const deferredKnockouts = (effect?.type !== 'none' && typeof rocketResistVeil === 'function' && rocketResistVeil(defenderSide,target)) || ['self_damage','place_bench_damage_counters','also_damage_bench',
             'mill_opponent_until_tails','coin_paralysis','combo_spread','coin_chain_discard_energy','return_defender_energy','random_hand_discard','attach_discard_fighting_to_bench','discard_stadium'].includes(effect?.type);
           if (typeof recordMasteryAttack==='function') recordMasteryAttack(side,attacker,option.attack,target,damage,effect);
-          const damageOutcome=damage>0?await applyDamageToPokemon(side,defenderSide,target,'active',damage,true,option.attack.name,effect?.type!=='ignore_defender_effects',true,deferredKnockouts,attacker,effect?.type==='lunatone_cosmo_beam' || effect?.ignoreWeaknessResistance ? true : effect?.type==='assault_gate' ? 'weakness' : false):null;
+          // Draw to the hand limit before the Knock Out adds any Prize cards.
+          const drawBeforeKnockout = effect?.type === 'optional_draw_to_limit';
+          const damageOutcome=damage>0?await applyDamageToPokemon(side,defenderSide,target,'active',damage,true,option.attack.name,effect?.type!=='ignore_defender_effects',true,deferredKnockouts || drawBeforeKnockout,attacker,effect?.type==='lunatone_cosmo_beam' || effect?.ignoreWeaknessResistance ? true : effect?.type==='assault_gate' ? 'weakness' : false):null;
           const effectResolved = await resolveAttackEffect(side, attacker, option.attack, choices);
           if (effectResolved !== true) return false;
           if (effect?.type === 'place_bench_damage_counters') for (const benched of new Set(choices.counterTargets)) {
@@ -17648,6 +17664,7 @@
           if (effect?.type==='place_bench_damage_counters' && effect.anyZone && !damage && target.damage>=effectivePokemonHp(target) && defender.active===target)
             await resolveKnockout(side,defenderSide,false,{deferCheckupFlow:true,source:attacker});
           if (damageOutcome?.retaliated || deferredKnockouts) await resolveReactiveAttackKnockouts(side,attacker,target,effect?.type==='self_damage'?'attack, self-damage and retaliation Knockouts resolved':undefined);
+          else if (drawBeforeKnockout && target.damage >= effectivePokemonHp(target)) await resolveKnockout(side,defenderSide,true,{source:attacker});
         }
         if (!option.manual && p.active === attacker && attacker.meta.attacks.some(attack => {
           const prerequisite = attackEffectRuleFor(attacker, attack)?.effect;
@@ -17670,7 +17687,7 @@
       await endTurn();
       return true;
     }
-    async function useAttack(side, attackIndex, selectedEnergyIds = [], allowManual = false, attackerId = null, coach = null) {
+    async function useAttack(side, attackIndex, selectedEnergyIds = [], allowManual = false, attackerId = null, coach = null, reason = null) {
       if (attackResolutionPending) return false;
       const owner = player(side), attacker = attackerId ? [owner?.active,...(owner?.bench || [])].find(card=>card?.id === attackerId) : owner?.active;
       const attack = typeof attackEntries === 'function' && attacker ? attackEntries(side,attacker).find(entry=>entry.index === attackIndex)?.attack : attacker?.meta?.attacks?.[attackIndex];
@@ -17682,7 +17699,7 @@
       attackResolutionPending = true;
       const visualBatch = typeof beginPlaymatEffectBatch === 'function' ? beginPlaymatEffectBatch() : null;
       try {
-        const committed = await performAttackResolution(side, attackIndex, selectedEnergyIds, allowManual, attackerId, coach);
+        const committed = await performAttackResolution(side, attackIndex, selectedEnergyIds, allowManual, attackerId, coach, reason);
         if (visualBatch) settlePlaymatEffectBatch(visualBatch, committed === true);
         return committed;
       } catch(error) {if(error?.code==='CARD_ACTION_CANCELLED'){showToast('Attack cancelled. Your turn continues.');return false;}throw error;} finally { resolutionInformationRevealed=false; if (visualBatch) settlePlaymatEffectBatch(visualBatch, false); attackResolutionPending = false; if(typeof queueMatchAutosave==='function')queueMatchAutosave(); }
@@ -22125,10 +22142,169 @@
       render();
       if (localAiEnabled) scheduleLocalAiTurn(3000);
     }
+    // Explain the selected move using public board information. Do not rerun
+    // the planner or show the names of unplayed cards from its proposed line.
+    function yamiAttackReason(action,p,foe) {
+      const attacker = action.attackerId ? [p.active,...p.bench].find(c=>c?.id===action.attackerId) : p.active;
+      const attack = attackEntries('codex',attacker).find(entry=>entry.index===action.index)?.attack;
+      const effect = attackEffectRuleFor(attacker,attack)?.effect;
+      const target = foe.active;
+      if (!attacker || !attack || !effect || !target) return null;
+      const hp = effectivePokemonHp(target)-Number(target.damage || 0);
+      const plain = ['none','optional_draw_to_limit','discard_stadium','bonus_vs_pokemon_ex','ignore_defender_effects','draw_cards','coin_paralysis','attack_lock_next_turn'].includes(effect.type) && attackBaseDamage(attack)?.amount>0;
+      const damage = plain ? genAiAttackOutcomes(attacker,attack,target)[0]?.damage : null;
+      const knockout = action.guaranteedKnockout || (plain && damage>=hp && hp>0);
+      const goals = [];
+      if (hasCondition(attacker,'confused')) goals.push('I need heads to get past Confusion.');
+      if (knockout) {
+        const prizes = Math.min(p.prizes.length,prizeCountFor(target));
+        goals.push('I can Knock Out '+target.name+' ('+hp+' HP left)'+(prizes ? ' for '+prizes+' Prize'+(prizes===1?'':'s') : '')+'.');
+      }
+      if (effect.type==='optional_draw_to_limit') {
+        const draw = Math.min(p.deck.length,Math.max(0,effect.count-p.hand.length));
+        if (draw && draw===p.deck.length && hasDjinnStrategy()) goals.push('I’ll skip the draw so I still have a card for my next turn.');
+        else if (draw) goals.push('I can draw '+draw+' card'+(draw===1?'':'s')+(knockout && prizeCountFor(target)>0 ? ' before taking Prizes' : ' while attacking')+'.');
+        if (djinnSpecies(attacker)==='tornadus' && !attackCostForPokemon(attacker,attack).length)
+          goals.push('Incarnate Union lets Tornadus attack for free.');
+      }
+      if (effect.type==='discard_stadium' && game.stadium?.owner==='you') goals.push('This removes your Stadium while I attack.');
+      if (goals.length) return goals.join(' ');
+      if (effect.type==='bonus_vs_pokemon_ex' && isPokemonEx(target)) return 'I get bonus damage against your Active Pokémon ex.';
+      if (effect.type==='coin_paralysis') return 'A heads flip can stop your Active from attacking or retreating next turn.';
+      if (effect.type==='ignore_defender_effects') return 'I can attack through effects that would protect your Active.';
+      if (effect.type==='exact_hand_prizes_shuffle') return 'My hand is at the exact size I need to take Prizes with this attack.';
+      if (['multi_target_damage','discard_energy_multi_damage','also_damage_bench','place_bench_damage_counters','selected_opponent_damage','combo_spread'].includes(effect.type))
+        return 'I can reach the Bench and put more Pokémon within range of a Knock Out.';
+      if (['discard_hand_basic_energy_damage','discard_attached_basic_energy_damage','discard_board_energy_damage'].includes(effect.type))
+        return 'I can trade Energy for extra damage on your Active.';
+      if (effect.type==='lock_opponent_items') return 'I want to cut off your Items for a turn.';
+      if (effect.type==='move_bench_damage_counters') return 'I can turn damage on my Bench into damage on your Active.';
+      if (effect.type==='coin_damage' || effect.type==='coin_until_tails_damage' || effect.type==='coin_bonus_damage')
+        return 'I’m taking a chance on extra damage from the coin flips.';
+      if (damage>0) return 'I can deal '+damage+' damage and leave '+target.name+' with '+(hp-damage)+' HP.';
+      if (damage===0) return yamiEffectGoal(effect) || 'Your defenses prevent the damage from this attack.';
+      return yamiEffectGoal(effect) || (attackBaseDamage(attack)?.amount
+        ? 'I want to bring '+target.name+' closer to a Knock Out.' : 'I’m using this turn for the effect of '+attack.name+'.');
+    }
+    function yamiEffectGoal(effect) {
+      const type = effect?.operation || effect?.type || '';
+      switch (type) {
+        case 'evolve': return 'Rare Candy lets me go straight from a Basic to a Stage 2.';
+        case 'draw_when_damaged': return 'If my Active takes attack damage, I can draw more cards.';
+        case 'bad_upper': return 'I can attach Darkness Energy from the deck to my Bench.';
+        case 'shuffle_self_active': return 'I can free the Active Spot and return this Pokémon to my deck.';
+        case 'luna_cycle': return 'With Solrock in play I can trade a Fighting Energy for cards.';
+        case 'search_evolution_pokemon': case 'search_ruleless_evolutions': return 'I need the next stage of an Evolution line.';
+        case 'search_split_basic_energy': return 'I can find two Energy types and attach one without using my regular attachment.';
+        case 'electric_generator': return 'I have a chance to power up my Benched Lightning Pokémon this turn.';
+        case 'search_item_and_lightning_energy': return 'I can find an Item and a Lightning Energy in one search.';
+        case 'search_item_and_tool': return 'I can get an Item and a Tool with one Supporter.';
+        case 'search_basic_pokemon_or_energy': return 'I can choose between building my Bench and finding Basic Energy.';
+        case 'search_attach_basic_energy': case 'attach_basic_from_hand': case 'attach_basic_lightning_to_iono':
+        case 'attach_basic_to_self_draw': case 'attach_energy_pair': case 'buzzap_generator': case 'search_attach_dark_energy':
+          return 'I can put more Energy into play beyond my regular attachment.';
+        case 'transferAttachedEnergy': case 'move_basic_energy_type': case 'move_bench_energy_to_active':
+          return 'I can move Energy I already have in play to help pay for an attack.';
+        case 'draw_to_limit': case 'discard_basic_lightning_draw_to_six': case 'discard_hand_energy_draw_to_six':
+          return 'My hand is small enough to refill it with this Ability.';
+        case 'look_top_trainer': return 'I can check the top of my deck for a Trainer that helps this turn.';
+        case 'discard_two_search_pokemon': return 'I can trade two cards for the Pokémon I need.';
+        case 'coin_search_pokemon': return 'A heads flip lets me search for a Pokémon.';
+        case 'bottom_hand_draw_prizes': case 'both_shuffle_draw': case 'bottom_hands_draw_asymmetric': case 'knockout_hand_reset':
+          return 'I can refresh my hand and disrupt yours at the same time.';
+        case 'discard_opponent_hand_to': case 'opponent_bottom_draw': case 'rocket_reset': case 'morty_hand_shuffle':
+          return 'I want to limit the cards you can use next turn.';
+        case 'recover_basic_energy': case 'discard_two_recover_basic_energy': return 'I can reuse Basic Energy from my discard pile.';
+        case 'shuffle_discard_pokemon_energy': return 'I can put discarded Pokémon or Energy back into my deck for later.';
+        case 'switch_own_pokemon_ability': case 'switch_then_draw': case 'switch_move_energy': case 'switchPositions':
+          return 'I can change my Active without paying the retreat cost.';
+        case 'technical_machine_evolution': return 'This Tool gives me another attack to change the Evolution matchup.';
+        case 'transfer_basic_energy_on_ko': return 'I can keep an Energy in play if my Active is Knocked Out by attack damage.';
+        case 'basic_hp_bonus': case 'hp_bonus': case 'ancient_booster': case 'stage1_damage_reduction': case 'reduce_metal_damage_next_turn':
+          return 'I want my Pokémon to survive a bigger hit.';
+        case 'active_damage_bonus': case 'grant_fighting_boost': case 'boost_damage_vs_active_ex': case 'boost_fighting_attacks': case 'discard_fire_boost_attacks':
+          return 'Extra damage can put your Active within range of a Knock Out.';
+        case 'counter_gain': return 'While I’m behind on Prizes this can reduce the Energy I need to attack.';
+        case 'dark_active_retaliation': return 'I want your attacker to take damage counters for hitting my Active.';
+        case 'fossil_item': return 'I need this Fossil in play before I can evolve it.';
+        case 'coin_discard_board_energy': case 'opponent_energy_to_top': case 'energy_duster':
+          return 'Removing Energy can delay your next attack.';
+        case 'move_own_counters_to_opponent': return 'I can heal my side and put the damage counters on yours.';
+        case 'devolve_one_active_ability': case 'devolve_opponent_board': return 'Removing an Evolution can leave a damaged Pokémon with too little HP to survive.';
+        case 'look_top_take_one_bottom': case 'trekking_shoes': case 'deduction_kit': case 'search_order_top':
+          return 'I want more control over what I draw next.';
+      }
+      if (type.includes('retreat_reduction')) return 'I can save Energy when I retreat.';
+      if (type.includes('heal')) return 'Healing now makes it harder for you to take a Knock Out.';
+      if (type.includes('attach_discard') || type==='attach_basic_discard_once') return 'I can get Energy from the discard pile back into play.';
+      if (type.includes('recover')) return 'I can reuse cards from my discard pile.';
+      if (type.includes('draw')) return 'I want more options from a fresh draw.';
+      if (type.includes('energy') && type.includes('search')) return 'I need Energy to keep my attacks going.';
+      if (type.includes('search') || type.includes('look_top')) return 'I can look for a card to develop my board this turn.';
+      return null;
+    }
     function yamiDecisionReason(action) {
-      if (action.reason) return action.reason;
-      if (action.type === 'retreat') return `My deck strategy rated ${action.target.name} as the better Active for this board.`;
-      if (action.type !== 'play_stadium') return null;
+      const p = player('codex'), foe = player('you');
+      const board = [p.active,...p.bench].filter(Boolean);
+      if (action.pattern==='energy') return action.projectedKO
+        ? 'Moving Energy into position gives me a path to a Knock Out this turn.'
+        : 'This sets up an Energy transfer for a stronger attack.';
+      if (action.reason && !action.line) return action.reason;
+      if (action.type==='attack') return yamiAttackReason(action,p,foe);
+      if (action.type==='end_turn') {
+        if (game.firstPlayer==='codex' && !p.turnsTaken) return 'I went first, so I can’t attack on this turn.';
+        if (hasCondition(p.active,'asleep') || hasCondition(p.active,'paralyzed')) return 'My Active has a Special Condition that prevents it from attacking.';
+        return sideAttackOptions('codex').length ? 'I decided the available attacks weren’t worth their cost or risk.' : 'I have no legal attack from this position.';
+      }
+      if (action.type==='discard_doll') return 'I can bring '+action.target.name+' into play as my Active without spending Energy to retreat.';
+      if (action.type==='recover_grant') return 'I can recover Grant for a Fighting damage boost without spending my Supporter play.';
+      if (action.type==='bench') {
+        const species = djinnSpecies(action.card);
+        if (species && hasDjinnStrategy() && !board.some(c=>djinnSpecies(c)===species)) {
+          const missing = DJINN_NAMES.filter(name=>name!==species && !board.some(c=>djinnSpecies(c)===name));
+          return missing.length ? 'I need all four different Djinn in play for Incarnate Union.' : 'That completes Incarnate Union and removes the Colorless costs of my Djinn’s attacks.';
+        }
+        if (stageTwoAiProfile()==='free_hisui' && stadiumEffectRuleFor(game.stadium?.card)?.effect.type==='damage_hand_bench')
+          return 'Gapejaw Bog gives me a damaged Benched Pokémon for Hisuian Arcanine.';
+        if (!p.bench.length) return 'I need a backup so losing my Active won’t leave me without a Pokémon.';
+        return 'I can prepare '+action.card.name+' on the Bench while my Active stays in front.';
+      }
+      if (action.type==='evolve') {
+        const gain=Number(action.card.meta.hp)-Number(action.target.meta.hp);
+        const ability=action.card.meta.abilities?.find(a=>!action.target.meta.abilities?.some(old=>old.name===a.name));
+        if (ability) return 'Evolving gives me access to '+ability.name+'.';
+        if (gain>0) return 'I gain '+gain+' base HP and can use the evolved Pokémon’s attacks.';
+        return 'I want access to '+action.card.name+'’s attacks.';
+      }
+      if (action.type==='ability') {
+        const ability=action.pokemon.meta.abilities.find(a=>a.name===action.abilityName);
+        return yamiEffectGoal(abilityEffectRuleFor(action.pokemon,ability)?.effect) || 'I can use '+action.abilityName+' without spending my attack.';
+      }
+      if (action.type==='trainer' || action.type==='supporter') {
+        const effect=(supporterEffectRuleFor(action.card) || itemEffectRuleFor(action.card) || toolEffectRuleFor(action.card))?.effect;
+        const type=effect?.operation || effect?.type;
+        if (['gust_opponent','coin_gust_opponent','behind_prizes_gust','rocket_switch'].includes(type)) {
+          const target=foe.bench.find(c=>c.id===action.targetId);
+          return (type==='coin_gust_opponent' ? 'On heads I can bring up ' : 'I can bring up ')+(target ? target.name+' with '+(effectivePokemonHp(target)-Number(target.damage || 0))+' HP left' : 'a target from your Bench')+' for my attack.';
+        }
+        if (type==='bottom_hand_draw_prizes') return 'Iono resets both hands. I draw up to '+p.prizes.length+' and you draw up to '+foe.prizes.length+' based on Prizes left.';
+        if (type==='both_shuffle_draw' && foe.hand.length>effect.count) return 'I can cut your hand from '+foe.hand.length+' cards to '+effect.count+' and refresh mine.';
+        if (type==='transferAttachedEnergy') {
+          const to=board.find(c=>c.id===action.targetId?.destinationId);
+          if (to) return 'I can move a Basic Energy to '+to.name+' without using my regular attachment.';
+        }
+        if (['searchAndMove','search_basic_without_rulebox_to_bench','search_basic_to_bench_by_hp','search_basic_pokemon_by_hp'].includes(type))
+          return hasDjinnStrategy() && DJINN_NAMES.some(name=>!board.some(c=>djinnSpecies(c)===name))
+            ? 'I’m looking for missing Djinn to activate Incarnate Union.' : 'I want more Basics in play so I have a backup attacker.';
+        if (type==='switchPositions' && action.targetId) {
+          const next=p.bench.find(c=>c.id===action.targetId);
+          if (next) return 'I can move '+next.name+' into the Active Spot without paying for a retreat.';
+        }
+        return yamiEffectGoal(effect) || (effect && action.card.meta.effect) || null;
+      }
+      if (action.type==='attach') return action.target===p.active ? 'I’m building toward my Active’s attack.' : 'I’m getting a backup attacker ready.';
+      if (action.type === 'retreat') return 'I rated '+action.target.name+' as the better Active for this board.';
+      if (!['play_stadium','stadium'].includes(action.type)) return null;
       const goals = {
         lava_pair:'Together the two Cave cards shut off Evolution Abilities in play.',
         damage_non_dark_bench:'Dangerous Ruins pressures opposing Basics while my Darkness Pokémon can enter safely.',
@@ -22140,10 +22316,19 @@
         search_bench_without_rulebox:'Artazon helps me set up my Bench.',
         neutralization_zone:'I want protection against attacks from Pokémon ex and Pokémon V.',
         discard_energy_draw_to_board:'My Psychic Pokémon can help refill my hand.',
-        rocket_factory:'Playing a Team Rocket Supporter can give me two extra cards.'
+        rocket_factory:'Playing a Team Rocket Supporter can give me two extra cards.',
+        discard_basic_energy_draw:'I can trade a Basic Energy for a fresh card.',
+        switch_matching_type:'I can put a Water Pokémon in front without spending Energy to retreat.',
+        lower_stage_two_hp:'Reducing Stage 2 HP can put an Evolution within range of a Knock Out.',
+        grass_evolution:'I can evolve Grass Pokémon sooner.',
+        basic_retreat_reduction:'I can switch out a Basic more cheaply.',
+        suppress_colorless_abilities:'I want to shut down Colorless Pokémon’s Abilities.',
+        prevent_opposing_bench_counters:'I want to protect my Bench from opposing damage counters.',
+        old_cemetery:'I can punish Energy attachments from hand to non-Psychic Pokémon.',
+        free_retreat_named:'I can retreat eligible Pokémon without spending Energy.'
       };
-      const effect = stadiumEffectRuleFor(action.card);
-      return goals[effect?.effect.type] || effect?.effectTextExact || null;
+      const rule = stadiumEffectRuleFor(action.type==='stadium' ? game.stadium?.card : action.card);
+      return goals[rule?.effect.type] || yamiEffectGoal(rule?.effect) || rule?.effectTextExact || null;
     }
     function runCodexTurnNow() {
       if (!localAiEnabled || !game || game.phase !== 'play' || game.turn !== 'codex' || game.pendingPromotion) return;
@@ -22221,38 +22406,38 @@
       const previous=aiDepartures.get(game);
       if(previous)delete previous.nextTransfer;
       const reason = yamiDecisionReason(action);
-      if(action.type==='recover_grant'){await recoverGrant('codex',action.card);scheduleLocalAiTurn();return;}
+      if(action.type==='recover_grant'){await recoverGrant('codex',action.card,reason);scheduleLocalAiTurn();return;}
       if (action.type === 'end_turn') {
         $('localAiStatus').textContent = 'Yami ended its turn.';
         announceMatchActivity('Yami finished its turn.');
-        controlSide = 'codex'; await endTurn(); return;
+        controlSide = 'codex'; await endTurn(reason); return;
       }
       const actionMessage = action.type === 'discard_doll' ? 'Yami discards Snorlax Doll and promotes ' + action.target.name :
         action.type === 'attack' ? `Yami attacks: ${action.name}` : action.type === 'ability' ? `Yami uses ${action.abilityName}` : action.type === 'attach' ? `Yami attaches Energy to ${action.target.name}` : action.type === 'evolve' ? `Yami evolves ${action.target.name}` : action.type === 'retreat' ? `Yami retreats and promotes ${action.target.name}` : action.type === 'bench' ? `Yami benches ${action.card.name}` : action.type === 'supporter' ? `Yami plays ${action.card.name}` : ['trainer','play_stadium'].includes(action.type) ? `Yami plays ${action.card.name}` : action.type === 'stadium' ? `Yami uses ${game.stadium?.card?.name || 'its Stadium'}` : 'Yami is thinking';
       $('localAiStatus').textContent = actionMessage;
       announceMatchActivity(actionMessage);
       if (action.type === 'attack') {
-        await useAttack('codex', action.index, action.discardEnergyIds || [], false, action.attackerId); return;
+        await useAttack('codex', action.index, action.discardEnergyIds || [], false, action.attackerId, null, reason); return;
       }
       const before=player('codex'),pivot=aiPivotTarget(action,before);
       const departure=pivot && {match:game,turn:game.turnNumber,id:before.active.id,value:aiPositionValue(before,player('you'))};
       controlSide = 'codex';
       if (action.type === 'discard_doll') {
-        if (discardOpeningDoll('codex',player('codex').active) && promoteCodexAfterKnockout(action.target.id)) {
+        if (discardOpeningDoll('codex',player('codex').active,reason) && promoteCodexAfterKnockout(action.target.id)) {
           game.pendingPromotion = null;
         }
       } else if (action.type === 'ability') {
-        await usePokemonAbility('codex', action.pokemon, action.abilityName, false, action.targetId);
+        await usePokemonAbility('codex', action.pokemon, action.abilityName, false, action.targetId, reason);
         $('localAiStatus').textContent = `Yami used ${action.abilityName}.`;
       } else if (action.type === 'play_stadium') {
         selected = {side:'codex',zone:'hand',id:action.card.id};
         await placeSelected('stadium',false,false,reason);
       } else if (action.type === 'stadium') {
-        await useActiveStadiumAbility('codex');
+        await useActiveStadiumAbility('codex',reason);
         $('localAiStatus').textContent = `Yami used ${game.stadium.card.name}.`;
       } else if (action.type === 'bench') {
         selected = { side: 'codex', zone: 'hand', id: action.card.id };
-        await placeSelected('bench');
+        await placeSelected('bench',false,false,reason);
         $('localAiStatus').textContent = `Yami played ${action.card.name} to the Bench.`;
       } else if (action.type === 'attach') {
         selected = { side: 'codex', zone: 'hand', id: action.card.id };
@@ -22268,16 +22453,12 @@
         $('localAiStatus').textContent = `Yami attached ${action.card.name} to ${action.target.name}.`;
       } else if (action.type === 'evolve') {
         pendingEvolutionId = action.card.id;
-        await evolveAt('codex', action.target.id === player('codex').active?.id ? 'active' : 'bench', action.target.id);
+        await evolveAt('codex', action.target.id === player('codex').active?.id ? 'active' : 'bench', action.target.id, reason);
         $('localAiStatus').textContent = `Yami evolved ${action.target.name} into ${action.card.name}.`;
-      } else if (action.type === 'supporter') {
+      } else if (action.type === 'supporter' || action.type === 'trainer') {
         selected = { side: 'codex', zone: 'hand', id: action.card.id };
-        await playTrainerSelected(action.targetId);
-        $('localAiStatus').textContent = `Yami resolved ${action.card.name}.`;
-      } else if (action.type === 'trainer') {
-        selected = { side: 'codex', zone: 'hand', id: action.card.id };
-        await playTrainerSelected(action.targetId);
-        $('localAiStatus').textContent = `Yami played ${action.card.name}.`;
+        await playTrainerSelected(action.targetId,reason);
+        $('localAiStatus').textContent = `Yami ${action.type==='supporter' ? 'resolved' : 'played'} ${action.card.name}.`;
       } else if (action.type === 'retreat') {
         await runEffectTransaction(async () => {
           if (!completeRetreat('codex', action.target, reason)) return false;
@@ -22655,7 +22836,7 @@
       if (intent.kind === 'stadium') return placeSelected('stadium');
       return playTrainerSelected(intent.target?.id || null);
     }
-    async function playTrainerSelected(targetId = null) {
+    async function playTrainerSelected(targetId = null, reason = null) {
       if (!game || game.phase !== 'play' || controlSide !== game.turn || !selected || selected.side !== controlSide || selected.zone !== 'hand') return;
       const side = controlSide, p = player(side), card = p.hand.find(c => c.id === selected.id);
       if (!card || card.meta?.category !== 'Trainer') { showToast('Select a Trainer card from your hand.'); return; }
@@ -22669,7 +22850,7 @@
         if (window.effectResolutionPending) return;
         window.effectResolutionPending = true;
         let resolvedTool;
-        try { resolvedTool = await runEffectTransaction(() => playToolSelected(card, side, targetId), { label: card.name }); }
+        try { resolvedTool = await runEffectTransaction(() => playToolSelected(card, side, targetId, reason), { label: card.name }); }
         finally { window.effectResolutionPending = false; if (typeof queueMatchAutosave === 'function') queueMatchAutosave(); }
         if (resolvedTool) { selected = null; render(); showToast(`${card.name} attached.`); }
         else if (resolvedTool === false) showToast(`${card.name} could not be attached. It remains in your hand and no game state was changed.`);
@@ -22693,7 +22874,7 @@
             const live = player(side);
             if (!live?.hand.includes(card) || !canPlayTrainerEffect(card,side)) return false;
             removeCardFromHand(live, card.id);
-            if (typeof recordPlayedCard === 'function') recordPlayedCard(side,card,'Supporter played');
+            if (typeof recordPlayedCard === 'function') recordPlayedCard(side,card,'Supporter played',null,'last-played',null,reason);
             if (await resolveBuiltInSupporter(card, side, targetId) !== true) return false;
             live.discard.push(card); live.supporterPlayedThisTurn = true;
             if (isRocketSupporter(card)) live.rocketSupporterTurn = game.turnNumber;
@@ -22706,7 +22887,7 @@
         const resolved = await runEffectTransaction(async () => {
           const live = player(side);
           if (!cardEffectIsSafelyImplemented(card) || !live?.hand.some(item => item.id === card.id)) return false;
-          if (typeof recordPlayedCard === 'function') recordPlayedCard(side,card,'Item played');
+          if (typeof recordPlayedCard === 'function') recordPlayedCard(side,card,'Item played',null,'last-played',null,reason);
           if (await resolveBuiltInItem(card, side, targetId) !== true) return false;
           if (live.hand.some(item => item.id === card.id)) {
             removeCardFromHand(live, card.id);
@@ -22739,7 +22920,7 @@
       pendingEvolutionId = card.id;
       await evolveAt(side, player(side).active === target ? 'active' : 'bench', target.id);
     }
-    async function evolveAt(side, zone, id) {
+    async function evolveAt(side, zone, id, reason = null) {
       if (!game || side !== controlSide || controlSide !== game.turn || !['active', 'bench'].includes(zone)) { showToast('Choose one of your Pokémon in play.'); return; }
       const p = player(side), evo = p.hand.find(c => c.id === pendingEvolutionId);
       const target = zone === 'active' ? p.active : p.bench.find(c => c.id === id);
@@ -22749,7 +22930,7 @@
       if (!canEvolveNormally(side,evo,target)) { showToast('That Pokémon cannot evolve yet this turn.'); return; }
       if (window.effectResolutionPending) return;
       window.effectResolutionPending = true;
-      try { await runEffectTransaction(() => insertEvolution(side, target, evo), { label: evo.name }); }
+      try { await runEffectTransaction(() => insertEvolution(side, target, evo, 'hand', reason), { label: evo.name }); }
       finally { window.effectResolutionPending = false; if (typeof queueMatchAutosave === 'function') queueMatchAutosave(); }
       pendingEvolutionId = null; selected = null; render();
     }
@@ -22938,7 +23119,7 @@
       game.pendingCheckup.promotions = promotionOrder.filter(side => !player(side).active && player(side).bench.length > 0);
       return advanceCheckupPromotions();
     }
-    async function endTurn() {
+    async function endTurn(reason = null) {
       if (typeof coinPresentationPending !== 'undefined' && coinPresentationPending) return;
       if (!game || game.phase !== 'play' || controlSide !== game.turn) return;
       if (typeof gameplayEffectsBusy === 'function' && gameplayEffectsBusy()) {
@@ -22950,7 +23131,7 @@
           pendingAnimatedTurn = null;
           if (game !== transition.match || game.phase !== 'play' || game.turnNumber !== transition.turn || game.pendingPromotion) return;
           controlSide = transition.side;
-          return endTurn();
+          return endTurn(reason);
         }));
         render();
         return;
@@ -23000,7 +23181,7 @@
       player(game.turn).supporterPlayedThisTurn = false;
       player(game.turn).retreatedThisTurn = false;
       player(game.turn).attackedThisTurn = false;
-      logEvent(`${player(endingSide).name} ended its turn. ${player(game.turn).name} is up.`, true, null, game.turnNumber - 1);
+      logEvent(`${player(endingSide).name} ended its turn. ${player(game.turn).name} is up.`, true, null, game.turnNumber - 1,null,reason);
       selected = null;
       game.pendingStartDrawSide = game.turn;
       const needsPromotion = await resolveBetweenTurns(endingSide);
