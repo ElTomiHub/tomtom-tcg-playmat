@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=tornadus-yami-why"></script>
+  <script src="assets/hub-build.js?v=m5-16-svhm-10"></script>
   <link rel="stylesheet" href="playmat.css?v=hub41">
 </head>
 <body>
@@ -6489,6 +6489,25 @@
         {name:"Voltaic Hammer",cost:["Lightning","Lightning","Colorless","Colorless"],damage:"60×",text:"Discard any amount of Basic Energy from this Pokémon, and this attack does 60 damage for each card you discarded in this way.",effect:{type:"discard_attached_basic_energy_damage",amount:60}}
       ]
     });
+    registerExactPrint({
+      name:'Relicanth',set:'M5',number:16,counterpart:'PBL 17',hp:100,type:'Water',weak:'Lightning',retreat:1,
+      printed:['C フォッシルビート 10＋','名前に「古びた」とつく自分のベンチポケモンの数×30ダメージ追加。'],
+      attacks:[{name:'Fossil Beatdown',cost:['Colorless'],damage:'10+',
+        text:'This attack does 30 more damage for each of your Benched Pokémon that has "Antique" in its name.',
+        effect:{type:'bonus_per_named_bench',namePart:'antique',amount:30}}]
+    });
+    registerExactPrint({
+      name:'Iron Valiant',set:'SVHM',number:10,counterpart:'TEF 79',hp:130,type:'Psychic',weak:'Metal',retreat:2,
+      printed:['C ジェミニレーザー 20','相手のベンチポケモン1匹にも、20ダメージ。［ベンチは弱点・抵抗力を計算しない。］',
+        'PPC しねんのやいば 120','次の自分の番、このポケモンは「しねんのやいば」が使えない。'],
+      attacks:[
+        {name:'Gemini Laser',cost:['Colorless'],damage:'20',
+          text:"This attack also does 20 damage to 1 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)",
+          effect:{type:'also_damage_bench',amount:20}},
+        {name:'Zen Blade',cost:['Psychic','Psychic','Colorless'],damage:'120',
+          text:"During your next turn, this Pokémon can't use Zen Blade.",effect:{type:'named_attack_lock'}}
+      ]
+    });
     // A second title for this print only. Preserve the original decklist spelling.
     const lantern=EXACT_PRINTS.get('M6:97');
     lantern.alias={...lantern,name:'Adventure Lantern'};
@@ -6811,6 +6830,12 @@
       return last?.turnNumber===game.turnNumber-2 && last.pokemonName===previous && last.chain===previous;
     }
     function newDeckAttackDamage(side,pokemon,attack,effect) {
+      if (effect?.type==='bonus_per_named_bench') {
+        // Fossils in play occupy Bench slots even though their printed category is Item.
+        // Count the current name only, never the cards below an Evolution.
+        const count=player(side).bench.filter(card=>cleanCardKey(card.name).includes(effect.namePart)).length;
+        return attackBaseDamage(attack).amount+effect.amount*count;
+      }
       if (effect?.type==='bonus_per_retreat') {
         const active=player(oppositeSide(side)).active;
         return attackBaseDamage(attack).amount+effect.amount*(active?retreatCostForPokemon(active):0);
@@ -12039,7 +12064,7 @@
         coin_search_any:[],exact_hand_prizes_shuffle:['handSize','count']});
       Object.assign(handlers.attack,{
         discard_attached_basic_energy_damage:['amount'],multi_target_damage:['targets','amount'],
-        bonus_if_extra_energy:['amount','extra'],bonus_per_retreat:['amount'],search_basic_energy_to_hand:['count'],
+        bonus_if_extra_energy:['amount','extra'],bonus_per_retreat:['amount'],bonus_per_named_bench:['amount'],search_basic_energy_to_hand:['count'],
         mill_opponent_until_tails:[],lock_defender_attacks:[]
       });
       Object.assign(handlers.ability,{
@@ -12632,7 +12657,7 @@
       const language = String(card.language || card.meta.language).toLowerCase();
       const print = `${language}:${String(card.setCode).toUpperCase()}:${normalizeCollectorNumber(card.cardNumber)}:${cleanCardKey(card.name)}`;
       return tag === 'Ancient' && ['en:SSP:96:flutter mane','ja:SV8:59:flutter mane'].includes(print) ||
-        tag === 'Future' && ['en:SVP:68:iron valiant ex','ja:SV4M:89:iron valiant ex'].includes(print);
+        tag === 'Future' && ['en:SVP:68:iron valiant ex','ja:SV4M:89:iron valiant ex','ja:SVHM:10:iron valiant'].includes(print);
     }
     function boosterEffect(pokemon, tag) {
       if (!pokemonHasEraTag(pokemon, tag)) return null;
@@ -16383,6 +16408,7 @@
       }
       if (effect?.type === 'named_attack_lock') {
         pokemon.namedAttackLock = {name:attack.name, turn:game.turnNumber + 2};
+        logEvent(pokemon.name+" cannot use "+attack.name+" during its controller's next turn.");
         return true;
       }
       if (effect?.type === 'attach_discard_basic_to_one') return resolveEmpower(side,pokemon,attack,effect);
