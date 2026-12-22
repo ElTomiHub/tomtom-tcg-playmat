@@ -46,7 +46,7 @@ function makeContext() {
     'isDoubleDragonEnergy', 'isDoubleDragonEnergyCard', 'hasCompleteAttackEffectMetadata', 'effectHandlerIsImplemented', 'effectSupportFor', 'effectResolutionFor',
     'verifiedEffectFreeAttack', 'attackEffectRuleFor', 'attackBaseDamage', 'attackDamageValue', 'attackDamageBonusBeforeWeakness',
     'calculateAttackDamageBeforeModifiers', 'resolveAttackDamage', 'canUseAttack', 'resolveBuiltInItem', 'resolveGustOpponent', 'energyUnitsForPokemon',
-    'basicEnergyHasType', 'retreatEnergyUnits', 'retreatPaymentCards', 'canPayAttack', 'removeCardFromHand', 'attachSelected', 'discardInvalidDragonEnergy', 'insertEvolution',
+    'basicEnergyHasType', 'retreatEnergyUnits', 'retreatPaymentCards', 'canPayAttack', 'removeCardFromHand', 'attachSelected', 'discardInvalidDragonEnergy', 'stadiumEffectRuleFor', 'conditionsAfterEvolution', 'insertEvolution',
     'verifiedWaterPrintFor', 'waterPrintMetadataComplete'
   ];
   for (const name of functions) vm.runInContext(engineFunction(name), context);

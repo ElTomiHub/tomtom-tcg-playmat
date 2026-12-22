@@ -137,6 +137,44 @@ test('a complete duel ends at deck-out with the correct winner on both screens',
   assert.equal([host.match.winner,guest.match.winner].sort().join(','),'opponent,you');
 });
 
+test('Fainting Spell resolves both Prize awards before the two online promotion choices',async()=>{
+  const {createDuelEngine}=await import(pathToFileURL(join(dir,'engine.generated.mjs')).href);
+  let seed=42;
+  const setup=createDuelEngine({catalog,random:()=>((seed=seed*16807%2147483647)/2147483647),choose:()=>null});
+  const deck=await setup.validateDeck('Shadow','4 Gastly SV5K 80\n2 Gengar ex M6a 131\n2 Mega Darkrai ex M5 114\n52 Darkness Energy MEE 7');
+  assert.deepEqual(deck.warnings,[]);
+  const game=setup.start({host:deck,guest:deck},{host:'Host',guest:'Guest'},'you','heads',randomUUID());
+  Object.assign(game,{phase:'play',turnNumber:3,firstTurn:false});
+  const {you,codex}=game.players;
+  you.turnsTaken=codex.turnsTaken=1;
+  for (const owner of [you,codex]) {
+    owner.active=take(owner,c=>c.name===(owner===you?'Mega Darkrai ex':'Gengar ex'));
+    owner.bench.push(take(owner,c=>c.name==='Gastly'));
+    owner.prizes=owner.deck.splice(0,6);
+  }
+  for (let n=0;n<2;n++) you.active.energy.push(take(you,c=>c.name==='Darkness Energy'));
+  codex.active.damage=170;
+  const move=async(side,action)=>{
+    const engine=createDuelEngine({catalog,random:()=>0.1,choose:()=>null});
+    engine.load(JSON.parse(JSON.stringify(game)));
+    const result=await engine.apply(side,action);
+    Object.assign(game,result.game);
+    return result;
+  };
+  const result=await move('you',{kind:'attack',card:you.active.id,index:0});
+  assert.deepEqual(result.coins,['Heads']);
+  assert.equal(game.players.you.prizes.length,4);
+  assert.equal(game.players.codex.prizes.length,3);
+  assert.equal(game.pendingPromotion,'codex');
+  assert.equal(game.pendingPromotionAfter,'you');
+  await move('codex',{kind:'promote',card:codex.bench[0].id});
+  assert.equal(game.pendingPromotion,'you');
+  await move('you',{kind:'promote',card:you.bench[0].id});
+  assert.equal(game.pendingPromotion,null);
+  assert.equal(game.turn,'codex');
+  assert.equal(game.turnNumber,4);
+});
+
 test('an attack awards a Prize and waits for the human guest to promote',async()=>{
   const duel=await createRoom('host');
   await chooseOpening(duel,'host');

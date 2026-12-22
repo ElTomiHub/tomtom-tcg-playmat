@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=m5-16-svhm-10"></script>
+  <script src="assets/hub-build.js?v=nightmare-night"></script>
   <link rel="stylesheet" href="playmat.css?v=hub41">
 </head>
 <body>
@@ -6191,7 +6191,9 @@
       const signature={cardName:name,setCode,cardNumber,language,strictText:true};
       const trainer=stadium || supporter || item;
       const trainerType=stadium?'Stadium':supporter?'Supporter':item?'Item':'';
-      const exRule='When your Pokémon ex is Knocked Out, your opponent takes 2 Prize cards.';
+      const mega=ex && name.startsWith('Mega ');
+      const exRule=mega ? 'When your Mega Evolution Pokémon ex is Knocked Out, your opponent takes 3 Prize cards.'
+        : 'When your Pokémon ex is Knocked Out, your opponent takes 2 Prize cards.';
       const meta={
         source:'Limitless',language,category:trainer?'Trainer':'Pokemon',trainerType,
         stage:trainer?'':stage || (from?'Stage 1':'Basic'),evolveFrom:from || '',hp:hp?String(hp):'',types:type?[type]:[],
@@ -6206,6 +6208,7 @@
         Object.assign(meta,{textLanguage:'en',translationSource,translationStatus,sourceUrl:printUrl});
         Object.assign(signature,{translationSource,translationStatus,translationUrl:printUrl});
       }
+      if (mega) CARD_EFFECT_REGISTRY.pokemonRules.push({...signature,effectTextExact:exRule,effect:{type:'mega_prize_rule'}});
       for (const {name:attackName,cost,damage='',text,effect} of attacks) {
         meta.attacks.push({name:attackName,cost,damage,effect:text,effectTextStatus:text?'present':'explicit-empty'});
         if (!text) {
@@ -6508,6 +6511,64 @@
           text:"During your next turn, this Pokémon can't use Zen Blade.",effect:{type:'named_attack_lock'}}
       ]
     });
+    // Nightmare Night. Keep the Japanese print and its matching English rules together.
+    registerExactPrint({
+      name:'Gastly',set:'SV5K',number:80,counterpart:'TEF 177',hp:60,type:'Darkness',weak:'Fighting',retreat:1,
+      printed:["D ふしぎなビーム","コインを1回投げオモテなら、相手のバトルポケモンについているエネルギーを1個選び、トラッシュする。","DD ガスでつつむ 30"],
+      attacks:[
+        {name:'Mysterious Beam',cost:['Darkness'],text:"Flip a coin. If heads, discard an Energy from your opponent's Active Pokémon.",effect:{type:'coin_discard_opponent_energy'}},
+        {name:'Suffocating Gas',cost:['Darkness','Darkness'],damage:'30',text:''}
+      ]
+    });
+    registerExactPrint({
+      name:'Haunter',set:'SV5K',number:46,counterpart:'TEF 103',hp:90,from:'Gastly',type:'Darkness',weak:'Fighting',retreat:1,
+      printed:["DD どくのいき 30","相手のバトルポケモンをどくにする。"],
+      attacks:[{name:'Super Poison Breath',cost:['Darkness','Darkness'],damage:'30',text:"Your opponent's Active Pokémon is now Poisoned.",effect:{type:'inflict_poison'}}]
+    });
+    registerExactPrint({
+      name:'Gengar ex',set:'M6a',number:131,counterpart:'30C 154',hp:280,from:'Haunter',stage:'Stage 2',ex:true,type:'Darkness',weak:'Fighting',retreat:2,
+      printed:["特性 しのせんこく","このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分はコインを1回投げる。オモテなら、ワザを使ったポケモンをきぜつさせる。","DD カオスペイン","相手のポケモン1匹に、ダメカンを13個のせる。","ポケモンexがきぜつしたとき、相手はサイドを2枚とる。"],
+      abilities:[{name:'Fainting Spell',text:"When an opposing Pokémon's attack damage Knocks Out this Pokémon, flip a coin. On heads, Knock Out the attacker.",effect:{type:'coin_ko_attacker'}}],
+      attacks:[{name:'Chaotic Pain',cost:['Darkness','Darkness'],text:"Place 13 damage counters on 1 of your opponent's Pokémon.",effect:{type:'place_bench_damage_counters',anyZone:true,singleTarget:true,count:13}}]
+    });
+    registerExactPrint({
+      name:'Gengar',set:'M3',number:49,counterpart:'POR 50',hp:130,from:'Haunter',stage:'Stage 2',type:'Darkness',weak:'Fighting',retreat:1,
+      printed:["特性 むげんのかげ","このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、トラッシュせず、手札にもどす。（ポケモン以外のカードは、すべてトラッシュする。）","D マインドジャック 10+","相手のベンチポケモンの数×30ダメージ追加。"],
+      abilities:[{name:'Infinite Shadow',text:"If an opposing Pokémon's attack damage Knocks Out this Pokémon, return it to your hand instead of discarding it. Discard all attached cards.",effect:{type:'return_evolution_on_attack_ko'}}],
+      attacks:[{name:'Mind Jack',cost:['Darkness'],damage:'10+',text:"This attack does 30 more damage for each of your opponent's Benched Pokémon.",effect:{type:'bonus_per_opponent_bench',amount:30}}]
+    });
+    registerExactPrint({
+      name:'Mega Darkrai ex',set:'M5',number:114,counterpart:'PBL 116',hp:280,ex:true,type:'Darkness',weak:'Grass',retreat:2,
+      printed:["DD ナイトレイド 110+","自分のベンチポケモンにダメカンがのっているなら、110ダメージ追加。","DDD アビスアイ","相手のバトルポケモンが特殊状態なら、そのポケモンをきぜつさせる。","メガシンカexがきぜつしたとき、相手はサイドを3枚とる。"],
+      attacks:[
+        {name:'Dusk Raid',cost:['Darkness','Darkness'],damage:'110+',text:'Add 110 damage if any of your Benched Pokémon have damage counters.',effect:{type:'bench_damage_bonus',amount:110}},
+        {name:'Abyss Eye',cost:['Darkness','Darkness','Darkness'],text:"If your opponent's Active Pokémon is affected by a Special Condition, it is Knocked Out.",effect:{type:'ko_if_special_condition'}}
+      ]
+    });
+    registerExactPrint({
+      name:'Gwynn',set:'M5',number:111,counterpart:'PBL 109',printed:["自分の手札からポケモン（「ルールを持つポケモン」をのぞく）を2枚までトラッシュし、その枚数×3枚ぶん、山札を引く。"],
+      supporter:{text:'Discard up to 2 Pokémon without a Rule Box from your hand. Draw 3 cards per Pokémon discarded this way. Pokémon ex, Pokémon V and other Pokémon with a Rule Box are ineligible.',
+        effect:{type:'discard_non_rule_pokemon_draw',count:2,amount:3}}
+    });
+    const janineRule=CARD_EFFECT_REGISTRY.supporters.find(rule=>rule.setCode==='SV8A' && rule.cardNumber==='228');
+    registerExactPrint({
+      name:"Janine's Secret Technique",set:'SV6a',number:84,counterpart:'SFA 88',printed:["自分の[D]ポケモンを2匹まで選び、自分の山札から「基本[D]エネルギー」を1枚ずつつける。そして山札を切る。バトルポケモンにつけた場合、そのポケモンをどくにする。"],
+      supporter:{text:janineRule.effectTextExact,effect:janineRule.effect}
+    });
+    registerExactPrint({
+      name:'Dark Bell',set:'M5',number:105,counterpart:'PBL 106',printed:["おたがいのバトルポケモン（[D]ポケモンをのぞく）を、それぞれこんらんにする。"],
+      item:{text:'Both Active non-{D} Pokémon are now Confused.',effect:{type:'confuse_non_dark_active'}}
+    });
+    registerExactPrint({
+      name:'Dizzying Valley',set:'M2',number:80,counterpart:'PFL 88',printed:["おたがいのこんらんのポケモンは、進化・退化してもこんらんが回復しない。"],
+      stadium:{text:"Confused Pokémon (both yours and your opponent's) don't recover from that Special Condition when they evolve or devolve.",effect:{type:'keep_confusion_on_evolution'}}
+    });
+    const janinePrint=EXACT_PRINTS.get('SV6A:84');
+    janinePrint.alias={...janinePrint,name:"Janine's Secret Art"};
+    VERIFIED_NEW_PRINT_DETAILS.push(janinePrint.alias);
+    CARD_EFFECT_REGISTRY.supporters.push({...CARD_EFFECT_REGISTRY.supporters.find(rule=>
+      rule.setCode==='SV6A' && rule.cardNumber==='84' && rule.cardName===janinePrint.name),cardName:janinePrint.alias.name});
+
     // A second title for this print only. Preserve the original decklist spelling.
     const lantern=EXACT_PRINTS.get('M6:97');
     lantern.alias={...lantern,name:'Adventure Lantern'};
@@ -6625,8 +6686,17 @@
       logEvent(title+' revealed '+(top.map(card=>card.name).join(', ')||'no cards')+'; Benched '+(chosen.map(card=>card.name).join(', ')||'none')+' and shuffled the opposing deck.');
       return true;
     }
+    function darkBellTarget(target) {
+      return !!target && !pokemonHasType(target,'darkness') && !hasCondition(target,'confused') &&
+        !isTrainerPokemon(target) && !boosterEffect(target,'Ancient');
+    }
+    function gwynnCandidate(card) {
+      return card?.meta?.category==='Pokemon' && withoutRuleBox(card);
+    }
     function newDeckTrainerCanPlay(card,side,effect) {
       const p=player(side);if(!p || !effect)return null;
+      if (effect.type==='discard_non_rule_pokemon_draw') return p.hand.some(gwynnCandidate);
+      if (effect.type==='confuse_non_dark_active') return [p.active,player(oppositeSide(side)).active].some(darkBellTarget);
       if (effect.type==='fossil_item') return game.phase==='play' && game.turn===side && !game.pendingPromotion && !game.pendingCheckup && p.bench.length<5;
       if (effect.type==='switch_move_energy') return !!p.active && p.bench.length>0;
       if (effect.type==='shuffle_draw_opponent_prizes') return p.deck.length>0 || p.hand.some(c=>c!==card);
@@ -6653,6 +6723,28 @@
     }
     async function resolveNewDeckTrainer(card,side,effect) {
       const p=player(side),foe=player(oppositeSide(side)),ai=side==='codex' && localAiEnabled;
+      if (effect.type==='discard_non_rule_pokemon_draw') {
+        const candidates=p.hand.filter(gwynnCandidate);
+        const chosen=ai ? candidates.sort((a,b)=>aiCardKeepScore(a)-aiCardKeepScore(b)).slice(0,Math.min(effect.count,Math.ceil(p.deck.length/effect.amount))) :
+          await chooseCardsInApp(side,card.name+': discard 1 or 2 Pokémon without a Rule Box.',candidates,1,effect.count);
+        if (!chosen?.length || chosen.length>effect.count || new Set(chosen).size!==chosen.length ||
+            chosen.some(c=>!p.hand.includes(c) || !gwynnCandidate(c))) return false;
+        for (const target of chosen) {
+          p.discard.push(removeCardFromHand(p,target.id));
+          queueCardMovement(side,target,'discard','hand',null,card.name);
+        }
+        logEvent(card.name+' discarded '+chosen.map(c=>c.name).join(', ')+'.');
+        drawCards(side,chosen.length*effect.amount);
+        return true;
+      }
+      if (effect.type==='confuse_non_dark_active') {
+        const targets=[p.active,foe.active].filter(darkBellTarget);
+        for (const target of targets) {
+          applyPokemonCondition(target,{type:'confused',appliedTurn:game.turnNumber,source:card.name});
+          logEvent(card.name+' Confused '+target.name+'.');
+        }
+        return targets.length>0;
+      }
       if (effect.type==='fossil_item') {
         if (!p.hand.includes(card) || !canPlayTrainerEffect(card,side)) return false;
         removeCardFromHand(p,card.id);
@@ -6858,6 +6950,18 @@
     async function resolveNewDeckAttack(side,pokemon,attack,effect,choices) {
       const p=player(side),foeSide=oppositeSide(side),foe=player(foeSide),target=choices.defendingPokemon;
       const protectedTarget=target && preventAttackEffect(side,pokemon,target,attack);
+      if (effect.type==='ko_if_special_condition') {
+        if (!target || foe.active!==target) return false;
+        if (protectedTarget) return true;
+        if (!target.conditions?.length) {
+          logEvent(attack.name+' had no effect because '+target.name+' has no Special Condition.');
+          return true;
+        }
+        logEvent(attack.name+' Knocked Out '+target.name+' by its effect.');
+        game.pendingAttackTurn=side;
+        await resolveKnockout(side,foeSide,false,{source:pokemon});
+        return true;
+      }
       if(effect.type==='coin_no_prizes') {
         const heads=await flipEffectCoin(attack.name);
         if(![p.active,...p.bench].includes(pokemon) || attackEffectRuleFor(pokemon,attack)?.effect!==effect)return false;
@@ -6880,7 +6984,8 @@
       }
       if(effect.type==='combo_spread') {
         for(const benched of foe.bench.slice()){
-          await applyDamageToPokemon(side,foeSide,benched,'bench',effect.amount,false,attack.name,true,true,true,pokemon);
+          const outcome=await applyDamageToPokemon(side,foeSide,benched,'bench',effect.amount,false,attack.name,true,true,true,pokemon);
+          if (outcome?.knockOutAttacker) choices.knockOutAttacker=true;
           if(benched.damage>=effectivePokemonHp(benched))resolveBenchKnockout(side,foeSide,benched.id,true,pokemon,{deferCheckupFlow:true});
         }
         return true;
@@ -12075,6 +12180,11 @@
       Object.assign(handlers.supporter,{shuffle_draw_opponent_prizes:['count','threshold','instead'],
         switch_move_energy:[],search_basic_energy_to_hand:['count']});
       Object.assign(handlers.item,{fossil_item:[],search_energy_pair:[]});
+      Object.assign(handlers.ability,{coin_ko_attacker:[],return_evolution_on_attack_ko:[]});
+      handlers.attack.ko_if_special_condition=[];
+      handlers.supporter.discard_non_rule_pokemon_draw=['count','amount'];
+      handlers.item.confuse_non_dark_active=[];
+      handlers.stadium.keep_confusion_on_evolution=[];
       const required = handlers[kind]?.[effect.type];
       if (!required) return false;
       return required.every(key => Number.isFinite(Number(effect[key])) && Number(effect[key]) > 0);
@@ -12988,11 +13098,11 @@
       const spikes=(pokemon?.energy || []).filter(e=>registeredEnergyType(e)==='spike_energy').length;
       return abilities+tools+2*spikes+(includeAttackEffect && pokemon?.attackRetaliation?.turn===game?.turnNumber ? pokemon.attackRetaliation.count : 0);
     }
-    async function resolveReactiveAttackKnockouts(side,attacker,defender,reason='attack and retaliation Knockouts resolved') {
+    async function resolveReactiveAttackKnockouts(side,attacker,defender,reason='attack and retaliation Knockouts resolved',knockOutAttacker=false) {
       for (const [owner,pokemon,fromAttack,source] of [[oppositeSide(side),defender,true,attacker],[side,attacker,false,null]]) {
-        if (!pokemon || !(pokemon.damage >= effectivePokemonHp(pokemon))) continue;
+        if (!pokemon || !(pokemon.damage >= effectivePokemonHp(pokemon) || (!fromAttack && knockOutAttacker))) continue;
         if (player(owner).active === pokemon) await resolveKnockout(oppositeSide(owner),owner,fromAttack,{deferCheckupFlow:true,source});
-        else if (player(owner).bench.includes(pokemon)) resolveBenchKnockout(oppositeSide(owner),owner,pokemon.id,fromAttack,source);
+        else if (player(owner).bench.includes(pokemon)) resolveBenchKnockout(oppositeSide(owner),owner,pokemon.id,fromAttack,source,{deferCheckupFlow:true});
       }
       if (game.phase === 'finished') return;
       const winner=checkupWinner();if(winner!==undefined) {finishMatch(winner,reason);return;}
@@ -14147,6 +14257,10 @@
         }
       }
     }
+    function conditionsAfterEvolution(pokemon) {
+      if (stadiumEffectRuleFor(game?.stadium?.card)?.effect?.type!=='keep_confusion_on_evolution') return [];
+      return (pokemon.conditions || []).filter(condition=>condition.type==='confused');
+    }
     async function insertEvolution(side, target, evo, source = 'hand', reason = null) {
       const p = player(side);
       const card = source === 'deck' ? (p.deck.includes(evo) ? p.deck.splice(p.deck.indexOf(evo),1)[0] : null) : removeCardFromHand(p, evo.id);
@@ -14156,7 +14270,7 @@
       if (typeof recordMatchActivity === 'function') recordMatchActivity('evolution', side, card);
       card.tools = target.tools || [];
       card.damage = Number(target.damage || 0);
-      card.conditions = [];
+      card.conditions = conditionsAfterEvolution(target);
       card.evolutionStack = [...(target.evolutionStack || []), { id:target.id, name:target.name, setCode:target.setCode, cardNumber:target.cardNumber, language:target.language, meta:target.meta }];
       card.enteredTurn = target.enteredTurn || 0;
       card.evolvedTurn = game.turnNumber;
@@ -15898,7 +16012,7 @@
       if (!rule) return null;
       if(rule.effect.type==='combo_spread' && !game)return rule.effect.amount;
       if(typeof newDeckAttackDamage==='function' && game){const value=newDeckAttackDamage(sideForPokemon(pokemon),pokemon,attack,rule.effect);if(value!==null)return value>0?value+attackDamageBonusBeforeWeakness(sideForPokemon(pokemon),pokemon,attack):0;}
-      if (!base && ['search_basic_energy_to_hand','coin_search_any','exact_hand_prizes_shuffle','reveal_opposing_basics','parallel_lineup','good_charge','inflict_burn','doom_curse','recover_discard_card','copy_n_bench_attack','search_stadium','discard_energy_multi_damage','multi_target_damage','search_attach_basic_energy','devolve_opponent_board','both_discard_one','gust_then_damage','active_counters','place_bench_damage_counters'].includes(rule.effect.type)) return 0;
+      if (!base && ['ko_if_special_condition','search_basic_energy_to_hand','coin_search_any','exact_hand_prizes_shuffle','reveal_opposing_basics','parallel_lineup','good_charge','inflict_burn','doom_curse','recover_discard_card','copy_n_bench_attack','search_stadium','discard_energy_multi_damage','multi_target_damage','search_attach_basic_energy','devolve_opponent_board','both_discard_one','gust_then_damage','active_counters','place_bench_damage_counters'].includes(rule.effect.type)) return 0;
       if (!base) return ['search_grass_stadium','lower_defending_attack','draw_cards','search_pokemon_type','move_bench_damage_counters','recover_basic_energy','heal_and_retreat_lock','discard_hand_card_draw','selected_opponent_damage', 'search_basic_energy', 'defender_damage_reduction', 'search_attach_basic_water_to_basic', 'return_attacker_to_hand', 'shuffle_hand_draw', 'recover_supporter', 'search_basic_pokemon_to_bench', 'inflict_poison', 'inflict_sleep', 'coin_discard_opponent_energy', 'discard_opponent_special_energy', 'coin_discard_energy_per_tails', 'heal_attacker', 'attack_lock_next_turn','search_attach_each_bench','coin_heal_attacker','search_pokemon_to_hand','gust_and_confuse','attach_discard_basic_to_one','look_attach_then_order','technical_machine_evolution'].includes(rule.effect.type) ? 0 : null;
       let damage = base.amount;
       if (['rocket_feather','rocket_discard_damage','defender_counter_damage','rocket_energy_bonus'].includes(rule.effect.type) && game) {
@@ -16142,7 +16256,7 @@
         if (!abilityTarget && preventAttackEffect(side,attacker,pokemon,attack)) continue;
         const stack = pokemon.evolutionStack, active = pokemon === defender.active;
         const previous = { ...stack.at(-1), categoryHint:stack.at(-1).meta?.category || "Pokemon", category:stack.at(-1).meta?.category || "Pokemon",
-          energy:pokemon.energy, tools:pokemon.tools, damage:pokemon.damage, conditions:[],
+          energy:pokemon.energy, tools:pokemon.tools, damage:pokemon.damage, conditions:conditionsAfterEvolution(pokemon),
           evolutionStack:stack.slice(0,-1), enteredTurn:pokemon.enteredTurn, evolvedTurn:game.turnNumber };
         defender.hand.push({ id:pokemon.id, name:pokemon.name, setCode:pokemon.setCode,
           cardNumber:pokemon.cardNumber, language:pokemon.language, meta:pokemon.meta,
@@ -16297,7 +16411,7 @@
         p.deck=shuffled(p.deck,p);logEvent(attack.name+' attached Energy to '+used.size+' Benched Pokémon.');return true;
       }
       if(effect?.type==='reveal_opposing_basics')return revealOpposingBasics(side,attack.name,effect.look);
-      if(typeof resolveNewDeckAttack==='function' && ['coin_no_prizes','combo_paralysis','doom_curse','recover_discard_card','opponent_hand_to_bottom','combo_spread'].includes(effect?.type))return resolveNewDeckAttack(side,pokemon,attack,effect,choices);
+      if(typeof resolveNewDeckAttack==='function' && ['ko_if_special_condition','coin_no_prizes','combo_paralysis','doom_curse','recover_discard_card','opponent_hand_to_bottom','combo_spread'].includes(effect?.type))return resolveNewDeckAttack(side,pokemon,attack,effect,choices);
       if (effect?.type === 'torment_attack') {
         if (foe.active === attackedTarget && !preventEffectOn(attackedTarget) && choices.tormentMove) {
           foe.active.namedAttackLock = {name:choices.tormentMove,turn:game.turnNumber+1};
@@ -16348,7 +16462,7 @@
         'force_opponent_switch'].includes(effect?.type) && preventEffectOn(attackedTarget)) return true;
       if(effect?.type==='also_damage_bench' && effect.discardAllEnergy){const energies=pokemon.energy.splice(0);p.discard.push(...energies);logEvent(attack.name+' discarded all '+energies.length+' attached Energy cards.');}
       if (['also_damage_bench','coin_chain_discard_energy','return_defender_energy','random_hand_discard'].includes(effect?.type)) {
-        return resolveSecondaryDamageAttack(side,pokemon,attack,effect,choices.defendingPokemon);
+        return resolveSecondaryDamageAttack(side,pokemon,attack,effect,choices.defendingPokemon,choices);
       }
       if (effect?.type === 'prevent_basic_attack_damage_next_turn') {
         if (p.active === pokemon || p.bench.includes(pokemon)) {
@@ -16372,7 +16486,8 @@
         for (const target of choices.damageTargets) {
           const zone = target === defender.active ? 'active' : 'bench';
           const damage = effect.amount + (zone === 'active' ? attackDamageBonusBeforeWeakness(side,pokemon,attack,target) : 0);
-          await applyDamageToPokemon(side,defenderSide,target,zone,damage,zone === 'active',attack.name,true,true,true,pokemon);
+          const outcome=await applyDamageToPokemon(side,defenderSide,target,zone,damage,zone === 'active',attack.name,true,true,true,pokemon);
+          if (outcome?.knockOutAttacker) choices.knockOutAttacker=true;
         }
         // All chosen Pokémon receive damage before any prizes or replacement Active Pokémon.
         for (const target of [...choices.damageTargets.filter(card=>defender.bench.includes(card)),...choices.damageTargets.filter(card=>card === defender.active)]) {
@@ -16382,7 +16497,7 @@
             else if (defender.active === target) await resolveKnockout(side,defenderSide,true,{deferCheckupFlow:true,source:pokemon});
           }
         }
-        if (game.phase === 'play') await resolveReactiveAttackKnockouts(side,pokemon,choices.defendingPokemon);
+        if (game.phase === 'play') await resolveReactiveAttackKnockouts(side,pokemon,choices.defendingPokemon,undefined,choices.knockOutAttacker);
         return true;
       }
       if (['search_grass_stadium','lock_defender_retreat','force_opponent_switch'].includes(effect?.type)) return resolveGrassAttack(side,pokemon,attack,choices,effect);
@@ -16626,7 +16741,7 @@
       }
       return true;
     }
-    async function resolveSecondaryDamageAttack(side,pokemon,attack,effect,defendingPokemon) {
+    async function resolveSecondaryDamageAttack(side,pokemon,attack,effect,defendingPokemon,choices) {
       const foeSide = oppositeSide(side), foe = player(foeSide);
       if (effect.type === 'also_damage_bench') {
         const targetSide = effect.own ? side : foeSide, owner = player(targetSide);
@@ -16637,7 +16752,8 @@
         const target = stellar ? stellarAiAttackPlan(pokemon,attack,defendingPokemon,effect).benchTarget : gen && (effect.own || genAiTier() > 0) ? owner.bench.slice().sort((a,b) => score(b)-score(a))[0] :
           await choosePokemonOnBoard(side,attack.name + ': choose a Benched Pokémon.',owner.bench);
         if (!target || !owner.bench.includes(target) || attackEffectRuleFor(pokemon,attack)?.effect!==effect) return false;
-        await applyDamageToPokemon(side,targetSide,target,'bench',effect.amount,false,attack.name,true,true,true,pokemon);
+        const outcome=await applyDamageToPokemon(side,targetSide,target,'bench',effect.amount,false,attack.name,true,true,true,pokemon);
+        if (outcome?.knockOutAttacker) choices.knockOutAttacker=true;
         if (target.damage >= effectivePokemonHp(target)) resolveBenchKnockout(oppositeSide(targetSide),targetSide,target.id,!effect.own,effect.own?null:pokemon,{deferCheckupFlow:true});
         return true;
       }
@@ -16879,7 +16995,16 @@
       if(reaction && attackingPokemon) { attackingPokemon.damage=Number(attackingPokemon.damage || 0)+reaction*10;queuePokemonVisualEffect('damage',attackerSide,attackingPokemon,reaction*10);logEvent(target.name+' placed '+reaction+' retaliation damage counters on '+attackingPokemon.name+'.'); }
       const modifierLog = [weakness ? `${weakness}× Weakness` : '', resistance ? `${resistance} Resistance` : '', ...reductions].filter(Boolean).join('; ');
       logEvent(`${target.name} took ${applied} damage from ${sourceName}${modifierLog ? ` (${modifierLog})` : applied !== damage ? ` (from ${damage})` : ''}.`);
-      if(reaction && attackingPokemon) {if(!deferReactiveKnockouts)await resolveReactiveAttackKnockouts(attackerSide,attackingPokemon,target);return {applied,retaliated:true};}
+      // Carry effect KOs separately from damage. They cannot trigger another attack-damage Ability.
+      let knockOutAttacker=false;
+      if (retaliates && attackingPokemon && target.damage>=effectivePokemonHp(target) && passiveEffect(target,'coin_ko_attacker')) {
+        knockOutAttacker=await flipEffectCoin('Fainting Spell');
+        logEvent('Fainting Spell flipped '+(knockOutAttacker?'heads and Knocked Out '+attackingPokemon.name:'tails')+'.');
+      }
+      if ((reaction || knockOutAttacker) && attackingPokemon) {
+        if (!deferReactiveKnockouts) await resolveReactiveAttackKnockouts(attackerSide,attackingPokemon,target,undefined,knockOutAttacker);
+        return {applied,retaliated:true,knockOutAttacker};
+      }
       if (!deferAllKnockouts && effectivePokemonHp(target) && target.damage >= effectivePokemonHp(target)) {
         if (targetZone === 'active') await resolveKnockout(attackerSide, defenderSide, true, {source:attackingPokemon});
         else resolveBenchKnockout(attackerSide, defenderSide, target.id,true,attackingPokemon);
@@ -17102,6 +17227,29 @@
       recordDeckCardStat(defenderSide, knockedOut, 'defeated');
       if (source && attackerSide !== defenderSide) recordDeckCardStat(attackerSide, source, 'knockouts');
     }
+    function finishKnockoutCards(defenderSide,knockedOut,returnToHand) {
+      const defender=player(defenderSide);
+      if (returnToHand) {
+        // Infinite Shadow returns the evolution line. Prizes still follow normal KO rules.
+        for (const attached of [...(knockedOut.energy || []),...(knockedOut.tools || [])]) {
+          defender.discard.push(attached);
+          queueCardMovement(defenderSide,attached,'discard',null,knockedOut,'Infinite Shadow');
+        }
+        for (const stage of [...(knockedOut.evolutionStack || []),knockedOut]) {
+          const recovered={...stage,categoryHint:stage.meta.category,category:stage.meta.category};
+          resetRecoveredPokemon(recovered);
+          clearPokemonConditions(recovered);
+          defender.hand.push(recovered);
+          queueCardMovement(defenderSide,recovered,'hand',null,knockedOut,'Infinite Shadow');
+        }
+        logEvent('Infinite Shadow returned '+knockedOut.name+' and its earlier stages to hand.');
+        return;
+      }
+      delete knockedOut.cannotAttackUntilTurn;
+      defender.discard.push(typeof isTrainerPokemon === 'function' && isTrainerPokemon(knockedOut) ? cleanDiscardedDoll(knockedOut) : knockedOut, ...(knockedOut.energy || []), ...(knockedOut.tools || []));
+      if (typeof queueCardMovement==='function') for(const card of [...(knockedOut.energy||[]),...(knockedOut.tools||[]),...(knockedOut.evolutionStack||[])])queueCardMovement(defenderSide,card,'discard',null,knockedOut,'Knockout → discard');
+      (knockedOut.evolutionStack || []).forEach(stage => defender.discard.push({ ...stage, categoryHint: stage.meta?.category || 'Pokemon', category: stage.meta?.category || 'Pokemon', energy: [], evolutionStack: [] }));
+    }
     async function resolveKnockout(attackerSide, defenderSide, fromAttack = false, options = {}) {
       const attacker = player(attackerSide), defender = player(defenderSide), knockedOut = defender.active;
       if (!knockedOut) return;
@@ -17113,11 +17261,9 @@
       if (typeof recordKnockoutDeckStats === 'function') recordKnockoutDeckStats(defenderSide, knockedOut, attackerSide, options.source || (fromAttack ? attacker.active : null));
       const prizes = Math.min(prizeCountFor(knockedOut), attacker.prizes.length);
       if (typeof queuePokemonVisualEffect === 'function') queuePokemonVisualEffect('knockout', defenderSide, knockedOut,0,['you','codex'].map(side=>player(side).prizes.length-(side===attackerSide ? prizes : 0)));
+      const returnToHand=fromAttack && attackerSide!==defenderSide && passiveEffect(knockedOut,'return_evolution_on_attack_ko');
       defender.active = null;
-      delete knockedOut.cannotAttackUntilTurn;
-      defender.discard.push(typeof isTrainerPokemon === 'function' && isTrainerPokemon(knockedOut) ? cleanDiscardedDoll(knockedOut) : knockedOut, ...(knockedOut.energy || []), ...(knockedOut.tools || []));
-      if (typeof queueCardMovement==='function') for(const card of [...(knockedOut.energy||[]),...(knockedOut.tools||[]),...(knockedOut.evolutionStack||[])])queueCardMovement(defenderSide,card,'discard',null,knockedOut,'Knockout → discard');
-      (knockedOut.evolutionStack || []).forEach(stage => defender.discard.push({ ...stage, categoryHint: stage.meta?.category || 'Pokemon', category: stage.meta?.category || 'Pokemon', energy: [], evolutionStack: [] }));
+      finishKnockoutCards(defenderSide,knockedOut,returnToHand);
       logEvent(`${defender.name}’s ${knockedOut.name} was Knocked Out.`, true, null, null, {knockout:true});
       for (let i = 0; i < prizes; i++) attacker.hand.push(attacker.prizes.pop());
       if (prizes && typeof queuePrizeMovement === 'function') queuePrizeMovement(attackerSide,prizes,attacker.hand.slice(-prizes));
@@ -17141,16 +17287,14 @@
       if (index < 0) return;
       const prizes = Math.min(prizeCountFor(defender.bench[index]), attacker.prizes.length);
       if (typeof queuePokemonVisualEffect === 'function') queuePokemonVisualEffect('knockout', defenderSide, defender.bench[index],0,['you','codex'].map(side=>player(side).prizes.length-(side===attackerSide ? prizes : 0)));
+      const returnToHand=fromAttack && attackerSide!==defenderSide && passiveEffect(defender.bench[index],'return_evolution_on_attack_ko');
       const knockedOut = defender.bench.splice(index, 1)[0];
       recordAttackDamageKnockout(defenderSide,fromAttack,knockedOut);
       if (fromAttack && attackerSide==='codex' && defenderSide==='you' && typeof coachReturnKnockout==='function') {
         coachReturnKnockout(knockedOut,options.source || attacker.active);
       }
       if (typeof recordKnockoutDeckStats === 'function') recordKnockoutDeckStats(defenderSide, knockedOut, attackerSide, source || (fromAttack ? attacker.active : null));
-      delete knockedOut.cannotAttackUntilTurn;
-      defender.discard.push(typeof isTrainerPokemon === 'function' && isTrainerPokemon(knockedOut) ? cleanDiscardedDoll(knockedOut) : knockedOut, ...(knockedOut.energy || []), ...(knockedOut.tools || []));
-      if (typeof queueCardMovement==='function') for(const card of [...(knockedOut.energy||[]),...(knockedOut.tools||[]),...(knockedOut.evolutionStack||[])])queueCardMovement(defenderSide,card,'discard',null,knockedOut,'Knockout → discard');
-      (knockedOut.evolutionStack || []).forEach(stage => defender.discard.push({ ...stage, categoryHint: stage.meta?.category || 'Pokemon', category: stage.meta?.category || 'Pokemon', energy: [], evolutionStack: [] }));
+      finishKnockoutCards(defenderSide,knockedOut,returnToHand);
       logEvent(`${defender.name}’s Benched ${knockedOut.name} was Knocked Out.`, true, null, null, {knockout:true});
       for (let i = 0; i < prizes; i++) attacker.hand.push(attacker.prizes.pop());
       if (prizes && typeof queuePrizeMovement === 'function') queuePrizeMovement(attackerSide,prizes,attacker.hand.slice(-prizes));
@@ -17404,8 +17548,9 @@
         const targets = effect.anyZone ? [defender.active,...defender.bench].filter(Boolean) : defender.bench;
         if (targets.length) for (let i=0;i<effect.count;i++) {
           const target = await choosePokemonOnBoard(side,effect.singleTarget ? option.attack.name+': choose a Pokémon for all '+effect.count+' damage counters.' : option.attack.name+': place damage counter '+(i+1)+' of '+effect.count+'.',targets,
-            list => list.filter(card=>!protectedFromExAttack(attacker,card)).sort((a,b)=>{
+            list => list.slice().sort((a,b)=>{
               const score = card => {
+                if (attackEffectProtection(side,attacker,card) || battleColosseumBlocks(defenderSide,card,option.attack.name,false)) return -20000;
                 const remaining = effectivePokemonHp(card)-Number(card.damage || 0)-10*choices.counterTargets.filter(target=>target===card).length;
                 if (remaining<=0) return -10000;
                 return remaining<=(effect.count-i)*10 ? 1000+prizeCountFor(card)*100-remaining : -remaining;
@@ -17675,7 +17820,7 @@
           logEvent(`${p.name} used ${option.attack.name} with ${attacker.name}. Manual effect resolution: ${option.attack.effect || 'follow the printed card text'}`);
           if (damage > 0) await applyDamageToPokemon(side, defenderSide, manualTarget, manualTarget.id === defender.active?.id ? 'active' : 'bench', damage, false, option.attack.name, false);
         } else {
-          logEvent(`${p.name} used ${option.attack.name} with ${attacker.name}${['selected_opponent_damage','discard_energy_multi_damage','multi_target_damage','gust_then_damage','active_counters','both_discard_one'].includes(effect?.type) ? '.' : ` for ${damage} damage.`}`, true, typeof publicActionReference === 'function' ? publicActionReference(side, attacker) : null,null,null,reason);
+          logEvent(`${p.name} used ${option.attack.name} with ${attacker.name}${['selected_opponent_damage','discard_energy_multi_damage','multi_target_damage','gust_then_damage','active_counters','both_discard_one','ko_if_special_condition','place_bench_damage_counters'].includes(effect?.type) ? '.' : ` for ${damage} damage.`}`, true, typeof publicActionReference === 'function' ? publicActionReference(side, attacker) : null,null,null,reason);
           const deferredKnockouts = (effect?.type !== 'none' && typeof rocketResistVeil === 'function' && rocketResistVeil(defenderSide,target)) || ['self_damage','place_bench_damage_counters','also_damage_bench',
             'mill_opponent_until_tails','coin_paralysis','combo_spread','coin_chain_discard_energy','return_defender_energy','random_hand_discard','attach_discard_fighting_to_bench','discard_stadium'].includes(effect?.type);
           if (typeof recordMasteryAttack==='function') recordMasteryAttack(side,attacker,option.attack,target,damage,effect);
@@ -17689,7 +17834,8 @@
           }
           if (effect?.type==='place_bench_damage_counters' && effect.anyZone && !damage && target.damage>=effectivePokemonHp(target) && defender.active===target)
             await resolveKnockout(side,defenderSide,false,{deferCheckupFlow:true,source:attacker});
-          if (damageOutcome?.retaliated || deferredKnockouts) await resolveReactiveAttackKnockouts(side,attacker,target,effect?.type==='self_damage'?'attack, self-damage and retaliation Knockouts resolved':undefined);
+          if (damageOutcome?.retaliated || deferredKnockouts) await resolveReactiveAttackKnockouts(side,attacker,target,effect?.type==='self_damage'?'attack, self-damage and retaliation Knockouts resolved':undefined,
+            damageOutcome?.knockOutAttacker || choices.knockOutAttacker);
           else if (drawBeforeKnockout && target.damage >= effectivePokemonHp(target)) await resolveKnockout(side,defenderSide,true,{source:attacker});
         }
         if (!option.manual && p.active === attacker && attacker.meta.attacks.some(attack => {
@@ -19612,6 +19758,12 @@
     function aiAttackScore(pokemon,attack,target=player('you')?.active) {
       if (!canUseAttack(pokemon,attack)) return -1;
       const effect=attackEffectRuleFor(pokemon,attack)?.effect, gen = genAiProfile();
+      if (effect?.type==='ko_if_special_condition') return target?.conditions?.length && !attackEffectProtection('codex',pokemon,target) ? 1000+prizeCountFor(target)*100 : -1;
+      if (effect?.type==='place_bench_damage_counters' && effect.singleTarget && effect.anyZone) {
+        const counters=effect.count*10;
+        return Math.max(0,...[target,...player('you').bench].filter(c=>c && !attackEffectProtection('codex',pokemon,c) && !battleColosseumBlocks('you',c,attack.name,false))
+          .map(c=>effectivePokemonHp(c)-Number(c.damage || 0)<=counters ? 1000+prizeCountFor(c)*100 : counters));
+      }
       if (effect?.type==='exact_hand_prizes_shuffle') return player('codex').hand.length===effect.handSize ? 2000 : -1;
       if (effect?.type==='coin_search_any') return player('codex').deck.length>1 ? 25 : 0;
       if (effect?.type==='parallel_lineup') return 20*Math.min(3,5-player('codex').bench.length);
@@ -20618,6 +20770,10 @@
         const gain = aiBestAttackScore(target)-aiBestAttackScore(p.active);
         return Math.min(180,gain)+(count<4 ? 16 : 8)*Math.min(effect.count,p.deck.length);
       }
+      if (effect.type==='discard_non_rule_pokemon_draw') {
+        const n=Math.min(effect.count,left.filter(gwynnCandidate).length);
+        return n && p.deck.length>effect.amount*n ? n*(effect.amount-1)*12 : -1;
+      }
       if (effect.type==='draw_above_opponent') return Math.min(Math.max(0,p.deck.length-1),Math.max(0,foe.hand.length+1-count))*13;
       if (effect.type==='search_ruleless_evolutions') {
         const candidates=p.deck.filter(rulelessEvolutionPokemon);
@@ -21251,6 +21407,7 @@
         case 'rocket_factory': return p.deck.length>2 && (p.rocketSupporterTurn===game.turnNumber || p.hand.some(isRocketSupporter)) ? 4 : 0;
         case 'heal_board_with_psychic': return p.hand.some(c=>basicEnergyHasType(c,'psychic')) && board.some(c=>c.damage>=30) ? 3 : 0;
         case 'discard_energy_draw_to_board': return p.deck.length>3 && p.hand.some(c=>c.meta?.category==='Energy') && count(board,typed('psychic'))>=p.hand.length ? 3 : 0;
+        case 'keep_confusion_on_evolution': return hasCondition(foe.active,'confused') && !hasCondition(p.active,'confused') ? 4 : 0;
         case 'neutralization_zone': return withoutRuleBox(p.active) && (isPokemonEx(foe.active) || /\sV(?:MAX|STAR)?$/i.test(foe.active?.name)) ? 5 : 0;
         case 'switch_matching_type': return profile==='stellar_snow' && stellarAiSurfTarget() ? 3 : 0;
         case 'grass_evolution': return p.turnsTaken>0 && p.hand.some(evo=>pokemonHasType(evo,'grass') && board.some(base=>base.enteredTurn===game.turnNumber && pokemonCanEvolveFrom(evo,base,'codex'))) ? 4 : 0;
@@ -22007,6 +22164,7 @@
       policy.fallback=true; const item = hand.find(card => {
         if (card.meta?.category !== 'Trainer' || card.meta?.trainerType?.toLowerCase() !== 'item' || effectSupportFor(card) !== 'automatic' || !canPlayTrainerEffect(card, 'codex')) return false;
         const effect = itemEffectRuleFor(card)?.effect;
+        if (effect?.type==='confuse_non_dark_active') return darkBellTarget(player('you').active) && !darkBellTarget(codex.active);
         if ((ionoFan || peter || gen || djinn || zoo) && (effect?.type === 'coin_gust_opponent' || effect?.operation === 'transferAttachedEnergy')) return false;
         if (skeleridge && ['evolve','switchPositions','searchAndMove'].includes(effect?.operation)) return false;
         if (skeleridge && effect?.type==='discard_two_search_pokemon') return false;

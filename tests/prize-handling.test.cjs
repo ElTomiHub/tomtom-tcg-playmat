@@ -80,6 +80,8 @@ function makeEngine(attackerSide, defenderSide, targetZone, prizeValue, attacker
   vm.runInContext([
     engineFunction('prizeCountFor'),
     engineFunction('recordAttackDamageKnockout'),
+    engineFunction('passiveEffect'),
+    engineFunction('finishKnockoutCards'),
     engineFunction('resolveKnockout'),
     engineFunction('resolveBenchKnockout')
   ].join('\n'), context);

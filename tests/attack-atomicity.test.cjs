@@ -93,7 +93,7 @@ function makeHarness({ side = 'you', targetSelection, pickResult, prizes = 6, ac
   const functionNames = [
     'matchEffectRule', 'effectHandlerIsImplemented', 'attackEffectRuleFor', 'attackBaseDamage', 'attackEffectChoiceCount',
     'attackChoicesAreValid', 'snapshotResolutionState', 'restoreResolutionState', 'runResolutionTransaction', 'snapshotAttackState', 'restoreAttackState', 'runAttackTransaction',
-    'resolveAttackEffect', 'protectedFromExAttack', 'addRevealedDeckCardsToHand', 'recordAttackDamageKnockout', 'resolveKnockout', 'resolveBenchKnockout', 'calculateAttackDamageModifiers', 'applyDamageToPokemon',
+    'passiveEffect', 'finishKnockoutCards', 'resolveAttackEffect', 'protectedFromExAttack', 'addRevealedDeckCardsToHand', 'recordAttackDamageKnockout', 'resolveKnockout', 'resolveBenchKnockout', 'calculateAttackDamageModifiers', 'applyDamageToPokemon',
     'performAttackResolution', 'useAttack', 'pokemonAbilitiesSuppressed', 'livePokemonAbilities', 'pokemonAbilityEffectType'
   ];
   for (const name of functionNames) vm.runInContext(engineFunction(name), context);
