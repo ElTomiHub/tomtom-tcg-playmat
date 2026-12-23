@@ -59,8 +59,13 @@ function createEngineRunner(fixture, seed = 1, {starterSource, savedStorage = {}
         $('youRegisteredDeck').value = fixture.decks.human.id; $('codexRegisteredDeck').value = fixture.decks.ai.id;
         $('youDeck').value = fixture.decks.human.decklist; $('codexDeck').value = fixture.decks.ai.decklist;
         $('yamiStyleSelect').value = options.yamiStyle || 'balanced';
-        $('yamiDifficultySelect').value = options.yamiDifficulty || 'competitor';
-        localAiEnabled = true; flipCoin(); startMatch();
+        $('yamiDifficultySelect').value = options.yamiDifficulty || 'master';
+        localAiEnabled = true; flipCoin();
+        // Replay explicit legacy fixtures, including their opening state, only in this harness.
+        const legacy = ['casual','competitor'].includes(options.yamiDifficulty) && typeof newMatchDifficulty === 'function';
+        const original = legacy && newMatchDifficulty;
+        if (legacy) newMatchDifficulty = () => options.yamiDifficulty;
+        try { startMatch(); } finally { if (legacy) newMatchDifficulty = original; }
         controlSide = 'you'; placeSelected('active');
         while (player('you').bench.length < 5 && player('you').hand.some(card => basicPokemon(card) && player('you').openingBasicIds.includes(card.id))) placeSelected('bench');
         controlSide = 'codex';

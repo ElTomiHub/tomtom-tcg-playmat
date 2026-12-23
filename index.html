@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=nightmare-night"></script>
+  <script src="assets/hub-build.js?v=yami-stage-7"></script>
   <link rel="stylesheet" href="playmat.css?v=hub41">
 </head>
 <body>
@@ -27,6 +27,9 @@
         <summary class="btn small" id="playmatSettingsLabel">Settings</summary>
         <div class="playmat-settings-panel">
           <div class="playmat-settings-actions"><button class="btn small" id="playmatEffectsBtn" aria-pressed="true" title="Turn decorative playmat effects on or off for this session.">Effects on</button><button class="btn small" id="playmatSoundBtn" aria-pressed="true" title="Toggle playmat sounds for this session">Sound on</button><button class="btn small" id="fastEffectsBtn" aria-pressed="false" title="Use shorter playmat animations">Fast effects</button><button class="btn small" id="backupToolsBtn">Backup &amp; restore</button></div>
+          <label class="playmat-volume" for="showCasualDifficulty">Show Casual difficulty in Match settings
+            <input type="checkbox" id="showCasualDifficulty" autocomplete="off">
+          </label>
           <label class="playmat-volume" for="playmatVolume">Sound volume <output id="playmatVolumeValue" for="playmatVolume">100%</output></label>
           <input id="playmatVolume" type="range" min="0" max="100" step="1" value="100">
         </div>
@@ -141,14 +144,21 @@
             <option value="control">Control</option>
           </select>
           <p class="matchup-stat-note" id="yamiStyleNote" role="status"></p>
-          <label class="matchup-stat-label" for="yamiDifficultySelect">Yami difficulty</label>
-          <select class="deck-select" id="yamiDifficultySelect" aria-describedby="yamiDifficultyNote">
-            <option value="random">Random</option>
-            <option value="competitor">Competitor</option>
-            <option value="casual">Casual</option>
-            <option value="master">Master</option>
+          <div id="yamiDifficultyControls" hidden>
+            <label class="matchup-stat-label" for="yamiDifficultySelect">Yami difficulty</label>
+            <select class="deck-select" id="yamiDifficultySelect" autocomplete="off" disabled>
+              <option value="master" selected>Master</option>
+              <option value="casual">Casual</option>
+            </select>
+          </div>
+          </div>
+          <div class="matchup-yami-settings">
+          <label class="matchup-stat-label" for="randomOpponentMode">Random opponent deck</label>
+          <select class="deck-select" id="randomOpponentMode" aria-describedby="randomOpponentNote">
+            <option value="balanced">Balanced matchups</option>
+            <option value="any">Any deck</option>
           </select>
-          <p class="matchup-stat-note" id="yamiDifficultyNote" role="status"></p>
+          <p class="matchup-stat-note" id="randomOpponentNote" role="status"></p>
           </div>
       </div></details>
       <div class="setup-status" id="setupStatus" aria-live="polite">Card type, Pokémon stats, artwork, and effect text load from Limitless when available.</div>
@@ -247,7 +257,7 @@
         <div><label class="statistics-filter"><span id="statisticsDeckLabel">Deck played by Toma</span><select class="deck-select" id="statisticsDeck"></select></label><div id="statisticsDeckSummary"></div></div>
         <div id="statisticsSuggestions"></div>
       </div>
-      <details class="statistics-notes" id="statisticsNotes" open><summary>How to read these results</summary><p class="data-tools-note" id="statisticsNote"><span id="statisticsPerspectiveNote">Results are from Toma’s perspective.</span> Statistics count wins and losses with both Yami settings recorded. Overall combines all archetypes and difficulties. A dash means no recorded results. The small percentages show the chance of each combination for that matchup when both settings are on Random.</p></details>
+      <details class="statistics-notes" id="statisticsNotes" open><summary>How to read these results</summary><p class="data-tools-note" id="statisticsNote"><span id="statisticsPerspectiveNote">Results are from Toma’s perspective.</span> Statistics count wins and losses with both Yami settings recorded. Overall combines all archetypes and difficulties. A dash means no recorded results. Small percentages show how often Random style would pick each style at an available difficulty. Previous difficulties stay in your results.</p></details>
       <details class="statistics-filter-panel" id="statisticsFilterPanel" open><summary>Filters &amp; sorting</summary><div class="statistics-controls">
         <label>Opponent <input class="btn" id="statsOpponent" type="search" placeholder="Search deck name"></label>
         <label>Difficulty <select class="btn" id="statsLevel"><option value="">All difficulties</option><option value="casual">Casual</option><option value="competitor">Competitor</option><option value="master">Master</option></select></label>
@@ -8736,9 +8746,10 @@
       if (meta.category === 'Trainer') return !!String(meta.trainerType || '').trim();
       return !!String(meta.energyType || '').trim() || isBasicEnergy(card.name);
     }
-    function deckReadiness(deck) {
+    function deckReadiness(deck, parsed = null) {
       if (!deck) return { playable: false, canStart: false, total: 0, supported: 0, unique: 0, missing: [], pendingEffects: [], unverified: [], reason: 'Deck not found.' };
-      const parsed = parseDeck(deck.decklist), unique = new Map();
+      parsed ??= parseDeck(deck.decklist);
+      const unique = new Map();
       parsed.cards.forEach(card => { const key = cardCatalogKey(card); if (!unique.has(key)) unique.set(key, card); });
       const supported = [], pendingEffects = [], unverified = [];
       unique.forEach((card, key) => {
@@ -9146,7 +9157,7 @@
       const deck = run && registeredDecks.find(item=>item.id===run.deckId);
       $('menuCampaignStatus').textContent = run ?
         `${deck ? deckDisplayName(deck) : 'Campaign deck'} · ${wins} of 5 wins · ${run.cancelled ? 'Run cancelled' : run.results.length===5 ? 'Run complete' :
-          'Match '+(run.results.length+1)+' of 5 · '+YAMI_DIFFICULTY_LABELS[CAMPAIGN_LEVELS[run.results.length]]}` :
+          'Match '+(run.results.length+1)+' of 5 · '+YAMI_DIFFICULTY_LABELS[campaignDifficulty(run,run.results.length)]}` :
         'Five matches. Earn a Champion badge with three wins.';
       $('menuCampaignAction').textContent = run ?
         (run.cancelled || run.results.length===5 ? 'View campaign →' : 'Continue campaign →') : 'Start a campaign →';
@@ -9194,13 +9205,19 @@
       if(view==='menu')updateMenuCounts();
     }
     const CAMPAIGN_KEY = 'codexPokemonPlaymat.campaign.v1';
-    const CAMPAIGN_LEVELS = ['casual','competitor','competitor','competitor','master'];
+    // Runs saved before Stage 7 have no round difficulty. Never upgrade them on resume.
+    const LEGACY_CAMPAIGN_LEVELS = ['casual','competitor','competitor','competitor','master'];
+    const CAMPAIGN_LEVELS = Array(5).fill('master');
+    function campaignDifficulty(run,index) {
+      return run ? (run.rounds[index].difficulty ?? LEGACY_CAMPAIGN_LEVELS[index]) : CAMPAIGN_LEVELS[index];
+    }
     let campaignSetup = null;
     let campaignChoosingNewRun = false;
     function validCampaignRun(run) {
       return typeof run?.id === 'string' && typeof run.deckId === 'string' &&
           Array.isArray(run.rounds) && run.rounds.length === CAMPAIGN_LEVELS.length && run.rounds.every(round =>
-            typeof round?.deckId === 'string' && Object.hasOwn(YAMI_STYLE_LABELS,round.style)) &&
+            typeof round?.deckId === 'string' && Object.hasOwn(YAMI_STYLE_LABELS,round.style) &&
+            (round.difficulty === undefined || Object.hasOwn(YAMI_DIFFICULTY_LABELS,round.difficulty))) &&
           Array.isArray(run.results) && run.results.length <= CAMPAIGN_LEVELS.length &&
           run.results.every(result => ['win','loss','draw'].includes(result));
     }
@@ -9295,7 +9312,7 @@
         if (!bag.length || !eligible.includes(bag[bag.length-1])) bag=shuffled(eligible);
         if (!styles.length) styles=shuffled(Object.keys(YAMI_STYLE_LABELS));
         const deck = bag.pop();
-        rounds.push({deckId:deck.id,deckName:deckDisplayName(deck),style:styles.pop()});
+        rounds.push({deckId:deck.id,deckName:deckDisplayName(deck),style:styles.pop(),difficulty:CAMPAIGN_LEVELS[i]});
       }
       return {id:newMatchHistory().id,deckId,path,rounds,results:[]};
     }
@@ -9314,7 +9331,7 @@
       const stage = index===CAMPAIGN_LEVELS.length-1 ? 'Final Arena' : 'Arena ' + (index+1);
       arena.innerHTML = `${image ? `<img class="campaign-arena-cover" src="${escapeHtml(image)}" alt="">` : ''}
         <div><span class="panel-kicker">${stage} · ${result ? {win:'Victory',loss:'Defeat',draw:'Draw'}[result] : 'Up next'}</span>
-        <h3>${escapeHtml(deck ? deckDisplayName(deck) : 'Unavailable opponent deck')}</h3><p>Yami · ${YAMI_DIFFICULTY_LABELS[CAMPAIGN_LEVELS[index]]}</p></div>`;
+        <h3>${escapeHtml(deck ? deckDisplayName(deck) : 'Unavailable opponent deck')}</h3><p>Yami · ${YAMI_DIFFICULTY_LABELS[campaignDifficulty(run,index)]}</p></div>`;
     }
     function campaignChampionBadge(wins, large = false) {
       const tier = {3:'Bronze',4:'Silver',5:'Gold'}[wins];
@@ -9359,7 +9376,8 @@
       }).join('');
       const celebration=won && celebrate && playmatEffectsEnabled && !prefersReducedPlaymatMotion();
       const score=run ? wins+' wins · '+losses+' losses · '+(run.results.length-wins-losses)+' draws' : 'Win three of five rounds to earn a badge.';
-      $('campaignProgress').innerHTML='<p class="campaign-score">'+(run && select.value!==run.deckId ? escapeHtml(deckName(run.deckId))+' · ' : '')+(run?.cancelled?'Previous run cancelled · ':'')+score+'</p><ol class="campaign-ledger">'+CAMPAIGN_LEVELS.map((level,i)=>{
+      $('campaignProgress').innerHTML='<p class="campaign-score">'+(run && select.value!==run.deckId ? escapeHtml(deckName(run.deckId))+' · ' : '')+(run?.cancelled?'Previous run cancelled · ':'')+score+'</p><ol class="campaign-ledger">'+CAMPAIGN_LEVELS.map((_,i)=>{
+        const level=campaignDifficulty(run,i);
         const round=run?.rounds[i], result=run?.results[i];
         const revealed=result || round?.face;
         return '<li><small>Round '+(i+1)+' · '+YAMI_DIFFICULTY_LABELS[level]+'</small><strong>'+ (revealed ? escapeHtml(deckName(round.deckId,round.deckName)) : 'Opponent to reveal')+'</strong><span data-outcome="'+(result || '')+'">'+({win:'Won',loss:'Lost',draw:'Draw'}[result] || (run && !finished && i===run.results.length ? 'Up next' : '—'))+'</span></li>';
@@ -9425,7 +9443,7 @@
         if (playmatEffectsEnabled && !prefersReducedPlaymatMotion()) $('campaignCoin').animate?.([{transform:'rotateY(0)'},{transform:'rotateY(360deg)'}],{duration:fastPlaymatEffects?300:600});
         return;
       }
-      campaignSetup={id:run.id,round:index,you:run.deckId,codex:round.deckId,style:round.style};
+      campaignSetup={id:run.id,round:index,you:run.deckId,codex:round.deckId,style:round.style,difficulty:campaignDifficulty(run,index)};
       populateDeckSelectors();
       for (const side of ['you','codex']) {
         $(side+'RegisteredDeck').value=campaignSetup[side]; applyDeckChoice(side);
@@ -9472,7 +9490,7 @@
       campaignSetup = campaignRound;
       populateDeckSelectors();
       const matchup = campaignRound || rematch || suggestedMatchup;
-      if (Object.hasOwn(YAMI_DIFFICULTY_LABELS,suggestedMatchup?.difficulty)) $('yamiDifficultySelect').value = suggestedMatchup.difficulty;
+      $('yamiDifficultySelect').value = newMatchDifficulty(suggestedMatchup?.difficulty);
       if (matchup) {
         for (const side of ['you','codex']) {
           $(side+'RegisteredDeck').value = matchup[side];
@@ -9483,15 +9501,15 @@
       $('setupModal').classList.toggle('campaign-coin-setup',!!campaignRound);
       $('setupSubtitle').textContent = campaignRound ?
         deckLabel(campaignRound.you) + ' vs ' + deckLabel(campaignRound.codex) + ' · ' +
-        YAMI_DIFFICULTY_LABELS[CAMPAIGN_LEVELS[campaignRound.round]] :
+        YAMI_DIFFICULTY_LABELS[campaignDifficulty(loadCampaign(),campaignRound.round)] :
         'Pick your decks. Flip the coin. Let the battle begin.';
-      for (const id of ['youRegisteredDeck','codexRegisteredDeck','yamiStyleSelect','yamiDifficultySelect']) $(id).disabled = !!campaignRound;
-      $('yamiStyleSelect').closest('.matchup-yami-settings')?.classList.toggle('hidden',!!campaignRound);
+      for (const id of ['youRegisteredDeck','codexRegisteredDeck','yamiStyleSelect','randomOpponentMode']) $(id).disabled = !!campaignRound;
+      $('matchupYamiSettings').hidden = !!campaignRound;
       clearCoinDecision();
       showValidation('you'); showValidation('codex');
       $('matchupYamiSettings').open = false;
       $('matchupRecords').open = false;
-      updateMatchSettingsSummary();
+      renderYamiStyle();
       $('setupModal').classList.remove('hidden');
       $('setupModal').scrollTop = 0;
       const setupCard = $('setupModal').querySelector?.('.matchup-setup');
@@ -9537,15 +9555,12 @@
     function matchupStatisticsMarkup(deckId, { query = "", levelFilter = "", styleFilter = "", sort = "", played = false, compact = false, perspective = "you" } = {}) {
       const levels = Object.entries(YAMI_DIFFICULTY_LABELS).filter(([level]) => !levelFilter || level === levelFilter);
       const styles = Object.entries(YAMI_STYLE_LABELS).filter(([style]) => !styleFilter || style === styleFilter);
-      const difficultyWeights = yamiDifficultyWeights();
-      const difficultyTotal = difficultyWeights.reduce((sum,weight)=>sum+weight,0);
-      const difficultyKeys = Object.keys(YAMI_DIFFICULTY_LABELS);
       const styleKeys = Object.keys(YAMI_STYLE_LABELS);
       const resultText = (wins, losses, draws = null, chance = null) => {
         const hasResults = wins || losses || draws;
         const result = hasResults ? `${wins || 0} W · ${losses || 0} L${draws === null ? "" : ` · ${draws || 0} D`}` : '—';
         const percent = chance === null ? '' : chance === 0 ? '0%' : chance < .001 ? '&lt;0.1%' : (chance*100).toFixed(1)+'%';
-        const odds = percent ? `<small class="statistics-odds" title="Next match with both settings on Random">${percent}</small>` : '';
+        const odds = percent ? `<small class="statistics-odds" title="Random style at this difficulty">${percent}</small>` : '';
         return result+odds;
       };
       const cell = (wins, losses, draws = null, groupStart = false, chance = null) => {
@@ -9566,12 +9581,12 @@
         const overall = taggedMatchupResults(matchup,undefined,undefined,perspective);
         const breakdown = levels.map(([level,label]) => {
           const records = matchup?.difficulties?.[level]?.styles;
-          const difficultyChance = difficultyWeights[difficultyKeys.indexOf(level)] / difficultyTotal;
+          const available = level === newMatchDifficulty(level);
           const styleWeights = perspective==='codex' ? yamiStyleWeights(deckId,opponent.id,level) : yamiStyleWeights(opponent.id,deckId,level);
           const styleTotal = styleWeights.reduce((sum,weight)=>sum+weight,0);
           return {label,styles:styles.map(([style,styleLabel]) => {
             const record = records?.[style];
-            const chance = difficultyChance * styleWeights[styleKeys.indexOf(style)] / styleTotal;
+            const chance = available ? styleWeights[styleKeys.indexOf(style)] / styleTotal : null;
             return {label:styleLabel,wins:perspective==='codex' ? record?.wins : record?.losses,losses:perspective==='codex' ? record?.losses : record?.wins,chance};
           })};
         });
@@ -9688,55 +9703,36 @@
       const styles = Object.keys(YAMI_STYLE_LABELS);
       return chooseWeightedYamiSetting(selection, styles, yamiStyleWeights(yamiDeckId,tomaDeckId,difficulty));
     }
-    function yamiDifficultyWeights() {
-      const wins = {casual:0, competitor:0, master:0};
-      const losses = {...wins};
-      const levels = Object.keys(wins);
-      for (const stats of Object.values(deckStats)) {
-        for (const matchup of Object.values(stats?.matchups || {})) {
-          const difficulties = matchup?.bySide?.codex?.difficulties;
-          if (!difficulties) continue;
-          for (const level of levels) {
-            const tomaLosses = difficulties[level]?.wins;
-            if (Number.isSafeInteger(tomaLosses) && tomaLosses > 0) losses[level] += tomaLosses;
-            const tomaWins = difficulties[level]?.losses;
-            if (Number.isSafeInteger(tomaWins) && tomaWins > 0) wins[level] += tomaWins;
-          }
-        }
-      }
-      // Three weight points equal one percentage point. Casual wins shift some odds to Competitor and more to Master.
-      const master = Math.min(300, 100 + 18*wins.casual + 27*wins.competitor + 42*wins.master);
-      const competitor = Math.max(0, Math.min(300-master, 100 + 9*wins.casual - 9*wins.competitor - 21*wins.master));
-      const harder = [300-master-competitor, competitor, master];
-      const winCount = levels.reduce((sum,level)=>sum+wins[level],0);
-      const lossCount = levels.reduce((sum,level)=>sum+losses[level],0);
-      if (!lossCount) return harder;
-      // Mirror the progression toward Casual after losses, then blend both records.
-      // This lets a loss reopen easier settings even after a long run at 100% Master.
-      const casual = Math.min(300, 100 + 42*losses.casual + 27*losses.competitor + 18*losses.master);
-      const middle = Math.max(0, Math.min(300-casual, 100 - 21*losses.casual - 9*losses.competitor + 9*losses.master));
-      const easier = [casual,middle,300-casual-middle];
-      return harder.map((weight,index)=>(weight*winCount+easier[index]*lossCount)/(winCount+lossCount));
+    const SHOW_CASUAL_KEY = 'codexPokemonPlaymat.showCasual.v1';
+    const RANDOM_OPPONENT_KEY = 'codexPokemonPlaymat.randomOpponent.v1';
+    function newMatchDifficulty(selection) {
+      return $('showCasualDifficulty').checked && selection === 'casual' ? 'casual' : 'master';
     }
-    function chooseYamiDifficulty(selection) {
-      return chooseWeightedYamiSetting(selection, Object.keys(YAMI_DIFFICULTY_LABELS), yamiDifficultyWeights());
+    function setupDifficulty() {
+      if (campaignSetup) return campaignSetup.difficulty || campaignDifficulty(loadCampaign(),campaignSetup.round);
+      return newMatchDifficulty($('yamiDifficultySelect').value);
+    }
+    function renderRandomOpponentNote() {
+      $('randomOpponentNote').textContent = $('randomOpponentMode').value === 'any' ?
+        'Random gives every other playable deck the same chance.' :
+        'Random favors close matchups and leaves room for untested decks.';
     }
     function updateMatchSettingsSummary() {
       const style = campaignSetup?.style || $('yamiStyleSelect').value;
-      const level = campaignSetup ? CAMPAIGN_LEVELS[campaignSetup.round] : $('yamiDifficultySelect').value;
+      const level = setupDifficulty();
       $('matchSettingsSummary').textContent = (YAMI_STYLE_LABELS[style] || 'Random style')+' · '+
-        (YAMI_DIFFICULTY_LABELS[level] || 'Random')+' difficulty';
+        YAMI_DIFFICULTY_LABELS[level]+' difficulty';
     }
     function renderYamiStyle() {
+      const hideLevel = !!campaignSetup || !$('showCasualDifficulty').checked;
+      $('yamiDifficultyControls').hidden = hideLevel;
+      $('yamiDifficultySelect').disabled = hideLevel;
+      if (hideLevel) $('yamiDifficultySelect').value = 'master';
       updateMatchSettingsSummary();
       const select = $('yamiStyleSelect'), note = $('yamiStyleNote');
       note.textContent = Object.hasOwn(YAMI_STYLE_LABELS, select.value) ?
         'Selected: ' + YAMI_STYLE_LABELS[select.value] + ' · Used for the whole match.' :
         'Yami picks randomly at match start, shifting the odds toward other styles when you lose at this difficulty in this matchup.';
-      const difficulty = $('yamiDifficultySelect').value;
-      $('yamiDifficultyNote').textContent = difficulty === 'random' ?
-        'Wins across decks favor harder games. Losses favor easier games. The choice is revealed after the match.' :
-        'Competitor uses the standard planner. Casual looks ahead less, and Master checks more replies.';
     }
     function renderSetupDeckRecords() {
       const you = registeredDecks.find(deck => deck.id === $('youRegisteredDeck').value);
@@ -9759,13 +9755,123 @@
         '<p class="matchup-stat-note">All player seats · '+deckRecordText(matchup)+'</p>'+
         '<p class="matchup-stat-note">Only games with a saved opponent record are counted here.</p>';
     }
+    // Frozen Stage 6 inputs. Keep these independent of editable strategy baselines.
+    // See docs/yami-stage-6-matchups.md for the source lists and seat-swapped counts.
+    const YAMI_MATCHUP_ENGINE = '2026-11-03-resume-effects-ai';
+    const YAMI_MATCHUP_TARGET = 0.55;
+    const YAMI_UNTESTED_SHARE = 0.25;
+    const YAMI_MATCHUP_GAMES = 216;
+    const YAMI_MATCHUP_WINS = {HD:117, HI:198, HP:188, HZ:154, DI:170, DP:180, DZ:101, IP:116, IZ:89, PZ:88};
+    const YAMI_MATCHUP_DECKS = new Map([
+      [JSON.stringify([
+        ["print:M1L:86:lillie s determination",4], ["print:M2A:216:ultra ball",2],
+        ["print:M3:103:poke pad",4], ["print:M6A:103:switch",4],
+        ["print:S10A:29:hisuian zorua",3], ["print:S10A:30:hisuian zoroark",3],
+        ["print:S10A:32:hisuian growlithe",3], ["print:S10A:85:iscan",4],
+        ["print:S10A:86:arezu",2], ["print:S10D:79:zisu",2],
+        ["print:S12:125:gapejaw bog",4], ["print:S2:106:boss s command",2],
+        ["print:S9A:47:hisuian qwilfish",3], ["print:S9A:48:hisuian overqwil",3],
+        ["print:SV2A:160:leftovers",4], ["print:SV2P:71:reversal energy",4],
+        ["print:SV5A:42:hisuian arcanine",3], ["print:SV5A:92:perrin",2],
+        ["print:WCS23:18:great ball",4]
+      ]),'H'],
+      [JSON.stringify([
+        ["print:M4:104:energy retrieval",1], ["print:M5:103:energy switch",2],
+        ["print:M6:25:thundurus",3], ["print:M6:40:landorus",3],
+        ["print:M6:59:tornadus",3], ["print:M6:83:enamorus",3],
+        ["print:M6:98:pokemon catcher",2], ["print:M6A:103:switch",2],
+        ["print:MEE:12:lightning energy",3], ["print:MEE:13:psychic energy",6],
+        ["print:MEE:14:fighting energy",3], ["print:MP:74:brave bangle",2],
+        ["print:S1A:77:sonia",1], ["print:S2:106:boss s command",2],
+        ["print:S7R:77:shauna",2], ["print:S8A:29:professor s research",2],
+        ["print:S8B:276:gloria",3], ["print:SV2D:96:iono",1],
+        ["print:SV4A:342:judge",2], ["print:SV4A:351:nemona",2],
+        ["print:SV7:123:crispin",2], ["print:SVG:32:super rod",1],
+        ["print:SVK:27:charm of courage",2], ["print:SVK:44:luminous energy",2],
+        ["print:SVLS:13:nest ball",4], ["print:SVP:247:pokegear",1]
+      ]),'D'],
+      [JSON.stringify([
+        ["print:M2A:216:ultra ball",3], ["print:M2A:219:canari",2],
+        ["print:M5:103:energy switch",3], ["print:MC:234:iono s voltorb",4],
+        ["print:SM5M:71:volkner",2], ["print:SV1A:93:clavel",2],
+        ["print:SV2D:96:iono",3], ["print:SV2P:66:super rod",1],
+        ["print:SV4A:342:judge",3], ["print:SV9:104:iono s kilowattrel",2],
+        ["print:SV9:125:iono s bellibolt ex",3], ["print:SV9A:92:levincia",3],
+        ["print:SVE:12:lightning energy",16], ["print:SVHK:20:electric generator",2],
+        ["print:SVJP:10:superior energy retrieval",1], ["print:SVP:232:iono s wattrel",2],
+        ["print:SVP:257:iono s tadbulb",3], ["print:WCS23:17:energy search",4],
+        ["print:WCS23:18:great ball",1]
+      ]),'I'],
+      [JSON.stringify([
+        ["print:M1S:82:rare candy",3], ["print:M1S:83:mega signal",2],
+        ["print:M2A:125:dragonair",4], ["print:M2A:232:mega dragonite ex",2],
+        ["print:M5:103:energy switch",2], ["print:M6:98:pokemon catcher",2],
+        ["print:M6A:103:switch",2], ["print:MC:672:dragon potion",2],
+        ["print:MEE:3:water energy",7], ["print:MEE:4:lightning energy",9],
+        ["print:S12:114:lance",1], ["print:S12:72:dragonite",1],
+        ["print:S4A:193:bird keeper",2], ["print:S7R:77:shauna",2],
+        ["print:SSP:189:tera orb",1], ["print:SV2D:96:iono",1],
+        ["print:SV4A:232:tatsugiri",2], ["print:SV7A:85:drasna",2],
+        ["print:SVD:88:dratini",4], ["print:SVD:90:dragonite ex",1],
+        ["print:SVD:91:drampa",2], ["print:SVK:27:charm of courage",2],
+        ["print:SVLS:13:nest ball",2], ["print:WCS23:22:exp share",1],
+        ["print:XY:171R:double dragon energy",1]
+      ]),'P'],
+      [JSON.stringify([
+        ["print:M1L:86:lillie s determination",4], ["print:M1S:37:kadabra",3],
+        ["print:M1S:46:xerneas",1], ["print:M2:115:dawn",1],
+        ["print:M2A:216:ultra ball",2], ["print:M3:108:jacinthe",1],
+        ["print:M3:79:telepath psychic energy",1], ["print:M6:31:giratina",1],
+        ["print:M6:98:pokemon catcher",4], ["print:M6A:103:switch",4],
+        ["print:M6A:56:mew",1], ["print:MEE:5:psychic energy",14],
+        ["print:MF:10:mewtwo",1], ["print:S12A:65:hatterene v",1],
+        ["print:S6K:68:ancient cemetery",4], ["print:SPD:9:fog crystal",4],
+        ["print:SV2A:179:mr mime",2], ["print:SV2A:203:alakazam ex",2],
+        ["print:SV4A:253:abra",3], ["print:SV4A:351:nemona",4],
+        ["print:SV5K:76:flutter mane",2]
+      ]),'Z']
+    ]);
+    function yamiMatchupRate(yami, player) {
+      if (!yami || !player || yami === player) return null;
+      // Both directions share the same games. Read the Yami side.
+      const wins = YAMI_MATCHUP_WINS[yami+player] ?? (YAMI_MATCHUP_GAMES - YAMI_MATCHUP_WINS[player+yami]);
+      return Number.isFinite(wins) ? wins / YAMI_MATCHUP_GAMES : null;
+    }
+    function yamiDeckProbabilities(decks, playerId, currentId, mode, version = ENGINE_VERSION) {
+      // Parsing for eligibility and composition must not advance the seeded draw.
+      const player = decks.find(deck => deck.id === playerId);
+      const playerList = player && deckStrategyComposition(parseDeck(player.decklist,{allocateIds:false}).cards);
+      const playerKey = version === YAMI_MATCHUP_ENGINE && YAMI_MATCHUP_DECKS.get(playerList);
+      let pool = [];
+      for (const deck of decks) {
+        if (deck.id === currentId) continue;
+        const parsed = parseDeck(deck.decklist,{allocateIds:false});
+        if (!deckReadiness(deck,parsed).canStart) continue;
+        pool.push({deck,list:deckStrategyComposition(parsed.cards)});
+      }
+      if (mode !== 'any') {
+        const others = pool.filter(entry => entry.list !== playerList);
+        if (others.length) pool = others;
+      }
+      if (!pool.length) return [];
+      if (mode === 'any' || !playerKey) return pool.map(({deck}) => ({deck,probability:1/pool.length}));
+      let total = 0, untested = 0;
+      for (const entry of pool) {
+        const p = yamiMatchupRate(YAMI_MATCHUP_DECKS.get(entry.list),playerKey);
+        if (p === null) { untested++; continue; }
+        entry.weight = 1 + 6 * Math.exp(-(((p - YAMI_MATCHUP_TARGET) / 0.20) ** 2));
+        total += entry.weight;
+      }
+      const reserve = !total ? 1 : untested ? YAMI_UNTESTED_SHARE : 0;
+      return pool.map(({deck,weight}) => ({deck,probability:weight ?
+        (1-reserve) * weight / total : reserve / untested}));
+    }
     function randomizeYamiDeck() {
       if (campaignSetup || deckResolutionBusy || setupCoinAnimation) return;
-      const currentId = $('codexRegisteredDeck').value;
-      const candidates = registeredDecks.filter(deck => deck.id !== currentId && deckReadiness(deck).canStart);
-      if (!candidates.length) return;
-      // Deck selection uses its own randomness, independently of match outcomes.
-      const deck = candidates[Math.floor(Math.random() * candidates.length)];
+      const choices = yamiDeckProbabilities(registeredDecks, $('youRegisteredDeck').value,
+        $('codexRegisteredDeck').value, $('randomOpponentMode').value);
+      if (!choices.length) return;
+      const deck = chooseWeightedYamiSetting(null,choices.map(c => c.deck),choices.map(c => c.probability));
       $('codexRegisteredDeck').value = deck.id;
       applyDeckChoice('codex');
     }
@@ -11292,8 +11398,8 @@
       if (typeof clearPlaymatEffects === 'function') clearPlaymatEffects();
       const youDeck = registeredDecks.find(deck => deck.id === resolvedDecks.deckIds.you);
       const codexDeck = registeredDecks.find(deck => deck.id === resolvedDecks.deckIds.codex);
-      const yamiDifficulty = round ? CAMPAIGN_LEVELS[round.round] :
-        chooseYamiDifficulty($('yamiDifficultySelect').value || 'competitor');
+      const yamiDifficulty = round ? campaignDifficulty(run,round.round) :
+        newMatchDifficulty($('yamiDifficultySelect').value);
       if (round) localAiEnabled = true;
       game = {
         players: { you: newPlayer(PLAYER_NAMES.you, resolvedDecks.you, youDeck?.name || ''), codex: newPlayer(PLAYER_NAMES.codex, resolvedDecks.codex, codexDeck?.name || '') },
@@ -25278,6 +25384,23 @@
       if (select.disabled) return;
       select.focus();
       try { select.showPicker?.(); } catch { /* Keyboard selection remains available. */ }
+    });
+    $('showCasualDifficulty').checked = false;
+    $('randomOpponentMode').value = 'balanced';
+    try {
+      $('showCasualDifficulty').checked = localStorage.getItem(SHOW_CASUAL_KEY) === 'true';
+      if (localStorage.getItem(RANDOM_OPPONENT_KEY) === 'any') $('randomOpponentMode').value = 'any';
+    } catch { /* Settings still work for this session. */ }
+    $('yamiDifficultySelect').value = 'master';
+    renderYamiStyle();
+    renderRandomOpponentNote();
+    $('showCasualDifficulty').addEventListener('change', () => {
+      renderYamiStyle();
+      try { localStorage.setItem(SHOW_CASUAL_KEY,String($('showCasualDifficulty').checked)); } catch {}
+    });
+    $('randomOpponentMode').addEventListener('change', () => {
+      renderRandomOpponentNote();
+      try { localStorage.setItem(RANDOM_OPPONENT_KEY,$('randomOpponentMode').value); } catch {}
     });
     $('randomYamiDeckBtn').addEventListener('click', randomizeYamiDeck);
     $('yamiStyleSelect').addEventListener('change', () => renderYamiStyle());
