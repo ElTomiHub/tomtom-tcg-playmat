@@ -59,6 +59,9 @@
     clearTimeout(shoutTimer); shoutTimer = setTimeout(() => { shout.hidden = true; }, 2400);
   });
 
+  // The mat itself never shakes; hits are shown by the cards and the LED board.
+  el('battleCenter').animate = null;
+
   /* ---- Match heading and menu ---- */
   const heading = document.querySelector('#playmatPanel .match-heading'), toolbar = el('matchBoardToolbar');
   const menuButton = make('button', {id:'matchMenuBtn', className:'btn', type:'button'});
@@ -303,6 +306,25 @@
   };
   wrap('inspectAttachedTool', readSelected);
   el('codexRow').addEventListener('click', event => { if (event.target.closest('[data-revealed-hand-card]') && selected?.zone === 'revealed-hand') readSelected(); });
+
+  /* ---- End of a match on phones: the counters keep their place and open the revealed cards ---- */
+  const reveal = make('dialog', {id:'revealSheet'}); reveal.setAttribute('aria-label', 'Revealed cards'); document.body.append(reveal);
+  const revealList = (title, cards) => `<h2>${escapeHtml(title)}</h2><div class="reveal-cards">${cards.map(card => { const source = imageFor(card); return `<button type="button" data-reveal="${escapeHtml(card.id)}" aria-label="See ${escapeHtml(card.name)}">${source ? `<img src="${escapeHtml(source)}" alt="">` : escapeHtml(card.name)}</button>`; }).join('') || '<p>None left.</p>'}</div>`;
+  let revealed = [];
+  el('matchField').addEventListener('click', event => {
+    const counter = tapLayout() && event.target.closest('.side-prizes,.mobile-yami-hand');
+    if (!counter || onlineDuelRoom || game?.phase !== 'finished' || game.matchCancelled || matchFinishPresentationBusy()) return;
+    event.stopPropagation();
+    const side = counter.closest('[data-board-side],#codexRow,#youRow')?.id === 'youRow' ? 'you' : 'codex', hand = side === 'codex' ? player(side).hand : [];
+    revealed = [...hand, ...player(side).prizes].filter(Boolean);
+    reveal.innerHTML = '<button type="button" class="btn small" data-reveal-close>Close</button>' + (side === 'codex' ? revealList('Yami’s hand', hand) : '') + revealList(side === 'codex' ? 'Yami’s Prizes' : 'Your Prizes', player(side).prizes.filter(Boolean));
+    reveal.showModal();
+  }, true);
+  reveal.addEventListener('click', event => {
+    const card = event.target.closest('[data-reveal]');
+    if (card) openMatchCardZoom(revealed.find(item => item.id === card.dataset.reveal));
+    else if (event.target === reveal || event.target.closest('[data-reveal-close]')) reveal.close();
+  });
 
   /* ---- Move log: the card name is the link ---- */
   wrap('renderLog', () => {

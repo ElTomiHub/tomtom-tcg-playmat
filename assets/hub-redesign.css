@@ -596,3 +596,96 @@ html[data-hub-ui] .play-card.compact { max-height:min(320px,calc(100dvh - 16px))
 @media (max-width:760px) and (orientation:portrait) { html[data-hub-ui] .play-card { width:max(200px,min(236px,calc(100vw - 176px))); } html[data-hub-ui] .play-card-art { height:132px; } html[data-hub-ui] .play-card.compact { width:190px; } html[data-hub-ui] .play-card.compact .play-card-art { height:84px; } }
 html[data-hub-ui] .play-card h3 { margin:0; font-size:15px; font-weight:700; line-height:1.25; letter-spacing:-.01em; color:inherit; }
 html[data-hub-ui] #cardFocusInfo { display:flex; flex-direction:column; gap:3px; }
+
+/* ---------- Desktop piles, full size: the sides of the Bench hold real cards ---------- */
+@media (min-width:1010px) and (min-height:571px), (min-width:1010px) and (pointer:fine) {
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .mat-layout { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:22px; padding:0 4px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .bench-grid { width:auto; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row :is(.side-piles,.side-prizes) { container-type:inline-size; width:100%; min-width:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-piles { flex-direction:row; justify-content:flex-end; align-items:center; gap:12px; }
+  /* Yami sits across the table: his deck is at the far left. */
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent .side-piles { flex-direction:row; justify-content:flex-start; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow .pile-zone:first-child { order:2; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .pile-zone { flex:none; width:min(var(--bw),calc((100cqw - 16px)/2)); height:auto; margin:0; padding:0; border:0; background:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .pile-card { width:100%; height:auto; min-height:0; aspect-ratio:63/88; border-radius:7px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .deck-pile-card { overflow:visible; border-color:#edcd79; box-shadow:2px 2px 0 #0d2747,3px 3px 0 #b99b52,5px 5px 0 #0d2747,6px 6px 0 #b99b52,8px 10px 16px #0007; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .deck-pile-card.empty-deck { box-shadow:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .deck-pile-back { border-radius:6px; background:repeating-linear-gradient(135deg,#123666 0 7px,#1e4f86 7px 14px); }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .discard-pile-card { box-shadow:0 4px 12px #0006; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .discard-pile-card img { object-fit:cover; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .discard-pile-card:has(.discard-empty-pile) { border:2px dashed #5b7299; background:none; box-shadow:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .discard-empty-pile { font-size:12.5px; font-weight:500; color:var(--ui-dim); }
+  html[data-hub-ui] #matchLayout #playmatPanel .discard-pile-card:has(.discard-empty-pile) .pile-count { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .pile-card .pile-count { top:5px; right:5px; min-width:26px; padding:3px 7px; border-radius:7px; font-size:15px; line-height:1.15; }
+  /* Prizes: one overlapping row of real cards. A taken Prize leaves the row. */
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes { display:flex; justify-content:flex-start; align-items:center; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent .side-prizes { justify-content:flex-end; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes .prize-display { position:relative !important; width:auto; min-height:0; padding:0; overflow:visible; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-grid { --pw:min(var(--bw),42cqw); --step:clamp(12px,calc((100cqw - var(--pw) - 10px)/5),calc(var(--pw)*.46)); display:flex; gap:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-slot { flex:none; width:var(--pw); height:auto; aspect-ratio:63/88; margin:0 0 0 calc(var(--step) - var(--pw)); border:1px solid #edcd79; border-radius:7px; background:repeating-linear-gradient(135deg,#123666 0 7px,#1e4f86 7px 14px); box-shadow:-3px 2px 8px #0006; transition:translate .15s ease; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-slot:first-child { margin-left:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-slot.taken { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-slot:not(.revealed-prize)::after { width:46%; height:auto; aspect-ratio:1; border-width:2px; background:radial-gradient(circle,#f7df9f 0 13%,#17355b 14% 24%,transparent 25%),linear-gradient(transparent 46%,#f7df9f 46% 54%,transparent 54%); }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .revealed-prize:is(:hover,:focus-visible) { translate:0 -8px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .revealed-prize img { width:100%; height:100%; object-fit:cover; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes .prize-total { position:absolute !important; left:6px; right:auto; bottom:6px; top:auto; z-index:1; display:flex; flex-direction:row; align-items:baseline; gap:5px; min-width:0; min-height:0; padding:4px 9px; border:0; border-radius:7px; background:#ffe08a; color:#10243b; box-shadow:0 2px 6px #0006; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes .prize-total strong { font-size:15px; line-height:1.15; color:inherit; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes .prize-total small { display:inline; font-size:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes .prize-total small::after { content:"Prizes"; font-size:12px; font-weight:600; letter-spacing:0; }
+}
+
+/* ---------- Nothing moves while a match is played ----------
+   Every part of the playmat has a fixed place and size. Text that changes gets a reserved box
+   (two lines in the heading), long text is cut with an ellipsis, and controls that come and go
+   keep their space. Check with a full match before changing any of these. */
+html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status { display:grid !important; grid-template-rows:20px 16px; align-content:center; height:44px; overflow:hidden; }
+html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status strong { grid-row:1; font-size:16.5px; line-height:20px; }
+html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status span { grid-row:2; font-size:12px; line-height:16px; }
+@media (min-width:1010px) {
+  html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status { flex:0 0 290px; width:290px; max-width:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel #lineStamp[hidden] { display:inline-flex !important; visibility:hidden; }
+}
+/* Controls keep their place when Stamp is not offered */
+@media (orientation:portrait) { html[data-hub-ui] #matchLayout #playmatPanel .action-buttons:not(:has(:is(#finishSetupBtn,#openingMulliganBtn):not([hidden]))) #lineStamp[hidden] { display:inline-flex !important; visibility:hidden; } }
+/* Yami's lines have a fixed box, so the log under them stays still */
+html[data-hub-ui] #matchLayout #yamiSpeech { height:80px; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; line-height:20px; }
+html[data-hub-ui] #matchLayout :is(.log,#log,#matchLog) { scrollbar-gutter:stable; }
+/* The end of the match reveals cards without resizing the mat */
+@media (min-width:1010px) {
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent-hand-display.revealed-hand { display:flex; flex-direction:row-reverse; align-items:flex-start; justify-content:center; gap:12px; height:36px; width:auto; margin:0 0 6px; overflow:hidden; }
+  html[data-hub-ui] #matchLayout #playmatPanel .revealed-hand .opponent-hand-count { display:flex; align-items:baseline; gap:5px; line-height:36px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .revealed-hand-cards { padding:0; gap:4px; overflow:hidden; height:100%; }
+  html[data-hub-ui] #matchLayout #playmatPanel .revealed-hand-card { flex:0 0 76px; height:106px; min-height:0; padding:0; border:0; border-radius:5px; background:var(--ui-button); }
+  html[data-hub-ui] #matchLayout #playmatPanel .revealed-hand-card .card-label { display:none; }
+}
+@media (min-width:1010px) and (max-height:800px) { html[data-hub-ui] #matchLayout #playmatPanel .opponent-hand-display.revealed-hand { height:26px; margin-bottom:3px; } html[data-hub-ui] #matchLayout #playmatPanel .revealed-hand .opponent-hand-count { line-height:26px; } }
+@media (max-width:1009px) {
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .opponent-hand-display.revealed-hand { display:none !important; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent:has(.revealed-hand) .mobile-yami-hand { display:flex !important; cursor:pointer; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-prizes.prizes-revealed .prize-grid { display:none !important; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-prizes.prizes-revealed { cursor:pointer; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent:has(.revealed-hand) :is(.mobile-yami-hand,.side-prizes),html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes.prizes-revealed { box-shadow:inset 0 0 0 1.5px var(--ui-gold); }
+}
+@media (max-width:1009px) and (orientation:portrait) {
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes.prizes-revealed { height:30px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .side-prizes.prizes-revealed { grid-area:2/10/3/13; } html[data-hub-ui] #matchLayout #playmatPanel #youRow .side-prizes.prizes-revealed { grid-area:1/9/2/13; }
+}
+@media (orientation:landscape) and (max-height:570px) { html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes.prizes-revealed { height:22px; } html[data-hub-ui] #matchLayout #playmatPanel .opponent .side-prizes.prizes-revealed { grid-area:4/2/5/3; } html[data-hub-ui] #matchLayout #playmatPanel #youRow .side-prizes.prizes-revealed { grid-area:4/1/5/3; } }
+html[data-hub-ui] #revealSheet { width:min(560px,calc(100vw - 24px)); max-height:86dvh; box-sizing:border-box; padding:16px; border:0; border-radius:16px; background:#14294a; color:var(--ui-text); }
+html[data-hub-ui] #revealSheet::backdrop { background:#050c18a6; }
+html[data-hub-ui] #revealSheet h2 { margin:4px 0 10px; font-size:18px; } html[data-hub-ui] #revealSheet .reveal-cards + h2 { margin-top:18px; }
+html[data-hub-ui] #revealSheet [data-reveal-close] { float:right; min-height:44px; padding:0 14px; border:0; border-radius:10px; background:var(--ui-button); color:var(--ui-text); }
+html[data-hub-ui] #revealSheet .reveal-cards { clear:both; display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); gap:8px; }
+html[data-hub-ui] #revealSheet .reveal-cards button { padding:0; border:0; border-radius:6px; overflow:hidden; aspect-ratio:63/88; background:var(--ui-button); color:var(--ui-text); } html[data-hub-ui] #revealSheet img { display:block; width:100%; height:100%; object-fit:cover; }
+@media (min-width:1010px) and (max-width:1100px) {
+  html[data-hub-ui] #matchLayout[data-panel-mode="stacked"]:not(.history-hidden) { grid-template-columns:minmax(0,1fr) 10px 240px !important; grid-template-rows:minmax(0,1fr); }
+  html[data-hub-ui] #matchLayout[data-panel-mode="stacked"].history-hidden { grid-template-columns:minmax(0,1fr) !important; }
+  html[data-hub-ui] #matchLayout[data-panel-mode="stacked"] #playmatPanel { grid-column:1; grid-row:1; }
+  html[data-hub-ui] #matchLayout[data-panel-mode="stacked"] #matchActivityPanel { grid-column:3; grid-row:1; min-height:0; height:100%; }
+}
+@media (min-width:1010px) and (max-width:1100px) { html[data-hub-ui] #matchLayout:not(.app-hidden) { display:grid !important; padding:0; } html[data-hub-ui] #matchLayout[data-panel-mode="stacked"] #playmatPanel { height:100%; min-height:0; } }
+@media (max-width:1009px) and (orientation:portrait) { html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent:has(.revealed-hand) { grid-template-rows:auto auto; } }
+html[data-hub-ui] #matchLayout .yami-dialogue { height:104px; overflow:hidden; }
+@media (orientation:landscape) and (max-height:570px) { html[data-hub-ui] #matchLayout #playmatPanel .bench-grid { grid-auto-rows:minmax(0,1fr); grid-template-rows:repeat(5,minmax(0,1fr)); } html[data-hub-ui] #matchLayout #playmatPanel .bench-grid > * { flex:1 1 0 !important; min-height:0 !important; } }
+/* Sideways, the counters are close together: each one answers only to its own area. */
+@media (orientation:landscape) and (max-height:570px) { html[data-hub-ui] #matchLayout #playmatPanel button.pile-card::after { inset:0; } html[data-hub-ui] #matchLayout #playmatPanel .mobile-yami-hand:hover,html[data-hub-ui] #matchLayout #playmatPanel .side-prizes:hover { filter:brightness(1.08); } }
