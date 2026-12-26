@@ -46,7 +46,7 @@ function makeHarness({ side = 'you', deck = [], bench = [], chooseId = null, loc
   vm.runInContext('let engineTestHooks = null; const ionoFanDecks = new WeakMap();', context);
   vm.runInContext(html.slice(registryStart, registryEnd) + '\nglobalThis.registry = CARD_EFFECT_REGISTRY;', context);
   const functions = [
-    'installEngineTestHooks', 'engineRandom', 'engineTestChoice', 'normalizeScriptedCards', 'matchEffectRule',
+    'installEngineTestHooks', 'engineRandom', 'engineTestChoice', 'normalizeScriptedCards', 'matchEffectRule', 'isFossilItem',
     'itemEffectRuleFor', 'effectHandlerIsImplemented', 'cardEffectIsSafelyImplemented', 'effectSupportFor', 'effectResolutionFor', 'resolveSearchAndMoveOperation', 'benchBasicFromOutsidePlay', 'isBasicEnergy', 'basicPokemon', 'removeCardFromHand', 'consumeResolvedItem', 'snapshotResolutionState', 'restoreResolutionState', 'runResolutionTransaction', 'runEffectTransaction',
     'shuffled', 'choiceInspectionCards', 'aiInspectedCardChoices', 'chooseCardsInApp', 'pickEffectCard', 'canPlayTrainerEffect', 'resolveBuiltInItem', 'playTrainerSelected', 'hasIonoFanStrategy', 'aiBenchBasic', 'aiNeedsBench', 'aiRescueTarget', 'aiBenchSafety', 'aiBeforePrize', 'aiPrizeEndsMatch', 'aiPivotTarget', 'aiPlanProfile', 'chooseLegacyAiAction', 'chooseLocalAiAction', 'canEvolveNormally', 'stadiumEffectRuleFor', 'pokemonHasType', 'aiStadiumReplacement'
   ];

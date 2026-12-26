@@ -1304,6 +1304,7 @@
     .data-tools-modal { z-index: 200; }
     #problemReportModal { z-index: 210; }
     .report-problem-shortcut { position: fixed; bottom: 16px; right: 16px; z-index: 205; }
+    body:has(#cardChoiceOverlay:not(.hidden):not([data-retracted="true"])) .report-problem-shortcut { visibility: hidden; }
     .data-tools-card { width: min(680px, 94vw); max-height: 90vh; overflow-y: auto; }
     .data-tools-card > label { display: block; margin: 16px 0 8px; font-weight: 600; }
     .data-tools-card textarea { width: 100%; box-sizing: border-box; padding: 12px; font: inherit; border: 1px solid #8198af; border-radius: 8px; resize: vertical; }

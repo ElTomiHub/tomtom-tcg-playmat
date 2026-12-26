@@ -11,8 +11,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=yami-stage-7"></script>
-  <link rel="stylesheet" href="playmat.css?v=hub41">
+  <script src="assets/hub-build.js?v=m5-79"></script>
+  <link rel="stylesheet" href="playmat.css?v=hub42">
 </head>
 <body>
   <div class="playmat-effects" id="playmatEffects" aria-hidden="true"></div>
@@ -6195,7 +6195,7 @@
     // artwork and original wording even when the playmat uses the English counterpart.
     const EXACT_PRINTS = new Map();
     function registerExactPrint({name,set,number,language='ja',counterpart,printed,hp,type,from,weak,resist,retreat,
-      attacks=[],abilities=[],stadium,item,supporter,stage,ex=false,tcgdexId,tcgdexEmptyExRules=false}) {
+      attacks=[],abilities=[],stadium,item,supporter,stage,ex=false,tcgdexId,tcgdexEmptyExRules=false,trainerAlias}) {
       const setCode=set.toUpperCase(), cardNumber=String(number), jp=language==='ja';
       const printUrl='https://limitlesstcg.com/cards/'+(jp?'jp/':'')+set+'/'+cardNumber;
       const signature={cardName:name,setCode,cardNumber,language,strictText:true};
@@ -6232,10 +6232,20 @@
         meta.abilities.push({name:abilityName,type:'Ability',effect:text});
         CARD_EFFECT_REGISTRY.abilities.push({...signature,abilityName,effectTextExact:text,effect});
       }
-      if (trainer) CARD_EFFECT_REGISTRY[trainerType.toLowerCase()+'s'].push({...signature,effectTextExact:trainer.text,effect:trainer.effect});
       const detail={name,setCode,cardNumber,language,meta,printUrl,printed,tcgdexId,tcgdexEmptyExRules:ex && tcgdexEmptyExRules};
       EXACT_PRINTS.set(setCode+':'+cardNumber,detail);
       VERIFIED_NEW_PRINT_DETAILS.push(detail);
+      if (trainer) {
+        const rules=CARD_EFFECT_REGISTRY[trainerType.toLowerCase()+'s'];
+        const rule={...signature,effectTextExact:trainer.text,effect:trainer.effect};
+        rules.push(rule);
+        // Preserve the imported title while accepting the English title for this print only.
+        if (trainerAlias) {
+          detail.alias={...detail,name:trainerAlias};
+          VERIFIED_NEW_PRINT_DETAILS.push(detail.alias);
+          rules.push({...rule,cardName:trainerAlias});
+        }
+      }
     }
     registerExactPrint({
       name:'Gholdengo ex',set:'PAR',number:252,language:'en',hp:260,type:'Metal',from:'Gimmighoul',weak:'Fire',resist:'Grass',retreat:2,
@@ -6482,7 +6492,7 @@
       supporter:{text:"Search your deck for up to 7 Basic [R] Energy cards, reveal them, and put them into your hand. Then, shuffle your deck.",effect:{type:"search_basic_energy_to_hand",count:7,energyType:"fire"}}
     });
     registerExactPrint({
-      name:"Adventuring Lantern",set:"M6",number:97,counterpart:"DLR 126",
+      name:"Adventuring Lantern",set:"M6",number:97,counterpart:"DLR 126",trainerAlias:"Adventure Lantern",
       printed:["自分の山札から「基本[R]エネルギー」と「基本[L]エネルギー」を1枚ずつ選び、相手に見せて、手札に加える。そして山札を切る。"],
       item:{text:"Search your deck for a Basic [R] Energy card and a Basic [L] Energy card, reveal them, and put them into your hand. Then, shuffle your deck.",effect:{type:"search_energy_pair",types:["fire","lightning"]}}
     });
@@ -6508,6 +6518,13 @@
       attacks:[{name:'Fossil Beatdown',cost:['Colorless'],damage:'10+',
         text:'This attack does 30 more damage for each of your Benched Pokémon that has "Antique" in its name.',
         effect:{type:'bonus_per_named_bench',namePart:'antique',amount:30}}]
+    });
+    registerExactPrint({
+      name:'Fossil Excavation Site',set:'M5',number:79,counterpart:'PBL 76',trainerAlias:'Fossil Quarry',
+      printed:['おたがいのプレイヤーは、自分の番ごとに1回、自分の山札から、名前に「古びた」とつくグッズを2枚まで選び、ベンチに出してよい。そして山札を切る。',
+        'スタジアムは、自分の番に1枚、バトル場の横に出せる。別のスタジアムが場に出たなら、このカードをトラッシュする。同じ名前のスタジアムは場に出せない。'],
+      stadium:{text:`Once during each player's turn, that player may search their deck for up to 2 Item cards that have "Antique" in their name and put them onto their Bench. Then, that player shuffles their deck.`,
+        effect:{type:'search_fossils_to_bench',namePart:'antique',count:2}}
     });
     registerExactPrint({
       name:'Iron Valiant',set:'SVHM',number:10,counterpart:'TEF 79',hp:130,type:'Psychic',weak:'Metal',retreat:2,
@@ -6578,13 +6595,6 @@
     VERIFIED_NEW_PRINT_DETAILS.push(janinePrint.alias);
     CARD_EFFECT_REGISTRY.supporters.push({...CARD_EFFECT_REGISTRY.supporters.find(rule=>
       rule.setCode==='SV6A' && rule.cardNumber==='84' && rule.cardName===janinePrint.name),cardName:janinePrint.alias.name});
-
-    // A second title for this print only. Preserve the original decklist spelling.
-    const lantern=EXACT_PRINTS.get('M6:97');
-    lantern.alias={...lantern,name:'Adventure Lantern'};
-    VERIFIED_NEW_PRINT_DETAILS.push(lantern.alias);
-    CARD_EFFECT_REGISTRY.items.push({...CARD_EFFECT_REGISTRY.items.find(rule=>
-      rule.setCode==='M6' && rule.cardNumber==='97' && rule.cardName===lantern.name),cardName:lantern.alias.name});
 
     const exactPrintSets=new Set(Array.from(EXACT_PRINTS.values(),detail=>detail.setCode));
     function exactPrintFor(card) {
@@ -6758,7 +6768,6 @@
       if (effect.type==='fossil_item') {
         if (!p.hand.includes(card) || !canPlayTrainerEffect(card,side)) return false;
         removeCardFromHand(p,card.id);
-        Object.assign(card,{damage:0,energy:[],tools:[],conditions:[],evolutionStack:[],enteredTurn:game.turnNumber});
         benchBasicFromOutsidePlay(side,card);
         recordDeckCardStat(side,card,'used');
         recordMatchActivity('pokemon',side,card);
@@ -11977,6 +11986,8 @@
       return hand.find(c=>c!==card && c.cardNumber!==card.cardNumber && stadiumEffectRuleFor(c)?.effect?.type==='lava_pair');
     }
     function benchBasicFromOutsidePlay(side,card) {
+      // A Fossil can enter as an Item from hand or directly from a deck search.
+      if (isFossilItem(card)) Object.assign(card,{damage:0,energy:[],tools:[],conditions:[],evolutionStack:[],enteredTurn:game.turnNumber,evolvedTurn:-1});
       player(side).bench.push(card);
       const ruins=stadiumEffectRuleFor(game.stadium?.card)?.effect;
       if (game.phase!=='play' || game.turn!==side || ruins?.type!=='damage_non_dark_bench' ||
@@ -12008,7 +12019,7 @@
         if (!cardEffectIsSafelyImplemented(card)) { showToast(`${card.name} is not supported yet. It remains in your hand and the Stadium was not changed.`); return; }
         if (stadiumEffectRuleFor(card)?.effect?.type==='lava_pair' && !lavaPartner(card,p.hand)) {showToast('Both different Legendary Lava Cave cards are required.');return;}
         if (game.stadiumPlayedThisTurn) { showToast('Only one Stadium may be played per turn.'); return; }
-        if (game.stadium && cleanCardKey(game.stadium.card.name) === cleanCardKey(card.name)) { showToast('A Stadium with that name is already in play.'); return; }
+        if (sameStadiumInPlay(card)) { showToast('A Stadium with that name is already in play.'); return; }
       } else if (target === 'active') {
         if (game.phase !== 'setup') { showToast('The Active Spot can only be filled during opening setup.'); return; }
         if (!openingPokemon(card) || !p.openingBasicIds.includes(card.id)) { showToast('Choose a Basic Pokémon from your opening 7 for the Active Spot.'); return; }
@@ -12167,7 +12178,16 @@
     }
     function stadiumEffectRuleFor(card) {
       const rule=matchEffectRule(CARD_EFFECT_REGISTRY.stadiums, card, card?.meta?.effect || '');
-      return rule?.strictText && !exactPrintTextMatches(card,exactPrintFor(card)) ? null : rule;
+      if (rule?.strictText && (card.name.trim().toLowerCase()!==rule.cardName.toLowerCase() ||
+          !exactPrintTextMatches(card,exactPrintFor(card)))) return null;
+      return rule;
+    }
+    function sameStadiumInPlay(card) {
+      const active=game.stadium?.card;
+      if (!active) return false;
+      if (cleanCardKey(active.name)===cleanCardKey(card.name)) return true;
+      const print=exactPrintFor(active);
+      return !!print && print.meta===exactPrintFor(card)?.meta;
     }
     function abilityEffectRuleFor(card, ability) {
       const rule=matchEffectRule(CARD_EFFECT_REGISTRY.abilities, card, ability?.effect || '', ability?.name);
@@ -12291,6 +12311,7 @@
       handlers.supporter.discard_non_rule_pokemon_draw=['count','amount'];
       handlers.item.confuse_non_dark_active=[];
       handlers.stadium.keep_confusion_on_evolution=[];
+      handlers.stadium.search_fossils_to_bench=['count'];
       const required = handlers[kind]?.[effect.type];
       if (!required) return false;
       return required.every(key => Number.isFinite(Number(effect[key])) && Number(effect[key]) > 0);
@@ -14148,6 +14169,9 @@
       }
       return false;
     }
+    function matchesFossilSearch(card,effect) {
+      return isFossilItem(card) && cleanCardKey(card.name).includes(effect.namePart);
+    }
     function canUseActiveStadium(side) {
       const rule = stadiumEffectRuleFor(game?.stadium?.card), p = player(side);
       if (!effectHandlerIsImplemented('stadium',rule?.effect) || side !== game?.turn || game.phase !== 'play' || game.stadiumUsage?.[side] === game.turnNumber) return false;
@@ -14158,13 +14182,15 @@
         p.hand.some(card=>card.meta?.category === 'Energy') &&
         p.hand.length <= [p.active,...p.bench].filter(card=>pokemonHasType(card,rule.effect.pokemonType)).length;
       if (rule.effect.type === 'search_bench_without_rulebox') return p.deck.length > 0 && p.bench.length < 5;
+      if (rule.effect.type === 'search_fossils_to_bench') return !game.pendingPromotion && !game.pendingCheckup &&
+        !p.attackedThisTurn && p.deck.length>0 && p.bench.length<5;
       if (rule.effect.type === 'heal_board_with_psychic') return p.hand.some(card=>basicEnergyHasType(card,'psychic')) &&
         [p.active,...p.bench].some(card=>card?.damage > 0);
       if (rule.effect.type==='attach_discard_fire_damage') return p.discard.some(card=>basicEnergyHasType(card,'fire')) && p.bench.some(card=>pokemonHasType(card,'fire'));
       return rule.effect.type === 'recover_basic_lightning' ? p?.discard.some(isBasicLightningEnergy) : rule.effect.type === 'discard_basic_energy_draw' && p?.hand.some(card=>card.meta?.category === 'Energy' && isBasicEnergy(card.name));
     }
     async function useActiveStadiumAbility(side, reason = null) {
-      if (window.effectResolutionPending) return false;
+      if (window.effectResolutionPending || !canUseActiveStadium(side)) return false;
       window.effectResolutionPending = true;
       const card = game?.stadium?.card;
       try { return await runEffectTransaction(async () => {
@@ -14223,10 +14249,14 @@
         logEvent(p.name + ' used ' + card.name + ': discarded ' + energy.name + ' and drew ' + drawn + ' cards.');
         return true;
       }
-      if (effect.type === 'search_bench_without_rulebox') {
-        if (!await searchDeckForCards(side,card.name,basicWithoutRuleBox,1,true,
-          () => game.stadium?.card === card && canUseActiveStadium(side))) return false;
+      if (effect.type === 'search_bench_without_rulebox' || effect.type === 'search_fossils_to_bench') {
+        const fossils=effect.type==='search_fossils_to_bench';
+        const eligible=fossils ? item=>matchesFossilSearch(item,effect) : basicWithoutRuleBox;
+        const turn=game.turnNumber, start=p.bench.length;
+        if (!await searchDeckForCards(side,card.name,eligible,fossils ? effect.count : 1,true,
+          () => game.turnNumber===turn && game.stadium?.card===card && stadiumEffectRuleFor(card)?.effect===effect && canUseActiveStadium(side))) return false;
         game.stadiumUsage ||= {}; game.stadiumUsage[side] = game.turnNumber;
+        if (fossils) queueStadiumCue(side,p.bench.slice(start));
         return true;
       }
       if (effect.type === 'heal_board_with_psychic') {
@@ -15100,7 +15130,7 @@
         if (effect?.type === 'opponent_energy_to_top') return !!player(oppositeSide(side))?.active?.energy?.length;
         return true;
       }
-      if (type === 'stadium') return (stadiumEffectRuleFor(card)?.effect?.type!=='lava_pair' || !!lavaPartner(card,p.hand)) && !game.stadiumPlayedThisTurn && cleanCardKey(game.stadium?.card?.name)!==cleanCardKey(card.name);
+      if (type === 'stadium') return (stadiumEffectRuleFor(card)?.effect?.type!=='lava_pair' || !!lavaPartner(card,p.hand)) && !game.stadiumPlayedThisTurn && !sameStadiumInPlay(card);
       if (type !== 'item' || p.itemLockTurn === game.turnNumber) return false;
       const effect = itemEffectRuleFor(card)?.effect;
       if (!effect) return true;
@@ -21502,6 +21532,10 @@
         case 'old_cemetery': return count(board,typed('psychic'))===board.length && opposing.some(c=>!pokemonHasType(c,'psychic')) ? 3 : 0;
         case 'coin_search_pokemon': return p.deck.length>1 ? 2 : 0;
         case 'search_bench_without_rulebox': return p.bench.length<3 && p.deck.some(basicWithoutRuleBox) ? 3 : 0;
+        case 'search_fossils_to_bench': {
+          const effect=stadiumEffectRuleFor(card).effect;
+          return 3*Math.min(effect.count,5-p.bench.length,count(p.deck,c=>matchesFossilSearch(c,effect)));
+        }
         case 'suppress_colorless_abilities': {
           const affected = c=>pokemonHasType(c,'colorless') && c.meta?.abilities?.length;
           return 3*(count(opposing,affected)-count(board,affected));
@@ -22604,6 +22638,7 @@
         attach_discard_fire_damage:'Magma Basin helps me power up a Benched Fire Pokémon.',
         heal_board_with_psychic:'Moonlit Hill lets me trade Psychic Energy for healing across my board.',
         search_bench_without_rulebox:'Artazon helps me set up my Bench.',
+        search_fossils_to_bench:'I can put Antique Fossils straight onto my Bench to set up their Evolutions.',
         neutralization_zone:'I want protection against attacks from Pokémon ex and Pokémon V.',
         discard_energy_draw_to_board:'My Psychic Pokémon can help refill my hand.',
         rocket_factory:'Playing a Team Rocket Supporter can give me two extra cards.',
@@ -24052,6 +24087,8 @@
       if (action === 'stadium-ability') {
         if (game.stadiumUsage?.[side] === game.turnNumber) return 'You have already used the Stadium this turn.';
         const effect=stadiumEffectRuleFor(game.stadium?.card)?.effect;
+        if (effect?.type==='search_fossils_to_bench' && p.bench.length>=5) return 'Your Bench is full.';
+        if (effect?.type==='search_fossils_to_bench' && !p.deck.length) return 'Your deck is empty.';
         if (effect?.type === 'discard_basic_energy_draw' && !p.hand.some(card=>card.meta?.category === 'Energy' && isBasicEnergy(card.name))) return 'Keep a Basic Energy card in hand to discard before drawing.';
         if (effect?.type === 'recover_basic_lightning' && !p.discard.some(isBasicLightningEnergy)) return 'There is no Basic Lightning Energy in your discard pile to recover.';
         return canUseActiveStadium(side) ? '' : 'This Stadium effect is not available right now.';
@@ -24061,7 +24098,7 @@
         const type = String(card.meta?.trainerType || '').toLowerCase();
         if (type === 'stadium') {
           if (game.stadiumPlayedThisTurn) return 'You have already played a Stadium this turn.';
-          if (cleanCardKey(game.stadium?.card?.name) === cleanCardKey(card.name)) return 'A Stadium with this name is already in play.';
+          if (sameStadiumInPlay(card)) return 'A Stadium with this name is already in play.';
           return '';
         }
         if (type === 'supporter') {
