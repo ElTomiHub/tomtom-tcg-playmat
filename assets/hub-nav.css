@@ -1,6 +1,8 @@
 /* Shared menu used by index.html and pokedex.html */
-#hubNav { margin:0; border:0; box-sizing:border-box; justify-content:normal; position:fixed; z-index:9; left:0; right:0; bottom:0; display:flex; gap:4px; padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); background:#081425; font-family:Barlow,"Segoe UI",system-ui,sans-serif; }
-#hubNav a { box-sizing:border-box; padding:0; border:0; flex:1; min-width:0; min-height:54px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border-radius:10px; color:#a9bbd6; font-size:13px; font-weight:600; line-height:1.2; text-decoration:none; }
+@font-face { font-family:"Inter Hub"; src:url("fonts/inter-latin.woff2") format("woff2"); font-weight:100 900; font-display:swap; unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212; }
+@font-face { font-family:"Inter Hub"; src:url("fonts/inter-latin-ext.woff2") format("woff2"); font-weight:100 900; font-display:swap; unicode-range:U+0100-02BA,U+1E00-1EFF; }
+#hubNav { margin:0; border:0; box-sizing:border-box; justify-content:normal; position:fixed; z-index:9; left:0; right:0; bottom:0; display:flex; gap:4px; padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); background:#081425; font-family:"Inter Hub",Inter,"Segoe UI",system-ui,sans-serif; }
+#hubNav a { box-sizing:border-box; padding:0; border:0; flex:1; min-width:0; min-height:54px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border-radius:10px; color:#a9bbd6; font-size:12.5px; font-weight:600; line-height:1.2; text-decoration:none; }
 #hubNav a:hover { color:#fff; }
 #hubNav a[aria-current] { background:#1d3a66; color:#fff; }
 #hubNav a:focus-visible { outline:3px solid #f5c75c; outline-offset:-3px; }
