@@ -34,9 +34,10 @@ test('all five Stage 6 lists and 20 directional weights agree with the study',()
   decks.forEach(({id},j)=>{
     const actual = probabilities(decks,id);
     assert.equal(Object.keys(actual).length,4);
-    const weights = counts.map(row=>Number.isFinite(row[j]) ? 1+6*Math.exp(-Math.pow((row[j]/216-.55)/.20,2)) : 0);
+    const weights = counts.map((row,i)=>i!==j && Number.isFinite(row[j]) ? 1+6*Math.exp(-Math.pow((row[j]/216-.55)/.20,2)) : 0);
     assert.equal(weights[j],0);
     decks.forEach((deck,i)=>{
+      assert.equal(run("yamiMatchupRate('"+deck.id+"','"+id+"')"), Number.isFinite(counts[i][j])?counts[i][j]/216:null);
       if (i===j) return;
       near(actual[deck.id],weights[i]/weights.reduce((a,b)=>a+b));
     });
@@ -123,6 +124,11 @@ for (const tier of ['casual','competitor']) test('old '+tier+' checkpoints, reco
   const r=createEngineRunner(fixture,13), run=code=>vm.runInContext(code,r.context);
   r.api.setup(fixture,r.random,r.choose,()=>true,{yamiDifficulty:tier});
   assert.ok(r.api.saveMatch());
+  run(`{
+    const previous=JSON.parse(localStorage.getItem(MATCH_STORAGE_KEY));
+    previous.engineVersion='2026-11-03-resume-effects-ai';
+    localStorage.setItem(MATCH_STORAGE_KEY,JSON.stringify(previous));
+  }`);
   assert.ok(r.api.resumeMatch());
   assert.equal(r.api.state().yamiDifficulty,tier);
   r.api.finishMatch('you','Legacy test');
