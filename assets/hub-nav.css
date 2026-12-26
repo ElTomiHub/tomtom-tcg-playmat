@@ -1,0 +1,27 @@
+/* Shared menu used by index.html and pokedex.html */
+#hubNav { margin:0; border:0; box-sizing:border-box; justify-content:normal; position:fixed; z-index:9; left:0; right:0; bottom:0; display:flex; gap:4px; padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); background:#081425; font-family:Barlow,"Segoe UI",system-ui,sans-serif; }
+#hubNav a { box-sizing:border-box; padding:0; border:0; flex:1; min-width:0; min-height:54px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border-radius:10px; color:#a9bbd6; font-size:13px; font-weight:600; line-height:1.2; text-decoration:none; }
+#hubNav a:hover { color:#fff; }
+#hubNav a[aria-current] { background:#1d3a66; color:#fff; }
+#hubNav a:focus-visible { outline:3px solid #f5c75c; outline-offset:-3px; }
+#hubNav svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#hubNav .hub-nav-logo { display:none; }
+html.has-hub-nav { --hub-nav-h:calc(68px + env(safe-area-inset-bottom)); --hub-nav-w:0px; }
+html[data-hub-view="match"] #hubNav { display:none; }
+@media (min-width:860px), (orientation:landscape) and (max-height:570px) {
+  html.has-hub-nav { --hub-nav-h:0px; --hub-nav-w:96px; }
+  #hubNav { right:auto; top:0; width:96px; box-sizing:border-box; flex-direction:column; padding:16px 10px; overflow-y:auto; }
+  #hubNav a { flex:none; min-height:62px; }
+  #hubNav .hub-nav-logo { display:block; min-height:0; margin:0 auto 16px; }
+  #hubNav .hub-nav-logo img { display:block; width:56px; height:56px; }
+}
+@media (orientation:landscape) and (max-height:570px) {
+  html.has-hub-nav { --hub-nav-w:76px; }
+  #hubNav { width:76px; padding:8px 6px 8px max(6px,env(safe-area-inset-left)); gap:2px; }
+  #hubNav a { min-height:0; flex:1; font-size:12px; }
+  #hubNav .hub-nav-logo { display:none; }
+}
+@media print { #hubNav { display:none; } }
+/* pokedex.html keeps its own layout and only makes room for the menu. */
+html.has-hub-nav:not([data-hub-ui]) body { padding-left:var(--hub-nav-w); padding-bottom:var(--hub-nav-h); }
+html.has-hub-nav:not([data-hub-ui]) .collection-actions { bottom:calc(var(--hub-nav-h) + 14px); }

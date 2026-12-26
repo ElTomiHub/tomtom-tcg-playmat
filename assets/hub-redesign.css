@@ -1,0 +1,484 @@
+/* Hub redesign. Loaded after playmat.css and scoped to html[data-hub-ui], so removing the
+   attribute (or this file and hub-redesign.js) restores the previous interface. */
+@font-face { font-family:"Barlow"; src:url("fonts/barlow-400.woff2") format("woff2"); font-weight:400 500; font-display:swap; }
+@font-face { font-family:"Barlow"; src:url("fonts/barlow-600.woff2") format("woff2"); font-weight:600; font-display:swap; }
+@font-face { font-family:"Barlow"; src:url("fonts/barlow-700.woff2") format("woff2"); font-weight:700 900; font-display:swap; }
+@font-face { font-family:"Barlow Condensed"; src:url("fonts/barlow-condensed-700.woff2") format("woff2"); font-weight:600 900; font-display:swap; }
+@font-face { font-family:"Doto"; src:url("fonts/doto-900.woff2") format("woff2"); font-weight:900; font-display:swap; }
+
+html[data-hub-ui] {
+  --ui-ground:#0b1a30; --ui-deep:#081425; --ui-panel:#14294a; --ui-panel-2:#0f2140; --ui-button:#1d3a66; --ui-button-2:#28508c;
+  --ui-text:#f3f0e6; --ui-soft:#c3d3ea; --ui-dim:#a9bbd6; --ui-gold:#f5c75c; --ui-ink:#14213a; --ui-you:92 208 245; --ui-yami:255 154 138;
+  --ui-condensed:"Barlow Condensed","Arial Narrow",sans-serif;
+  background:var(--ui-ground);
+}
+html[data-hub-ui] body { font-family:Barlow,"Segoe UI",system-ui,sans-serif; background:var(--ui-ground); color:var(--ui-text); }
+html[data-hub-ui] :is(button,input,select,textarea) { font-family:inherit; }
+html[data-hub-ui] :focus-visible { outline:3px solid var(--ui-gold); outline-offset:2px; }
+html[data-hub-ui] .panel-kicker { display:none; }
+
+/* ---------- Match shell ---------- */
+html[data-hub-ui][data-hub-view="match"] :is(.topbar,#reportProblemBtn) { display:none; }
+html[data-hub-ui][data-hub-view="match"] body { overflow:hidden; }
+html[data-hub-ui][data-hub-view="match"] .app-shell { display:flex; flex-direction:column; width:100%; max-width:none; height:100dvh; margin:0; padding:12px; box-sizing:border-box; overflow:hidden; }
+html[data-hub-ui] #matchLayout:not(.app-hidden) { flex:1; min-height:0; height:auto; margin:0; }
+html[data-hub-ui] #matchLayout .panel-divider::after,html[data-hub-ui] #matchLayout .panel-divider::before { background:#3d5f92; border-color:transparent; }
+html[data-hub-ui] #matchLayout[data-inspector="hidden"] :is(#cardInspectorPanel,#inspectorPanelDivider) { display:none; }
+html[data-hub-ui] #matchLayout[data-inspector="hidden"][data-panel-mode="columns"] { grid-template-columns:minmax(0,1fr) 10px var(--history-width); }
+html[data-hub-ui] #matchLayout[data-inspector="hidden"][data-panel-mode="columns"].history-hidden { grid-template-columns:minmax(0,1fr); }
+
+/* Buttons inside the match */
+html[data-hub-ui] #matchLayout .btn { border:0; border-radius:10px; background:var(--ui-button); color:var(--ui-text); font-size:15px; font-weight:600; letter-spacing:0; text-transform:none; box-shadow:none; }
+html[data-hub-ui] #matchLayout .btn:hover:not(:disabled) { background:var(--ui-button-2); }
+html[data-hub-ui] #matchLayout .btn.primary { background:var(--ui-gold); color:var(--ui-ink); }
+html[data-hub-ui] #matchLayout .btn:disabled { opacity:1; color:#8fa3c2; background:#14294a; }
+
+/* ---------- Mat ---------- */
+html[data-hub-ui] #matchLayout #playmatPanel {
+  --bh:clamp(108px,15.8dvh,196px); --bw:calc(var(--bh)*.716); --hand-card-height:clamp(126px,17dvh,208px); --hand-card-width:calc(var(--hand-card-height)*.716);
+  display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:44px minmax(0,1fr) auto auto; gap:10px 12px;
+  grid-template-areas:"head head" "field field" "title controls" "hand hand"; min-width:0; min-height:0; height:100%; position:relative;
+}
+html[data-hub-ui] #matchLayout #playmatPanel :is(.board-wrap,.hand-panel) { display:contents; }
+html[data-hub-ui] #matchLayout #playmatPanel .match-heading { grid-area:head; display:flex; align-items:center; gap:8px; min-width:0; height:44px; margin:0; padding:0; background:none; border:0; }
+html[data-hub-ui] #matchLayout #playmatPanel .match-heading .btn { flex:none; height:44px; min-height:44px; padding:0 14px; display:inline-flex; align-items:center; justify-content:center; }
+html[data-hub-ui] #matchLayout #playmatPanel .match-heading .btn[hidden] { display:none; }
+html[data-hub-ui] #matchLayout #playmatPanel #matchMenuBtn { width:44px; padding:0; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-header { flex:1; min-width:0; display:flex; align-items:center; gap:14px; height:44px; }
+html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status { flex:0 1 auto; max-width:46%; min-width:0; width:auto; height:auto; min-height:0; display:block; padding:0 4px; border:0; background:none; color:var(--ui-text); }
+html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status strong { display:block; font-family:var(--ui-condensed); font-size:24px; line-height:1.05; font-weight:700; letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:inherit; }
+html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status span { display:block; font-size:13px; line-height:1.2; color:var(--ui-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html[data-hub-ui] #matchLayout #playmatPanel .autosave-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+/* LED board */
+html[data-hub-ui] #matchLayout #playmatPanel .arena-ribbon { flex:1; min-width:0; height:44px; min-height:0; padding:0; border:2px solid #2c5f8c; border-radius:6px; background:#04080f; color:#8fe6ff; font:900 24px/1 Doto,"Courier New",monospace; letter-spacing:.02em; text-transform:uppercase; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-ribbon[hidden] { display:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-header:has([data-turn="codex"]) .arena-ribbon { border-color:#a04848; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-ribbon :is(.arena-sponsor,.arena-sponsor strong) { color:#ffc84a; font:inherit; letter-spacing:inherit; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-ko { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:14px; background:#04080f; color:#fff3c4; font:inherit; border:0; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-ko[hidden] { display:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-ko :is(strong,small) { font:inherit; color:inherit; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-ko > strong { color:#ff9a8a; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-ko > span { display:flex; gap:14px; min-width:0; overflow:hidden; white-space:nowrap; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-ko small { color:#8fe6ff; }
+html[data-hub-ui] #matchLayout #playmatPanel #arenaShout { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:0 10px; background:#04080f; color:#fff3c4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:auto; }
+html[data-hub-ui] #matchLayout #playmatPanel #arenaShout[hidden] { display:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-ribbon:has(#arenaShout:not([hidden])) { border-color:var(--ui-gold); }
+
+/* Field and the two sides */
+html[data-hub-ui] #matchLayout #playmatPanel .field { grid-area:field; container:playmat-field / size; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; gap:10px; min-height:0; margin:0; padding:0; border:0; background:none; overflow:visible; }
+html[data-hub-ui] #matchLayout #playmatPanel .player-row { position:relative; isolation:isolate; display:block; margin:0; padding:8px 12px; border:0; border-radius:12px; background:#112a49; box-shadow:none; overflow:visible; }
+html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent { background:#2a1e33; padding-top:4px; }
+html[data-hub-ui] #matchLayout #playmatPanel .player-row::before { content:""; position:absolute; z-index:-1; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .7s ease; background:rgb(var(--ui-you)/.24); box-shadow:inset 0 0 34px rgb(var(--ui-you)/.4),0 0 18px rgb(var(--ui-you)/.35); }
+html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent::before { background:rgb(var(--ui-yami)/.26); box-shadow:inset 0 0 34px rgb(var(--ui-yami)/.4),0 0 18px rgb(var(--ui-yami)/.35); }
+html[data-hub-ui] #matchLayout #playmatPanel .player-row[data-turn-lit="true"]::before { opacity:1; }
+html[data-hub-ui] #matchLayout #playmatPanel .zone { padding:0; border:0; background:none; box-shadow:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .zone-title { font-family:inherit; font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--ui-soft); }
+html[data-hub-ui] #matchLayout #playmatPanel :is(.battle-active,.battle-stadium) > .zone-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+html[data-hub-ui] #matchLayout #playmatPanel .empty-slot { border:2px dashed #5b7299; border-radius:7px; background:none; color:var(--ui-dim); font-size:13px; font-weight:500; }
+html[data-hub-ui] #matchLayout #playmatPanel .slot-card { border-radius:7px; }
+html[data-hub-ui] #matchLayout #playmatPanel .bench-grid { --bench-card-height:var(--bh); --bench-card-width:var(--bw); display:flex; justify-content:center; align-items:center; gap:8px; width:100%; }
+
+/* Active Pokémon */
+html[data-hub-ui] #matchLayout #playmatPanel .battle-center { position:relative; isolation:isolate; container-type:size; display:flex; align-items:center; justify-content:center; gap:20px; min-height:112px; height:auto; margin:0; padding:12px; border:0; border-radius:12px; background:#112442; box-shadow:none; overflow:hidden; --active-card-height:min(100cqh,400px,calc((100cqw - 150px)*.62)); --active-card-width:calc(var(--active-card-height)*.716); }
+html[data-hub-ui] #matchLayout #playmatPanel .battle-center::before,html[data-hub-ui] #matchLayout #playmatPanel .battle-center::after { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; opacity:0; transition:opacity .7s ease; }
+html[data-hub-ui] #matchLayout #playmatPanel .battle-center::before { background:linear-gradient(180deg,rgb(var(--ui-yami)/.34),rgb(var(--ui-yami)/0) 72%); }
+html[data-hub-ui] #matchLayout #playmatPanel .battle-center::after { background:linear-gradient(0deg,rgb(var(--ui-you)/.34),rgb(var(--ui-you)/0) 72%); }
+html[data-hub-ui] #matchLayout #playmatPanel #codexRow[data-turn-lit="true"] ~ .battle-center::before,
+html[data-hub-ui] #matchLayout #playmatPanel .field:has(#youRow[data-turn-lit="true"]) .battle-center::after { opacity:1; }
+html[data-hub-ui] #matchLayout #playmatPanel .battle-active { position:relative; flex:none; display:flex; align-items:center; justify-content:center; width:auto; height:auto; min-width:0; min-height:0; }
+html[data-hub-ui] #matchLayout #playmatPanel .battle-active > :is(.slot-card,.empty-slot,.face-down-card) { flex:none; width:var(--active-card-width); height:var(--active-card-height); max-height:none; min-height:0; }
+html[data-hub-ui] #matchLayout #playmatPanel .battle-active > .pokemon-card-stack { --bench-card-width:var(--active-card-width); --bench-card-height:var(--active-card-height); }
+html[data-hub-ui] #matchLayout #playmatPanel .battle-stadium { flex:none; display:grid; place-items:center; width:auto; }
+html[data-hub-ui] #matchLayout #playmatPanel :is(.stadium-slot,.stadium-slot .slot-card,.stadium-slot .empty-slot) { width:min(84px,calc(var(--active-card-width)*.7)); height:auto; aspect-ratio:63/88; min-height:0; }
+
+/* Crowd: each fan is one sprite; Codex's wave and cheer still animate the spans. */
+html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd { position:absolute; z-index:-1; inset:12px; display:flex; justify-content:space-between; opacity:.82; pointer-events:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd > div { width:max(16px,calc((100cqw - 2*var(--active-card-width) - 170px)/2)); min-width:0; height:100%; padding:0; display:grid; grid-template-columns:repeat(auto-fill,45px); grid-auto-rows:39px; justify-content:center; align-content:end; gap:0; overflow:hidden; border-radius:6px; background:repeating-linear-gradient(0deg,#1b385c 0 15px,#2c5380 15px 18px,#142a47 18px 39px); mask-image:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd span { width:45px; height:45px; margin-top:-6px; clip-path:none; transform:none; background:var(--fan) center/100% 100% no-repeat; image-rendering:pixelated; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd[data-cheer] span { background-image:var(--fan-up); }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd span::after { content:none; }
+
+/* Hand */
+html[data-hub-ui] #matchLayout #playmatPanel .hand-head { grid-area:title; display:flex; align-items:center; justify-content:flex-start; gap:14px; min-width:0; padding:0; border:0; background:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-title { flex:0 1 auto; font-size:17px; font-weight:700; letter-spacing:0; color:var(--ui-text); }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-title small { font-size:15px; letter-spacing:0; color:var(--ui-soft); }
+html[data-hub-ui] #matchLayout #playmatPanel #toggleHandSizeBtn { display:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .lower-controls { grid-area:controls; display:flex; align-items:center; justify-content:flex-end; gap:14px; min-width:0; margin:0; padding:0; border:0; background:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .turn-action-status { font-size:14px; color:var(--ui-soft); min-width:0; }
+html[data-hub-ui] #matchLayout #playmatPanel .action-buttons { display:flex; gap:8px; flex:none; }
+html[data-hub-ui] #matchLayout #playmatPanel :is(.action-buttons,.hand-head) .btn { min-height:44px; padding:0 16px; font-size:16px; }
+html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .btn.primary { min-width:150px; font-size:17px; font-weight:700; }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards { grid-area:hand; display:flex; align-items:flex-end; justify-content:safe center; gap:8px; height:auto; min-height:var(--hand-card-height); margin:0; padding:8px 4px 0; overflow-x:auto; overflow-y:hidden; border:0; background:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card { flex:0 0 var(--hand-card-width); width:var(--hand-card-width); height:var(--hand-card-height); min-height:0; border:0; border-radius:8px; }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card .card-art { inset:0; width:100%; height:100%; object-fit:fill; }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card.selected { transform:translateY(-8px); box-shadow:0 0 0 3px var(--ui-gold); }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card .card-kind { display:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card .card-label { font-size:13px; font-weight:600; }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card.hand-stack-copy { margin-inline-start:calc(var(--hand-card-width)*-.72); }
+html[data-hub-ui] #matchLayout #playmatPanel :is(.slot-card.selected,.hand-preview-target) { box-shadow:0 0 0 3px var(--ui-gold),0 0 18px #f5c75c88; }
+
+/* Match menu */
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar { display:none; }
+html[data-hub-ui] #matchLayout[data-match-menu="open"] #playmatPanel .board-toolbar { position:absolute; z-index:12; left:0; top:52px; display:flex; flex-direction:column; align-items:stretch; gap:8px; width:min(330px,100%); max-height:calc(100dvh - 80px); height:auto; overflow-y:auto; box-sizing:border-box; padding:12px; border:0; border-radius:14px; background:#1d3a66; box-shadow:0 14px 40px #040a14b0; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .btn { min-height:44px; background:var(--ui-panel); }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .btn.primary { background:var(--ui-text); color:var(--ui-ground); }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .toolbar-left { order:1; display:flex; align-items:center; gap:6px; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .toolbar-label { flex:1; font-size:16px; font-weight:400; letter-spacing:0; text-transform:none; color:var(--ui-text); }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .font-size-control { order:2; display:flex; align-items:center; gap:6px; padding:0; border:0; background:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .font-size-control > span { flex:1; font-size:0; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .font-size-control > span::before { content:"Text size"; font-size:16px; font-weight:400; letter-spacing:0; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .font-size-button { width:44px; height:44px; border:0; border-radius:10px; background:var(--ui-panel); color:var(--ui-text); font-size:16px; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar output { min-width:46px; text-align:center; font-size:15px; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .playmat-settings { order:3; position:static; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .playmat-settings > summary { display:flex; align-items:center; justify-content:flex-start; list-style:none; padding:0 14px; cursor:pointer; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .playmat-settings-panel { position:static; width:auto; margin-top:8px; padding:10px; border:0; border-radius:10px; background:var(--ui-panel-2); box-shadow:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .match-end-controls { order:4; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .match-end-controls .btn { display:block; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar #forfeitMatchBtn:not(:disabled) { color:#ffb3aa; }
+
+/* ---------- Side panels ---------- */
+html[data-hub-ui] #matchLayout :is(#cardInspectorPanel,#matchActivityPanel) { min-height:0; border:0; border-radius:14px; background:var(--ui-panel); box-shadow:none; padding:12px 14px 14px; color:var(--ui-text); }
+html[data-hub-ui] #matchLayout .side-panel-heading { border:0; margin:0; padding:0 0 6px; min-height:44px; display:flex; align-items:center; justify-content:space-between; }
+html[data-hub-ui] #matchLayout :is(.side-panel-heading,.log-heading) h2 { margin:0; font-family:var(--ui-condensed); font-size:26px; line-height:1.05; font-weight:700; letter-spacing:0; }
+html[data-hub-ui] #matchLayout .side-panel-heading .btn { min-height:44px; padding:0 14px; }
+html[data-hub-ui] #matchLayout .font-size-control { border:0; background:none; }
+html[data-hub-ui] #matchLayout :is(#cardDetailStatus,#logCount) { font-size:13px; color:var(--ui-soft); }
+html[data-hub-ui] #matchLayout .panel-layout-tools { display:none; }
+html[data-hub-ui] #matchLayout #cardInspector { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:0; border:0; background:none; }
+html[data-hub-ui] #matchLayout .inspector-card-heading { padding:0; }
+html[data-hub-ui] #matchLayout .inspector-owner { font-size:14px; letter-spacing:0; text-transform:none; font-weight:400; color:var(--ui-soft); }
+html[data-hub-ui] #matchLayout .inspector-name { display:block; font-family:var(--ui-condensed); font-size:28px; line-height:1.05; font-weight:700; color:var(--ui-text); }
+html[data-hub-ui] #matchLayout .inspector-card-heading small { font-size:14px; color:var(--ui-soft); }
+html[data-hub-ui] #matchLayout .inspector-zoom-button { display:none; }
+html[data-hub-ui] #matchLayout .inspector-flip { flex:none; display:flex; flex-direction:column; gap:12px; height:auto; min-height:0; transform:none; perspective:none; }
+html[data-hub-ui] #matchLayout .inspector-flip > .inspector-face { position:relative; inset:auto; transform:none; backface-visibility:visible; visibility:visible; opacity:1; transition:none; width:100%; height:auto; min-height:0; border:0; background:none; box-shadow:none; padding:0; overflow:visible; }
+html[data-hub-ui] #matchLayout .inspector-flip > .inspector-artwork { align-self:center; width:min(100%,220px,30dvh); aspect-ratio:63/88; border-radius:10px; overflow:hidden; cursor:zoom-in; pointer-events:auto; }
+html[data-hub-ui] #matchLayout .inspector-artwork .inspector-art { width:100%; height:100%; max-height:none; object-fit:contain; }
+html[data-hub-ui] #matchLayout .inspector-flip-hint { font-size:0; padding:4px 8px; border:0; border-radius:6px; background:#0b1a30d9; }
+html[data-hub-ui] #matchLayout .inspector-flip-hint::before { content:"Zoom"; font-size:13px; font-weight:600; color:var(--ui-text); }
+html[data-hub-ui] #matchLayout .inspector-details-bar { display:none; }
+html[data-hub-ui] #matchLayout .inspector-details-scroll { height:auto; max-height:none; overflow:visible; padding:0; }
+html[data-hub-ui] #matchLayout .inspector-live-details { font-size:calc(14px*var(--card-font-scale,1)); line-height:1.4; }
+html[data-hub-ui] #matchLayout .ui-hp { display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:2px 8px; margin-bottom:10px; font-size:15px; color:var(--ui-soft); }
+html[data-hub-ui] #matchLayout .ui-hp strong { font-family:var(--ui-condensed); font-size:26px; line-height:1.1; color:var(--ui-text); }
+html[data-hub-ui] #matchLayout .ui-hp-track { grid-column:1/-1; height:10px; border-radius:5px; background:var(--ui-ground); overflow:hidden; }
+html[data-hub-ui] #matchLayout .ui-hp-track i { display:block; height:100%; width:var(--hp); background:var(--hp-color); }
+html[data-hub-ui] #matchLayout .ui-hp + * .inspector-vital-row:first-child:has(.damage) { display:none; }
+
+html[data-hub-ui] #matchLayout .chat-card { margin:0; padding:10px 12px; border:0; border-radius:12px; background:#1a335c; }
+html[data-hub-ui] #matchLayout .yami-portrait { width:84px; height:auto; }
+html[data-hub-ui] #matchLayout .yami-duelist { gap:12px; align-items:center; }
+html[data-hub-ui] #matchLayout .yami-speech { padding:0; border:0; background:none; font-size:16px; line-height:1.35; color:var(--ui-text); }
+html[data-hub-ui] #matchLayout .yami-speech::before,html[data-hub-ui] #matchLayout .yami-speech::after { content:none; }
+html[data-hub-ui] #matchLayout .yami-dialogue > strong { font-size:17px; color:var(--ui-text); }
+html[data-hub-ui] #matchLayout .local-ai-toggle { display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; min-height:44px; margin:0; padding:0; border:0; background:none; font-size:16px; }
+html[data-hub-ui] #matchLayout .local-ai-toggle strong { font-weight:400; font-size:16px; }
+html[data-hub-ui] #matchLayout .local-ai-toggle input { width:24px; height:24px; accent-color:var(--ui-gold); }
+html[data-hub-ui] #matchLayout .log-heading { margin:10px 0 4px; padding:0; border:0; }
+html[data-hub-ui] #matchLayout .log-list { border:0; background:none; }
+
+/* ---------- Action pop-up ---------- */
+html[data-hub-ui] #cardActionMenu { z-index:20; width:min(var(--card-menu-width,250px),250px,calc(100vw - 20px)); display:flex; flex-direction:column; gap:8px; padding:10px; border:0; border-radius:14px; background:#f3f0e6; color:var(--ui-ink); box-shadow:0 14px 40px #040a14b0; }
+html[data-hub-ui] #cardActionMenu[hidden] { display:none; }
+html[data-hub-ui] #cardActionMenu .card-action-menu-head { order:9; gap:8px; }
+html[data-hub-ui] #cardActionMenu :is(#closeCardActionMenu,#cardMenuDetailsBtn) { flex:1; min-height:40px; border:0; background:none; color:var(--ui-ink); font-size:15px; font-weight:600; text-decoration:underline; }
+html[data-hub-ui] #cardActionMenu #closeCardActionMenu { font-size:0; }
+html[data-hub-ui] #cardActionMenu #closeCardActionMenu::before { content:"Close"; font-size:15px; }
+html[data-hub-ui] #cardActionMenu #selectionHint,html[data-hub-ui] #cardActionMenu .attack-panel-heading { display:none; }
+html[data-hub-ui] #cardActionMenu .dock-card-buttons,html[data-hub-ui] #cardActionMenu .attack-options { display:grid; gap:8px; }
+html[data-hub-ui] #cardActionMenu .attack-panel { order:-1; padding:0; border:0; background:none; }
+html[data-hub-ui] #cardActionMenu .attack-panel[hidden] { display:none; }
+html[data-hub-ui] #cardActionMenu .dock-card-buttons .btn { min-height:46px; padding:8px 12px; border:0; border-radius:10px; background:#dcd7c8; color:var(--ui-ink); font-size:16px; font-weight:700; text-align:left; white-space:normal; }
+html[data-hub-ui] #cardActionMenu .dock-card-buttons .btn[hidden] { display:none; }
+html[data-hub-ui] #cardActionMenu .dock-card-buttons :is(.attack-option:not([aria-disabled="true"]),#mobilePlayTrainerBtn,#playActiveBtn,#playBenchBtn,#attachBtn,#evolveBtn,#promoteBtn):not(:disabled) { background:var(--ui-gold); }
+html[data-hub-ui] #cardActionMenu .dock-card-buttons .btn:is(:disabled,[aria-disabled="true"]) { opacity:1; background:#e6e2d6; color:#5f6470; }
+html[data-hub-ui] #cardActionMenu .attack-option :is(strong,small,span) { color:inherit; }
+html[data-hub-ui] #cardActionMenu .attack-option strong { font-size:17px; }
+html[data-hub-ui] #cardActionMenu .attack-option-damage { font-family:var(--ui-condensed); font-size:24px; line-height:1; }
+html[data-hub-ui] #cardActionMenu .action-availability { color:#454c5c; font-size:14px; line-height:1.3; white-space:pre-line; }
+html[data-hub-ui] #cardMenuDetailsBtn { display:none; }
+
+/* ---------- Desktop piles ---------- */
+@media (min-width:1010px) and (min-height:571px), (min-width:1010px) and (pointer:fine) {
+  html[data-hub-ui] #matchLayout #playmatPanel .mat-layout { display:grid; grid-template-columns:calc(var(--bh)*.52) minmax(0,1fr) calc(var(--bh)*.52); grid-template-areas:"prizes bench piles"; align-items:center; gap:12px; height:auto; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .mat-layout { grid-template-areas:"piles bench prizes"; }
+  html[data-hub-ui] #matchLayout #playmatPanel .main-zones { grid-area:bench; min-width:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-piles { grid-area:piles; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; width:auto; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .side-piles { flex-direction:column-reverse; }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.side-piles,.side-prizes) .zone-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  html[data-hub-ui] #matchLayout #playmatPanel .pile-zone { position:relative; }
+  html[data-hub-ui] #matchLayout #playmatPanel .pile-card { height:calc(var(--bh)/2 - 2px); width:calc((var(--bh)/2 - 2px)*.716); min-height:0; border-radius:5px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-prizes { grid-area:prizes; display:grid; place-items:center; width:auto; height:auto; }
+  html[data-hub-ui] #matchLayout #playmatPanel .prize-display { display:block; }
+  html[data-hub-ui] #matchLayout #playmatPanel .prize-total { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .prize-grid { display:grid; grid-template-columns:repeat(2,auto); grid-template-rows:none; gap:4px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .prize-slot { height:calc((var(--bh) - 8px)/3); width:calc((var(--bh) - 8px)/3*.716); margin:0; translate:none; rotate:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .row-head { position:absolute; right:14px; top:6px; margin:0; padding:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow .row-head,html[data-hub-ui] #matchLayout #playmatPanel .mobile-yami-hand { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .row-deck-name { font-size:13px; color:#e3c9d2; white-space:nowrap; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent-hand-display:not(.revealed-hand) { display:flex; flex-direction:row-reverse; align-items:center; justify-content:center; gap:12px; height:36px; width:auto; margin:0 0 6px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent-hand-fan { flex:none; position:relative; display:flex; justify-content:center; align-items:flex-end; width:auto; max-width:none; height:36px; overflow:hidden; padding:0 8px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .hidden-hand-back { position:relative; inset:auto; flex:none; width:58px; height:81px; margin:0 -5px; transform:rotate(calc(var(--hand-angle)*-4)); border-radius:6px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent-hand-count { display:flex; align-items:baseline; gap:5px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent-hand-count strong { font-size:16px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent-hand-count small { font-size:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent-hand-count small::before { content:"in hand"; font-size:14px; letter-spacing:0; }
+}
+@media (min-width:1010px) and (max-height:800px) {
+  html[data-hub-ui] #matchLayout #playmatPanel { gap:8px 12px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .turn-action-status { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent-hand-display:not(.revealed-hand),html[data-hub-ui] #matchLayout #playmatPanel .opponent-hand-fan { height:26px; margin-bottom:3px; }
+}
+
+/* ---------- Phones and upright tablets ---------- */
+@media (max-width:1009px) {
+  html[data-hub-ui][data-hub-view="match"] .app-shell { padding:max(10px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom)); }
+  html[data-hub-ui] #matchLayout:not(.app-hidden) { display:block; position:relative; }
+  html[data-hub-ui] #matchLayout :is(.panel-divider,#cardInspectorPanel,#matchActivityPanel) { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel {
+    --bh:min(15.8dvh,calc((100vw - 46px)/5*1.396)); --hand-card-height:clamp(92px,13.6dvh,176px);
+    max-width:760px; margin:0 auto; grid-template-columns:minmax(0,1fr) minmax(0,2.7fr); grid-template-rows:auto minmax(0,1fr) auto auto; gap:7px 8px; grid-template-areas:"head head" "field field" "hand hand" "title controls";
+  }
+  html[data-hub-ui] #matchLayout #playmatPanel .match-heading { display:grid; height:auto; grid-template-columns:44px minmax(0,1fr) auto; grid-template-areas:"menu turn log" "led led led"; gap:7px 8px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .arena-header { display:contents; }
+  html[data-hub-ui] #matchLayout #playmatPanel #matchMenuBtn { grid-area:menu; }
+  html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status { grid-area:turn; max-width:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel #matchLogBtn { grid-area:log; }
+  html[data-hub-ui] #matchLayout #playmatPanel #showInspectorBtn { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .arena-ribbon { grid-area:led; height:34px; font-size:21px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .field { gap:7px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row,html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:6px 4px; padding:5px; }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.mat-layout,.side-piles,.row-head) { display:contents; }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.row-stats,.opponent-hand-display:not(.revealed-hand)) { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent-hand-display.revealed-hand { grid-column:1/-1; }
+  html[data-hub-ui] #matchLayout #playmatPanel .main-zones { grid-column:1/-1; grid-row:2; min-width:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .main-zones { grid-row:auto; order:1; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent :is(.mobile-yami-hand,.pile-zone,.side-prizes) { order:2; }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.mobile-yami-hand,.pile-zone,.side-prizes) { position:relative; grid-column:span 3; display:flex; flex-direction:row-reverse; align-items:center; justify-content:center; gap:4px; width:auto; height:30px; min-height:0; margin:0; padding:0 4px; border:0; border-radius:6px; background:#1f4a78; color:var(--ui-text); font-size:14px; font-weight:600; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent :is(.mobile-yami-hand,.pile-zone,.side-prizes) { background:#5a3654; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow :is(.pile-zone,.side-prizes) { grid-column:span 4; }
+  html[data-hub-ui] #matchLayout #playmatPanel .mobile-yami-hand { font-size:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .mobile-yami-hand::after { content:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .mobile-yami-hand::before { content:"Hand"; font-size:14px; width:auto; height:auto; border:0; background:none; box-shadow:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.pile-zone,.side-prizes) .zone-title { position:static; width:auto; height:auto; clip-path:none; font-size:14px; text-transform:capitalize; color:inherit; margin:0; padding:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-prizes .zone-title { text-transform:lowercase; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-prizes .zone-title::first-letter { text-transform:uppercase; }
+  html[data-hub-ui] #matchLayout #playmatPanel .pile-card { position:static; display:block; width:auto; height:auto; min-height:0; min-width:0; padding:0; border:0; background:none; box-shadow:none; overflow:visible; }
+  html[data-hub-ui] #matchLayout #playmatPanel .pile-card :is(img,.deck-pile-back,.discard-top-name,.discard-empty-pile) { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel button.pile-card::after { content:""; position:absolute; inset:-7px 0; }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.pile-count,.prize-total strong,.mobile-yami-hand strong) { position:static; display:inline; width:auto; min-width:0; height:auto; padding:0; border:0; background:none; box-shadow:none; color:var(--ui-text); font-family:var(--ui-condensed); font-size:18px; line-height:1; font-weight:700; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-prizes:not(.prizes-revealed) .prize-grid,html[data-hub-ui] #matchLayout #playmatPanel .prize-total small { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.prize-display,.prize-total) { position:static; display:block; width:auto; height:auto; padding:0; border:0; background:none; box-shadow:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-prizes.prizes-revealed { height:auto; grid-column:1/-1; }
+  html[data-hub-ui] #matchLayout #playmatPanel .bench-grid { gap:4px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .battle-center { gap:10px; padding:6px; --active-card-height:min(100cqh,265px,calc((100cqw - 122px)/2*1.396)); }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.stadium-slot,.stadium-slot .slot-card,.stadium-slot .empty-slot) { width:50px; font-size:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd { inset:6px 4px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd > div { width:16px; grid-template-columns:16px; grid-auto-rows:14px; background:repeating-linear-gradient(0deg,#1b385c 0 6px,#142a47 6px 14px); }
+  html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd span { width:16px; height:16px; margin-top:-2px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .hand-cards { justify-content:flex-start; padding-top:8px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .hand-title { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.hand-head,.hand-head-actions) { display:flex; width:100%; }
+  html[data-hub-ui] #matchLayout #playmatPanel .hand-head .btn { flex:1; padding:0 6px; min-height:48px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .turn-action-status { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons { flex:1; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .btn { flex:1; min-width:0; min-height:48px; padding:0 8px; white-space:nowrap; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons :is(.end-turn-group,#finishSetupBtn,#openingMulliganBtn) { flex:1.7; display:flex; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .btn[hidden] { display:none; }
+  /* Inspector and log slide over the mat. */
+  html[data-hub-ui] #matchLayout[data-mobile-panel]:not([data-mobile-panel=""])::before { content:""; position:fixed; inset:0; z-index:30; background:#040a1466; }
+  html[data-hub-ui] #matchLayout[data-mobile-panel="inspector"] #cardInspectorPanel,html[data-hub-ui] #matchLayout[data-mobile-panel="log"] #matchActivityPanel { position:fixed; z-index:31; inset:auto 0 0 0; display:flex; flex-direction:column; width:auto; max-width:760px; margin:0 auto; height:62dvh; max-height:none; box-sizing:border-box; border-radius:18px 18px 0 0; overflow:hidden; padding-bottom:max(14px,env(safe-area-inset-bottom)); }
+  html[data-hub-ui] #matchLayout[data-mobile-panel="log"] #matchActivityPanel { height:78dvh; }
+  html[data-hub-ui] #matchLayout #cardInspectorPanel .panel-layout-tools { position:absolute; right:14px; top:12px; display:block; margin:0; }
+  html[data-hub-ui] #matchLayout .panel-layout-tools :is(span,#resetPanelLayoutBtn) { display:none; }
+  html[data-hub-ui] #matchLayout .panel-layout-tools #closeMobileInspectorBtn { display:block; min-height:44px; padding:0 14px; }
+  html[data-hub-ui] #matchLayout #cardInspectorPanel .side-panel-heading { display:none; }
+  html[data-hub-ui] #matchLayout #cardInspectorPanel .inspector-card-heading { padding-right:90px; }
+  html[data-hub-ui] #matchLayout .inspector-flip { display:grid; grid-template-columns:118px minmax(0,1fr); gap:14px; align-items:start; }
+  html[data-hub-ui] #matchLayout .inspector-flip > .inspector-artwork { width:118px; align-self:start; }
+  html[data-hub-ui] #matchLayout #matchActivityPanel .side-panel-heading { min-height:44px; }
+  html[data-hub-ui] #cardMenuDetailsBtn { display:block; }
+}
+@media (max-width:1009px) and (max-height:739px) and (orientation:portrait) {
+  html[data-hub-ui] #matchLayout #playmatPanel { --bh:min(10.4dvh,calc((100vw - 46px)/5*1.396)); }
+  html[data-hub-ui] #matchLayout #playmatPanel .bench-grid { --bench-card-width:calc((100vw - 46px)/5); }
+  html[data-hub-ui] #matchLayout #playmatPanel .arena-ribbon { height:30px; font-size:19px; }
+}
+@media (min-width:601px) and (max-width:1009px) and (min-height:571px) {
+  html[data-hub-ui] #matchLayout #playmatPanel { grid-template-columns:minmax(0,1fr) minmax(0,3fr); }
+  html[data-hub-ui] #matchLayout #playmatPanel .battle-center { --active-card-height:min(100cqh,265px); }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.stadium-slot,.stadium-slot .slot-card,.stadium-slot .empty-slot) { width:84px; font-size:13px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd > div { width:max(16px,calc((100cqw - 2*var(--active-card-width) - 130px)/2)); grid-template-columns:repeat(auto-fill,45px); grid-auto-rows:39px; background:repeating-linear-gradient(0deg,#1b385c 0 15px,#2c5380 15px 18px,#142a47 18px 39px); }
+  html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd span { width:45px; height:45px; margin-top:-6px; }
+}
+
+/* ---------- Phone held sideways: the match turns with it ---------- */
+@media (orientation:landscape) and (max-height:570px) and (pointer:coarse) {
+  html[data-hub-ui][data-hub-view="match"] .app-shell { padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left)); }
+  html[data-hub-ui] #matchLayout #playmatPanel { --hand-card-height:92px; max-width:none; grid-template-columns:122px minmax(0,1fr) auto 122px; grid-template-rows:44px minmax(0,1fr) auto; gap:6px; grid-template-areas:"opp head head you" "opp center center you" "opp hand controls you"; }
+  html[data-hub-ui] #matchLayout #playmatPanel .field { display:contents; }
+  html[data-hub-ui] #matchLayout #playmatPanel .match-heading { display:flex; height:44px; gap:6px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .arena-header { display:flex; }
+  html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  html[data-hub-ui] #matchLayout #playmatPanel .arena-ribbon { height:44px; font-size:22px; }
+  html[data-hub-ui] #matchLayout #playmatPanel #codexRow { grid-area:opp; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow { grid-area:you; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row,html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent { grid-template-columns:1fr 1fr; grid-template-rows:auto minmax(0,1fr); align-content:start; gap:4px; min-height:0; overflow:hidden; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row::after { grid-column:1/-1; grid-row:1; content:"Toma"; padding:0 3px; font-size:14px; font-weight:700; line-height:18px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent::after { content:"Yami"; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow[data-turn-lit="true"]::after { content:"Toma, your turn"; }
+  html[data-hub-ui] #matchLayout #playmatPanel #codexRow[data-turn-lit="true"]::after { content:"Yami’s turn"; }
+  html[data-hub-ui] #matchLayout #playmatPanel .main-zones,html[data-hub-ui] #matchLayout #playmatPanel .opponent .main-zones { grid-column:1/-1; grid-row:2; order:0; min-height:0; height:100%; }
+  html[data-hub-ui] #matchLayout #playmatPanel .bench-zone { height:100%; }
+  html[data-hub-ui] #matchLayout #playmatPanel .bench-grid { --bench-card-width:112px; --bench-card-height:100%; flex-direction:column; height:100%; gap:4px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .bench-grid > * { flex:1 1 0; min-height:0; width:100%; max-width:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .bench-grid .slot-card .card-art { object-fit:cover; object-position:50% 18%; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow :is(.pile-zone,.side-prizes),html[data-hub-ui] #matchLayout #playmatPanel :is(.mobile-yami-hand,.pile-zone,.side-prizes) { grid-column:auto; height:22px; font-size:12px; padding:0 2px; }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.pile-zone,.side-prizes) .zone-title,html[data-hub-ui] #matchLayout #playmatPanel .mobile-yami-hand::before { font-size:12px; }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.pile-count,.prize-total strong,.mobile-yami-hand strong) { font-size:16px; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow .side-prizes { grid-column:1/-1; }
+  html[data-hub-ui] #matchLayout #playmatPanel .battle-center { grid-area:center; height:auto; min-height:0; width:auto; --active-card-height:min(100cqh,calc((100cqw - 130px)/2*1.396)); }
+  html[data-hub-ui] #matchLayout #playmatPanel .battle-center::before { background:linear-gradient(90deg,rgb(var(--ui-yami)/.34),rgb(var(--ui-yami)/0) 62%); }
+  html[data-hub-ui] #matchLayout #playmatPanel .battle-center::after { background:linear-gradient(270deg,rgb(var(--ui-you)/.34),rgb(var(--ui-you)/0) 62%); }
+  html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd > div { width:max(16px,calc((100cqw - 2*var(--active-card-width) - 90px)/2)); grid-template-columns:repeat(auto-fill,30px); grid-auto-rows:26px; background:repeating-linear-gradient(0deg,#1b385c 0 10px,#142a47 10px 26px); }
+  html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd span { width:30px; height:30px; margin-top:-4px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .hand-head { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .hand-cards { display:flex; padding:4px 3px 0; min-height:0; height:100px; box-sizing:border-box; }
+  html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card { flex:0 0 66px; width:66px; height:92px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card.selected { transform:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card.hand-stack-copy { margin-inline-start:-46px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .lower-controls { width:100px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons { flex-direction:column; gap:5px; height:98px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .btn { flex:1 1 0; min-height:0; width:100%; font-size:15px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons :is(.end-turn-group,#finishSetupBtn,#openingMulliganBtn) { flex:1.4 1 0; white-space:normal; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons #lineStamp { display:none; }
+  html[data-hub-ui] #matchLayout[data-mobile-panel="inspector"] #cardInspectorPanel { inset:0 auto 0 0; width:min(400px,60vw); height:auto; border-radius:0; margin:0; }
+  html[data-hub-ui] #matchLayout[data-mobile-panel="log"] #matchActivityPanel { inset:0 0 0 auto; width:min(360px,60vw); height:auto; border-radius:0; margin:0; overflow-y:auto; }
+  html[data-hub-ui] #matchLayout[data-match-menu="open"] #playmatPanel .board-toolbar { left:128px; top:50px; max-height:calc(100dvh - 66px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.player-row,.battle-center)::before,html[data-hub-ui] #matchLayout #playmatPanel .battle-center::after { transition:none; }
+}
+
+/* ---------- Corrections over phone and container rules in playmat.css ---------- */
+html[data-hub-ui][data-hub-view="match"] :is(.topbar,#reportProblemBtn) { display:none !important; }
+html[data-hub-ui] #matchLayout #playmatPanel { grid-template-columns:auto minmax(0,1fr); --hh:clamp(104px,17dvh,208px); --hw:calc(var(--hh)*.716); }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-title { white-space:nowrap; }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards { min-height:0; height:calc(var(--hh) + 10px); }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card { flex:0 0 var(--hw); width:var(--hw); height:var(--hh); }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card.hand-stack-copy { margin-inline-start:calc(var(--hw)*-.72); }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card .card-label { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:3px 4px; line-height:1.2; }
+html[data-hub-ui] #matchLayout #playmatPanel .bench-grid .card-art { object-fit:cover; object-position:50% 0; }
+html[data-hub-ui] #matchLayout[data-panel-mode="columns"]:not(.history-hidden) #playmatPanel #matchLogBtn { display:none; }
+html[data-hub-ui] #matchLayout #cardDetailStatus { display:none; }
+html[data-hub-ui] #matchLayout #cardInspectorPanel .side-heading-tools { display:flex; flex-direction:row; align-items:center; gap:6px; }
+html[data-hub-ui] #matchLayout .inspector-flip > .inspector-artwork { flex:none; display:block; height:auto; max-height:none; max-width:none; }
+html[data-hub-ui] #matchLayout .inspector-artwork .inspector-art { position:absolute; inset:0; max-width:none; }
+html[data-hub-ui] #matchLayout .inspector-artwork .inspector-flip-hint { position:absolute; right:6px; bottom:6px; }
+html[data-hub-ui] #matchLayout .inspector-flip:has(.ui-hp) .inspector-vital-row:has(.damage) { display:none; }
+html[data-hub-ui] #matchLayout .inspector-vitals { padding:0; border:0; background:none; box-shadow:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .player-row .mat-layout { width:100%; box-sizing:border-box; padding:0; margin:0; }
+@media (min-width:1010px) { html[data-hub-ui] #matchLayout #playmatPanel .player-row > .row-head { min-height:0; height:auto; } html[data-hub-ui] #matchLayout #playmatPanel .battle-center { min-height:132px; } }
+@media (min-width:1010px) and (max-height:800px) { html[data-hub-ui] #matchLayout #playmatPanel { --bh:clamp(92px,14dvh,112px); --hh:clamp(96px,15dvh,120px); } html[data-hub-ui] #matchLayout #playmatPanel .battle-center { padding:8px 12px; } }
+@media (max-width:1009px) {
+  html[data-hub-ui] #matchLayout #playmatPanel { grid-template-columns:minmax(0,1fr) minmax(0,2.7fr); --hh:clamp(92px,13.6dvh,176px); }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row,html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent { grid-template:auto auto / repeat(12,minmax(0,1fr)); }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.pile-zone,.side-prizes,.mobile-yami-hand,.main-zones) { order:0 !important; align-self:auto; justify-self:stretch; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .main-zones { grid-area:1/1/2/13; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .mobile-yami-hand { grid-area:2/1/3/4; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .pile-zone:first-child { grid-area:2/4/3/7; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .pile-zone:last-child { grid-area:2/7/3/10; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .side-prizes { grid-area:2/10/3/13; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent:has(.revealed-hand) { grid-template-rows:auto auto auto; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .revealed-hand { grid-area:3/1/4/13; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow .pile-zone:first-child { grid-area:1/1/2/5; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow .pile-zone:last-child { grid-area:1/5/2/9; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow .side-prizes { grid-area:1/9/2/13; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow .main-zones { grid-area:2/1/3/13; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-prizes .zone-title { font-size:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-prizes .zone-title::before { content:"Prizes"; font-size:14px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-prizes .zone-title::first-letter { text-transform:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .mobile-yami-hand::before { transform:none; rotate:none; translate:none; margin:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel :is(.pile-count,.prize-total strong,.mobile-yami-hand strong) { transform:none; translate:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel button.pile-card { display:flex; align-items:center; }
+  html[data-hub-ui] #matchLayout #playmatPanel .lost-zone-marker { inset:auto 2px -9px auto; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons :is(#finishSetupBtn,#openingMulliganBtn)[hidden] { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons:has(#finishSetupBtn:not([hidden])) .end-turn-group,html[data-hub-ui] #matchLayout #playmatPanel .action-buttons:has(#openingMulliganBtn:not([hidden])) .end-turn-group { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .hand-head-actions { flex:1; margin:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card .card-label { font-size:11px; }
+}
+@media (orientation:landscape) and (max-height:570px) and (pointer:coarse) {
+  html[data-hub-ui] #matchLayout #playmatPanel { grid-template-columns:122px minmax(0,1fr) auto 122px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row,html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent { grid-template:auto minmax(0,1fr) auto auto / minmax(0,1fr) minmax(0,1fr); height:100%; box-sizing:border-box; width:122px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row::after { grid-area:1/1/2/3; position:static; inset:auto; border:0; background:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .main-zones,html[data-hub-ui] #matchLayout #playmatPanel #youRow .main-zones { grid-area:2/1/3/3; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .mobile-yami-hand { grid-area:3/1/4/2; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .pile-zone:first-child { grid-area:3/2/4/3; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .pile-zone:last-child { grid-area:4/1/5/2; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .side-prizes { grid-area:4/2/5/3; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow .pile-zone:first-child { grid-area:3/1/4/2; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow .pile-zone:last-child { grid-area:3/2/4/3; }
+  html[data-hub-ui] #matchLayout #playmatPanel #youRow .side-prizes { grid-area:4/1/5/3; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-prizes .zone-title::before { font-size:12px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .opponent .revealed-hand { display:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .bench-grid .slot-card,html[data-hub-ui] #matchLayout #playmatPanel .bench-grid .empty-slot { flex:1 1 0; width:100%; max-width:none; min-width:0; height:auto; min-height:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .bench-grid > .pokemon-card-stack { flex:1 1 0; width:100%; height:auto; min-height:0; }
+}
+html[data-hub-ui][data-hub-view="match"] .app-shell { display:flex !important; flex-direction:column; height:100dvh !important; min-height:0 !important; max-height:none; }
+html[data-hub-ui] #matchLayout #playmatPanel :is(.hand-head,.hand-head-actions) { align-self:stretch; align-items:center; height:auto; min-height:44px; margin:0; }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-head .btn { margin:0; }
+html[data-hub-ui] #matchLayout #playmatPanel .turn-action-status { flex:0 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-line-clamp:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .lower-controls { height:auto; }
+@media (max-width:1500px) { html[data-hub-ui] #matchLayout #cardInspectorPanel .side-heading-tools .font-size-control { display:none; } }
+@media (max-width:1009px) {
+  html[data-hub-ui] #matchLayout:not(.app-hidden) { display:grid !important; grid-template:minmax(0,1fr) / minmax(0,1fr) !important; flex:1 1 0; min-height:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel { width:100%; box-sizing:border-box; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .btn.primary { min-width:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes > .zone-title { font-size:0 !important; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes > .zone-title::before { content:"Prizes"; font-size:14px; text-transform:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes :is(.prize-display,.prize-total,.prize-total strong) { position:static !important; inset:auto; transform:none; margin:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .mobile-yami-hand { font-size:0; overflow:hidden; }
+  html[data-hub-ui] #matchLayout .inspector-flip { justify-content:stretch; width:100%; }
+  html[data-hub-ui] #matchLayout .inspector-flip > .inspector-details-face { width:auto; min-width:0; }
+}
+@media (orientation:landscape) and (max-height:570px) and (pointer:coarse) {
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes > .zone-title::before { font-size:12px; }
+  html[data-hub-ui] #matchLayout .inspector-flip { grid-template-columns:100px minmax(0,1fr); }
+  html[data-hub-ui] #matchLayout .inspector-flip > .inspector-artwork { width:100px; }
+}
+@media (max-width:1009px) { html[data-hub-ui] #matchLayout #playmatPanel { grid-area:1/1/2/2; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes { grid-template-columns:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes > * { flex:none; width:auto; min-width:0; } }
+@media (min-width:1010px) { html[data-hub-ui] #matchLayout #playmatPanel #codexRow > .row-head { display:block; }
+  html[data-hub-ui] #matchLayout #playmatPanel .side-prizes { grid-template-columns:100%; justify-items:center; } }
+@media (orientation:landscape) and (max-height:570px) and (pointer:coarse) { html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .end-turn-group .btn { height:100%; } }
+@media (max-width:1700px) { html[data-hub-ui] #matchLayout #playmatPanel .turn-action-status { display:none; } }
+@media (min-width:1010px) and (max-height:800px) { html[data-hub-ui] #matchLayout #playmatPanel #codexRow > .row-head { display:none; } }
+@media (max-width:1009px) {
+  html[data-hub-ui][data-hub-view="match"] .app-shell { padding:max(10px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom)) !important; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes { gap:4px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes > .zone-title { display:block !important; gap:0; letter-spacing:0; width:auto !important; min-width:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes > .prize-display { display:block !important; position:static !important; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-total { position:static !important; translate:none; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons { gap:6px; min-width:0; }
+}
+@media (max-width:480px) { html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .btn { padding:0 4px; font-size:15px; } html[data-hub-ui] #matchLayout #playmatPanel .hand-head .btn { font-size:15px; } html[data-hub-ui] #matchLayout #playmatPanel { grid-template-columns:minmax(0,1fr) minmax(0,3.2fr); } }
+@media (orientation:landscape) and (max-height:570px) and (pointer:coarse) {
+  html[data-hub-ui][data-hub-view="match"] .app-shell { padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left)) !important; }
+  html[data-hub-ui] #matchLayout #playmatPanel { grid-template-columns:122px minmax(0,1fr) auto 122px; }
+}
+@media (min-width:1010px) {
+  html[data-hub-ui] #matchLayout[data-inspector="hidden"][data-panel-mode="columns"] #playmatPanel { grid-column:1; }
+  html[data-hub-ui] #matchLayout[data-inspector="hidden"][data-panel-mode="columns"] #historyPanelDivider { grid-column:2; }
+  html[data-hub-ui] #matchLayout[data-inspector="hidden"][data-panel-mode="columns"] #matchActivityPanel { grid-column:3; }
+}
+@media (max-width:1700px) { html[data-hub-ui] #matchLayout #playmatPanel #codexRow > .row-head { display:none; } }
+@media (max-width:1009px) { html[data-hub-ui] #matchLayout #playmatPanel #codexRow > .row-head { display:contents; }
+  html[data-hub-ui] #matchLayout #playmatPanel .action-buttons:has(:is(#finishSetupBtn,#openingMulliganBtn):not([hidden])) #undoBtn:disabled { display:none; } }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd > div { align-content:start; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd span { margin-top:0; margin-bottom:-6px; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .playmat-settings > summary { font-size:16px; }
+html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .btn:not([hidden]) { display:inline-flex; align-items:center; justify-content:center; text-align:center; line-height:1.15; }
+/* The lit side and the heading say whose turn it is, so the announcement stays for screen readers only. */
+html[data-hub-ui] #turnDoneBanner { position:absolute; width:1px; height:1px; min-width:0; padding:0; margin:0; overflow:hidden; clip-path:inset(50%); border:0; }
