@@ -358,6 +358,49 @@
   for (const type of ['pointerout','mouseout','focusout']) el('handCards').addEventListener(type, () => queueMicrotask(keepTargets));
   wrap('closeCardActionMenu', () => { if (!draggedHandCard) clearHandTargetPreview(); });
 
+  /* ---- The stadium around the mat ----
+     Everything here has a fixed place. Drawing happens on resize or a mood change, never during play. */
+  const matPanel = el('playmatPanel'), field = el('matchField'), centre = el('battleCenter');
+  const stadium = make('div', {id:'matStadium'}); stadium.setAttribute('aria-hidden', 'true'); matPanel.prepend(stadium);
+  const plate = make('div', {id:'yamiPlate'}); plate.innerHTML = '<i class="face yami"></i><span><strong>Yami</strong><small></small></span>'; menuButton.after(plate);
+  const score = make('div', {id:'prizeScreen'}); score.setAttribute('role', 'status');
+  score.innerHTML = '<small>Yami</small><b data-side="codex"></b><small>Prizes left</small><b data-side="you"></b><small>Toma</small>';
+  const pitchAction = make('div', {id:'pitchAction'}), lamps = make('div', {id:'turnLamps'}); lamps.setAttribute('role', 'status');
+  lamps.innerHTML = [['energy','Energy'], ['supporter','Supporter'], ['retreat','Retreat']].map(([key, label]) => `<span data-lamp="${key}"><i></i>${label}</span>`).join('');
+  const landmark = side => { const node = make('div', {className:'landmark'}); node.dataset.side = side; node.setAttribute('aria-hidden', 'true'); node.innerHTML = '<svg class="sculpture" viewBox="0 0 24 24"><use/></svg><span></span>'; return node; };
+  const marks = {you:landmark('you'), codex:landmark('codex')};
+  field.append(score, pitchAction, marks.codex, marks.you); el('handCards').closest('.hand-panel').prepend(lamps);
+  // End turn is the right-hand screen of the stadium when there is room for it.
+  const roomy = window.matchMedia('(min-width:1200px) and (min-height:571px)'), buttons = document.querySelector('.action-buttons'), turnControls = [el('openingMulliganBtn'), el('finishSetupBtn'), document.querySelector('.end-turn-group')];
+  const placeTurnControls = () => { (roomy.matches ? pitchAction : buttons).append(...turnControls); };
+  roomy.addEventListener('change', placeTurnControls); placeTurnControls();
+  let bowlKey = '';
+  const drawBowl = () => {
+    if (layout.classList.contains('app-hidden')) return;
+    const outer = stadium.getBoundingClientRect(), top = el('codexRow').getBoundingClientRect(), low = el('youRow').getBoundingClientRect(), w = Math.round(outer.width), h = Math.round(outer.height);
+    if (!w || !top.width) return;
+    const phone = w < 1000, pad = phone ? 5 : 10, box = {x:top.left - outer.left - pad, y:top.top - outer.top - pad, w:top.width + pad * 2, h:low.bottom - top.top + pad * 2, r:phone ? 26 : 58};
+    const key = [w, h, box.x, box.y, box.w, box.h, root.dataset.mood].map(value => typeof value === 'number' ? Math.round(value) : value).join(); if (key === bowlKey) return; bowlKey = key;
+    stadium.style.backgroundImage = hubStadium.bowl(w, h, box, phone ? {gap:10, start:22} : {gap:12, start:34});
+  };
+  let bowlTimer; const askBowl = () => { clearTimeout(bowlTimer); bowlTimer = setTimeout(drawBowl, 60); };
+  new ResizeObserver(askBowl).observe(matPanel); addEventListener('hubmood', drawBowl);
+  const set = (node, value) => { if (node.textContent !== String(value)) node.textContent = value; };
+  wrap('render', () => {
+    if (!game) return;
+    for (const side of ['you','codex']) {
+      const p = player(side), deck = registeredDecks.find(item => item.id === game.deckIds?.[side]), look = deck && window.hubDeckLook?.(deck), color = look?.color || '#64798e', row = el(side + 'Row');
+      if (row.style.getPropertyValue('--team') !== color) { row.style.setProperty('--team', color); marks[side].style.setProperty('--team', color); centre.style.setProperty('--team-' + side, color); marks[side].querySelector('use').setAttribute('href', '#lobby-' + (look?.symbol || 'colorless')); }
+      set(score.querySelector(`[data-side="${side}"]`), (p.prizes || []).filter(Boolean).length);
+    }
+    const hand = player('codex').hand.length; set(plate.querySelector('small'), hand + (hand === 1 ? ' card in hand' : ' cards in hand'));
+    const me = player('you'), mine = game.phase === 'play' && game.turn === 'you', free = {energy:mine && !me.energyAttachedThisTurn, supporter:mine && !me.supporterPlayedThisTurn, retreat:mine && !me.retreatedThisTurn};
+    for (const lamp of lamps.children) { const on = String(!!free[lamp.dataset.lamp]); if (lamp.dataset.on !== on) { lamp.dataset.on = on; lamp.setAttribute('aria-label', lamp.textContent + (on === 'true' ? ' still available' : ' not available')); } }
+    centre.dataset.turn = game.phase === 'play' ? game.turn : '';
+    askBowl();
+  });
+  wrap('cheerArenaCrowd', finalCheer => { stadium.dataset.cheer = ''; setTimeout(() => delete stadium.dataset.cheer, finalCheer ? 3200 : 1600); });
+
   /* ---- View changes ---- */
   const settings = el('playmatSettings'), settingsHome = document.querySelector('.top-actions');
   const syncView = view => {

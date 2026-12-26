@@ -24,8 +24,8 @@
   };
 
   /* ---- What a deck looks like ---- */
-  const TYPE = {Fire:['#9e3a26','fire'], Water:['#1f5f9e','water'], Grass:['#2c6b41','grass'], Lightning:['#7d6107','lightning'], Psychic:['#6b3f99','psychic'],
-    Fighting:['#8a4a22','fighting'], Darkness:['#2f4f63','darkness'], Metal:['#4a5f73','metal'], Dragon:['#7a5a16','dragon'], Colorless:['#4f5d70','colorless'], Fairy:['#92406f','psychic']};
+  const TYPE = {Fire:['#c8412f','fire'], Water:['#2a72b5','water'], Grass:['#2a855c','grass'], Lightning:['#c98a12','lightning'], Psychic:['#7e4cbb','psychic'],
+    Fighting:['#a9562e','fighting'], Darkness:['#35546b','darkness'], Metal:['#64798e','metal'], Dragon:['#94792a','dragon'], Colorless:['#7f8a9b','colorless'], Fairy:['#b0568a','psychic']};
   const CATEGORIES = [['Toma','T','#5cd0f5'], ['A','A','#ffae66'], ['R','R','#cdb0ff'], ['Master','M','#86dfa0'], ['','Other','#c3d3ea']];
   const looks = new Map();
   const deckById = id => registeredDecks.find(deck => deck.id === id);
@@ -42,6 +42,7 @@
     looks.set(key, look);
     return look;
   };
+  window.hubDeckLook = deckLook;
   wrap('refreshDeckReadinessUi', () => looks.clear());
   const record = (deck, side) => { const stats = deckStats[deck.id]?.bySide?.[side]; return {w:stats?.wins || 0, l:stats?.losses || 0, d:stats?.draws || 0}; };
   const recordLong = ({w, l, d}) => w + l + d ? plural(w, 'win') + ', ' + plural(l, 'loss', 'losses') + (d ? ', ' + plural(d, 'draw') : '') : 'No games yet';
@@ -49,16 +50,42 @@
   const category = deck => CATEGORIES.find(([key]) => key === (DECK_CATEGORIES.includes(deck.category) ? deck.category : ''));
   const badge = deck => { const [, short, color] = category(deck); return short === 'Other' ? '' : `<b class="hub-cat" style="--cat:${color}">${short}</b>`; };
   const symbol = look => `<svg class="hub-symbol" viewBox="0 0 24 24" aria-hidden="true"><use href="#lobby-${look.symbol}"/></svg>`;
-  const art = look => look.image ? `<span class="hub-art${look.custom ? ' custom' : ''}"><img src="${esc(look.image)}" alt="" loading="lazy"></span>` : '';
+
+  // A deck is shown by its main card, standing like a real one.
+  const cover = (look, extra = '') => `<span class="hub-cover${look?.custom ? ' custom' : ''}${extra}" style="--deck:${look?.color || '#35546b'}">${look?.image ? `<img src="${esc(look.image)}" alt="" loading="lazy">` : look ? symbol(look) : ''}</span>`;
+  // The two strongest other Pokémon of a deck stand beside its main card.
+  const companions = deck => {
+    const main = resolveDeckCoverImage(deck), seen = new Set(), found = [];
+    const own = parseDeck(deck.decklist).cards.map(registeredCardForPrint).filter(card => card?.meta?.category === 'Pokemon');
+    for (const card of [...own].sort((a, b) => (Number(b.meta.hp) || 0) - (Number(a.meta.hp) || 0))) {
+      const image = imageFor(card);
+      if (!image || image === main || card.id === deck.coverCardId || seen.has(card.name)) continue;
+      seen.add(card.name); found.push(image);
+    }
+    return found.slice(0, 2);
+  };
+
+  /* ---- The stadium behind Play, New match and Campaign ---- */
+  const scene = make('div', {id:'hubScene'}); scene.setAttribute('aria-hidden', 'true'); document.body.prepend(scene);
+  const SCENES = {menu:{wide:.6, tall:.36, center:.62, seed:9}, setup:{wide:.33, tall:.25, center:.5, seed:4}, campaign:{wide:.4, tall:.3, center:.5, seed:12}};
+  let sceneKey = '';
+  const drawScene = () => {
+    const spec = SCENES[currentPage()]; scene.hidden = !spec; if (!spec) return;
+    const left = parseFloat(getComputedStyle(root).getPropertyValue('--hub-nav-w')) || 0, w = Math.round(innerWidth - left), h = innerHeight, tall = w < h;
+    const key = [currentPage(), w, h, root.dataset.mood].join(); if (key === sceneKey) return; sceneKey = key;
+    scene.style.backgroundImage = hubStadium.stands(w, h, {horizon:h * (tall ? spec.tall : spec.wide), center:tall ? w / 2 : w * spec.center, circles:tall ? 1.5 : 1, seed:spec.seed, plain:tall ? [] : currentPage() === 'menu' ? [{x:w * .16, y:h * .28, rx:w * .32, ry:h * .38}] : currentPage() === 'setup' ? [{x:w * .15, y:h * .28, rx:w * .24, ry:h * .26}, {x:w * .85, y:h * .28, rx:w * .24, ry:h * .26}] : []});
+  };
+  let sceneTimer; addEventListener('resize', () => { clearTimeout(sceneTimer); sceneTimer = setTimeout(drawScene, 120); }); addEventListener('hubmood', () => drawScene());
 
   /* ---- Header and settings ---- */
-  const titles = {menu:'Play', setup:'New match', decks:'Decks', library:'Cards', statistics:'Stats', campaign:'Campaign'};
+  const titles = {menu:'Tomtom TCG Hub', setup:'New match', decks:'Decks', library:'Cards', statistics:'Stats', campaign:'Campaign'};
   const topbar = document.querySelector('.topbar');
   const title = make('h1', {id:'hubTitle'});
   const back = make('button', {id:'hubBack', type:'button', className:'hub-icon-btn', hidden:true}, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>');
   back.setAttribute('aria-label', 'Back to Play');
   topbar.prepend(back, title);
   back.addEventListener('click', () => setView('menu'));
+  const moodButton = make('button', {type:'button', className:'hub-icon-btn hub-mood-top'}); moodButton.dataset.moodSwitch = ''; topbar.append(moodButton); window.hubMood?.paint();
   el('playmatSettingsLabel').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg><span>Settings</span>';
   const report = make('button', {type:'button', className:'btn small', textContent:'Report a problem'});
   report.addEventListener('click', () => { el('playmatSettings').open = false; openProblemReport(); });
@@ -77,7 +104,7 @@
     const page = currentPage();
     root.dataset.hubPage = page;
     window.markHubPage?.(page);
-    title.textContent = titles[page] || '';
+    if (page === 'menu') title.innerHTML = '<img src="assets/hub-badge.svg" alt="" width="44" height="44"><span><b>Tomtom</b> <span>TCG Hub</span></span>'; else title.textContent = titles[page] || '';
     back.hidden = !['setup','campaign'].includes(page);
     if (page !== shownPage) {
       closeSheets(); window.scrollTo(0, 0);
@@ -85,6 +112,7 @@
       if (page === 'statistics') { el('statisticsFilterPanel').open = false; el('statisticsNotes').open = false; renderStatStyles(); }
     }
     shownPage = page;
+    drawScene();
     if (page === 'campaign') renderCampaign();
     if (page === 'menu') renderPlay();
     if (page === 'setup') renderSetup();
@@ -100,33 +128,70 @@
   });
 
   /* ---- Play ---- */
+  const arrow = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const play = make('section', {id:'hubPlay'});
-  play.innerHTML = `<div class="hub-hero"><img src="assets/yami-lobby.webp" alt="Yami holding out a card" width="1254" height="1254" decoding="async">
-      <div class="hub-hero-copy"><p id="hubLastLabel"></p><h2 id="hubLastMatch"></h2><p id="hubLastResult"></p>
-        <div class="hub-hero-actions"><button type="button" class="hub-btn gold" id="hubNewMatch">New match</button><button type="button" class="hub-btn" id="hubRematch">Rematch</button></div></div></div>
-    <div class="hub-play-list">
-      <button type="button" class="hub-row-card" id="hubCampaign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4c0 3 1 5 4 5M17 6h3c0 3-1 5-4 5M12 14v4M8 20h8"/></svg><span><strong>Campaign</strong><small id="hubCampaignStatus"></small></span></button>
-      <a class="hub-row-card online" href="online-duel.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.500"/><circle cx="17" cy="9.500" r="2.500"/><path d="M2 20c0-4 2.500-6 6-6s6 2 6 6M16 15c3.500 0 5.500 1.500 6 5"/></svg><span><strong>Online duel</strong><small>Open a private room and invite a friend.</small></span></a>
-      <p class="hub-account">Playing on another device? <a href="online-duel.html?account=create">Create an account</a></p>
-    </div>`;
+  play.innerHTML = `<div class="play-copy"><p class="play-label">Your deck</p><h2 id="hubDeckName"></h2><p id="hubDeckRecord"></p>
+      <div class="play-actions"><button type="button" class="hub-btn gold" id="hubNewMatch">New match</button><button type="button" class="hub-btn" id="hubRematch">Rematch</button><a class="hub-btn" id="hubDuel" href="online-duel.html">Duel a friend online</a></div></div>
+    <div class="play-stage"><button type="button" class="hub-btn play-turn" id="hubPrevDeck" aria-label="Previous deck">${arrow('M15 5l-7 7 7 7')}</button><div class="play-cards" id="hubDeckCards"></div><button type="button" class="hub-btn play-turn" id="hubNextDeck" aria-label="Next deck">${arrow('M9 5l7 7-7 7')}</button></div>
+    <div class="play-screen" id="hubScreen"><span><small id="hubLastLabel"></small><strong id="hubLastMatch"></strong></span><b id="hubLastResult"></b></div>
+    <div class="play-tiles">
+      <button type="button" class="play-tile" id="hubCampaign"><strong>Campaign</strong><small id="hubCampaignStatus"></small><span class="tile-art" id="hubCampaignArt"></span><span class="tile-foot" id="hubCampaignRun"></span></button>
+      <button type="button" class="play-tile" id="hubDecksTile"><strong>Decks</strong><small id="hubDeckCount"></small><span class="tile-art" id="hubDecksArt"></span></button>
+      <button type="button" class="play-tile" id="hubCardsTile"><strong>Cards</strong><small id="hubCardCount"></small><span class="tile-art" id="hubCardsArt"></span></button>
+      <button type="button" class="play-tile" id="hubStatsTile"><strong>Stats</strong><small id="hubStatsNote"></small><b class="tile-figure" id="hubStatsRate"></b><span class="tile-foot" id="hubStatsForm"></span></button>
+    </div>
+    <p class="hub-account">Playing on another device? <a href="online-duel.html?account=create">Create an account</a></p>`;
   el('resumeCard').after(play);
-  let rematch = null;
-  const latestMatch = () => Object.values(deckStats).flatMap(stats => Array.isArray(stats?.history) ? stats.history : [])
-    .filter(validSavedMatchSummary).sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt))[0];
+  let rematch = null, shownDeck = store.get('tomtomHub.playDeck', '');
+  const allMatches = () => { const seen = new Set(); return Object.values(deckStats).flatMap(stats => Array.isArray(stats?.history) ? stats.history : []).filter(match => validSavedMatchSummary(match) && !seen.has(match.id) && seen.add(match.id)).sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt)); };
+  const latestMatch = () => allMatches()[0];
+  const myDecks = () => { const ready = decksInManagerDisplayOrder().filter(deck => deckLook(deck).ready), mine = ready.filter(deck => deck.category === 'Toma'); return mine.length ? mine : ready; };
+  const formTicks = matches => matches.length ? `<span class="hub-form" role="img" aria-label="Last ${matches.length} matches, newest last: ${matches.map(match => match.winner === 'you' ? 'won' : match.winner ? 'lost' : 'draw').join(', ')}">${matches.map(match => `<i data-result="${match.winner === 'you' ? 'win' : match.winner ? 'loss' : 'draw'}"></i>`).join('')}</span>` : '';
+  const totals = () => registeredDecks.reduce((sum, deck) => { const {w, l, d} = record(deck, 'you'); return {w:sum.w + w, l:sum.l + l, d:sum.d + d}; }, {w:0, l:0, d:0});
+  const fan = decks => decks.map(deck => cover(deckLook(deck))).join('');
+  const renderDeckHero = () => {
+    const decks = myDecks(), deck = decks.find(item => item.id === shownDeck) || decks[0];
+    shownDeck = deck?.id || '';
+    el('hubDeckName').textContent = deck?.name || 'No deck yet';
+    el('hubDeckRecord').textContent = deck ? recordLong(record(deck, 'you')) : 'Create a deck to start playing.';
+    for (const id of ['hubPrevDeck','hubNextDeck']) el(id).disabled = decks.length < 2;
+    if (!deck) { el('hubDeckCards').innerHTML = ''; return; }
+    const look = deckLook(deck), beside = companions(deck);
+    el('hubDeckCards').style.setProperty('--deck', look.color);
+    el('hubDeckCards').innerHTML = `<span class="plinth"></span>${beside.map((image, i) => `<span class="hub-cover beside ${i ? 'right' : 'left'}"><img src="${esc(image)}" alt=""></span>`).join('')}${cover(look, ' main')}`;
+  };
+  const turnDeck = step => { const decks = myDecks(); if (!decks.length) return; const at = decks.findIndex(deck => deck.id === shownDeck); shownDeck = decks[(at + step + decks.length) % decks.length].id; store.set('tomtomHub.playDeck', shownDeck); renderDeckHero(); };
   const renderPlay = () => {
-    const last = latestMatch();
+    const matches = allMatches(), last = matches[0];
     const you = last && deckById(last.decks.you.id), yami = last && deckById(last.decks.codex.id);
     rematch = you && yami && deckLook(you).ready && deckLook(yami).ready ? {you:you.id, codex:yami.id} : null;
-    el('hubLastLabel').textContent = last ? 'Your last match against Yami' : 'Yami is waiting';
-    el('hubLastMatch').textContent = last ? (you?.name || last.decks.you.name) + ' vs ' + (yami?.name || last.decks.codex.name) : 'Pick a deck and play';
-    el('hubLastResult').textContent = last ? (last.winner === 'you' ? 'You won' : last.winner ? 'Yami won' : 'Draw') + (last.turns ? ' in ' + plural(last.turns, 'turn') : '') : '';
+    renderDeckHero();
+    el('hubLastLabel').textContent = last ? 'Last match' + (last.turns ? ', ' + plural(last.turns, 'turn') : '') : 'Welcome to the stadium';
+    el('hubLastMatch').textContent = last ? (you?.name || last.decks.you.name) + ' vs ' + (yami?.name || last.decks.codex.name) : 'Yami is waiting';
+    el('hubLastResult').textContent = last ? (last.winner === 'you' ? 'You won' : last.winner ? 'Yami won' : 'Draw') : '';
     el('hubRematch').hidden = !rematch;
-    el('hubCampaignStatus').textContent = el('menuCampaignStatus').textContent;
     el('hubNewMatch').classList.toggle('gold', el('resumeCard').hidden);
+    const run = loadCampaign(), wins = run ? run.results.filter(result => result === 'win').length : 0, open = run && !run.cancelled && run.results.length < 5, next = open && run.rounds[run.results.length];
+    el('hubCampaignStatus').textContent = open ? `${deckById(run.deckId)?.name || 'Your deck'}, round ${run.results.length + 1} of 5` : 'Five rounds, one deck';
+    el('hubCampaignRun').innerHTML = `<span class="hub-pips" role="img" aria-label="${plural(wins, 'win')} of 5">${[0,1,2,3,4].map(i => `<i data-result="${open ? run.results[i] || '' : ''}"></i>`).join('')}</span>`;
+    const rival = next?.face && deckById(next.deckId);
+    el('hubCampaignArt').innerHTML = rival ? cover(deckLook(rival)) : '<span class="hub-cover back"></span>';
+    el('hubDeckCount').textContent = plural(registeredDecks.length, 'deck');
+    el('hubDecksArt').innerHTML = fan(myDecks().filter(deck => deck.id !== shownDeck).slice(0, 3));
+    el('hubCardCount').textContent = plural(registeredCards.length, 'card');
+    el('hubCardsArt').innerHTML = registeredCards.filter(card => card.meta?.category === 'Pokemon' && imageFor(card)).slice(-3).map(card => `<span class="hub-cover"><img src="${esc(imageFor(card))}" alt="" loading="lazy"></span>`).join('');
+    const sum = totals(), games = sum.w + sum.l, form = matches.slice(0, 10).reverse();
+    el('hubStatsRate').textContent = games ? Math.round(sum.w / games * 100) + '%' : '';
+    el('hubStatsNote').textContent = games ? plural(games + sum.d, 'match', 'matches') + ' against Yami' : 'Play to fill your record';
+    el('hubStatsForm').innerHTML = formTicks(form);
   };
   wrap('updateMenuCounts', () => { if (currentPage() === 'menu') renderPlay(); });
-  el('hubNewMatch').addEventListener('click', () => el('menuStartGame').click());
+  el('hubPrevDeck').addEventListener('click', () => turnDeck(-1)); el('hubNextDeck').addEventListener('click', () => turnDeck(1));
+  el('hubNewMatch').addEventListener('click', () => { el('menuStartGame').click(); const select = el('youRegisteredDeck'); if (currentPage() === 'setup' && shownDeck && select.value !== shownDeck && [...select.options].some(option => option.value === shownDeck && !option.disabled)) { change(select, shownDeck); renderSetup(); } });
   el('hubCampaign').addEventListener('click', () => el('menuCampaign').click());
+  el('hubDecksTile').addEventListener('click', () => el('menuManageDecks').click());
+  el('hubCardsTile').addEventListener('click', () => el('menuManageCards').click());
+  el('hubStatsTile').addEventListener('click', () => el('menuStatistics').click());
   el('hubRematch').addEventListener('click', () => { if (rematch) openStartGame({suggestedMatchup:rematch}); });
 
   /* ---- Deck picker ---- */
@@ -166,7 +231,7 @@
       `<button type="button" data-picker-category="${key}" aria-pressed="${context.show.includes(key)}" style="--cat:${color}">${short} <span>${counts.get(key)}</span></button>`).join('');
     el('deckPickerGrid').innerHTML = decks.map(deck => {
       const look = deckLook(deck), off = !available(deck), selected = deck.id === chosen;
-      return `<button type="button" class="deck-tile" data-picker-deck="${esc(deck.id)}" aria-pressed="${selected}" ${off ? 'disabled' : ''} style="--deck:${look.color}">${art(look)}${symbol(look)}<strong>${esc(deck.name)}</strong><small>${badge(deck)}${off ? 'Card data needed' : selected ? 'Selected' : recordShort(record(deck, context.side))}</small></button>`;
+      return `<button type="button" class="deck-tile" data-picker-deck="${esc(deck.id)}" aria-pressed="${selected}" ${off ? 'disabled' : ''}>${cover(look)}<span class="deck-tile-text"><strong>${esc(deck.name)}</strong><small>${off ? 'Card data needed' : recordShort(record(deck, context.side))}</small></span></button>`;
     }).join('') || '<p class="hub-empty">No deck matches. Clear the search or turn on another category.</p>';
     el('deckPickerRandom').disabled = decks.filter(available).length < 1;
   };
@@ -244,10 +309,9 @@
       const deck = deckById(el(contexts[key].select).value), who = key === 'you' ? 'Toma' : 'Yami';
       const active = docked() && !campaignSetup && side === key;
       const look = deck && deckLook(deck);
-      button.style.setProperty('--deck', look?.color || '#1d3a66');
       button.classList.toggle('active', active);
       button.disabled = !!campaignSetup;
-      button.innerHTML = `${look ? art(look) + symbol(look) : ''}<span class="who">${who}</span><strong>${esc(deck?.name || 'Choose a deck')}</strong><span class="rec">${deck ? recordLong(record(deck, key)) : ''}</span>${campaignSetup ? '' : `<span class="hint">${active ? 'Choosing below' : 'Change deck'}</span>`}`;
+      button.innerHTML = `${look ? cover(look) : '<span class="hub-cover back"></span>'}<span class="side-text"><span class="who">${key === 'you' ? '<i class="face">T</i>' : '<i class="face yami"></i>'}${who}</span><strong>${esc(deck?.name || 'Choose a deck')}</strong><span class="rec">${deck ? recordLong(record(deck, key)) : ''}</span>${campaignSetup ? '' : `<span class="hint">${active ? 'Choosing below' : 'Change deck'}</span>`}</span>`;
       button.setAttribute('aria-label', `${who}: ${deck?.name || 'no deck'}. Change deck`);
     }
   };
@@ -305,7 +369,6 @@
       name.querySelector('h3').after(line);
       const opener = make('button', {type:'button', className:'hub-row-open'}); opener.dataset.hubOpenDeck = id; opener.setAttribute('aria-label', deck.name + ', open deck');
       const close = make('button', {type:'button', className:'hub-btn hub-sheet-close', textContent:'Close'}); close.dataset.hubCloseDeck = '';
-      const playButton = article.querySelector('[data-play-deck]'); playButton.dataset.short = 'Play';
       if (!thumb.querySelector('img')) thumb.innerHTML = symbol(look);
       article.prepend(opener); article.append(close);
     }
@@ -327,6 +390,8 @@
     if (open) { openDeck = open.dataset.hubOpenDeck; markOpenDeck(); el('deckLibraryGrid').querySelector('.open .hub-sheet-close')?.focus({preventScroll:true}); }
     if (event.target.closest('[data-hub-close-deck]')) closeDeck();
   });
+  // Editing opens the visual builder; the pasted list stays one click away.
+  el('deckLibraryGrid').addEventListener('click', event => { if (event.target.closest('[data-edit-deck]') && !el('deckPasteWorkspace').classList.contains('app-hidden')) queueMicrotask(() => el('openManualDeckBuilderBtn').click()); });
   el('deckLibrarySearch').placeholder = 'Search decks'; el('createDeckFromLibraryBtn').textContent = 'New deck';
   const drawer = (id, label, nodes, before) => {
     const details = make('details', {id, className:'hub-tools'}, `<summary>${label}</summary><div></div>`);
@@ -336,6 +401,39 @@
   deckTop.append(el('deckLibrarySearch'), el('createDeckFromLibraryBtn'));
   el('deckLibraryWorkspace').prepend(deckTop);
   drawer('deckTools', 'Deck tools', [el('refreshDeckCardStatusesBtn'), el('exportMatchFixtureBtn')], node => el('deckLibraryGrid').after(node));
+
+  /* ---- Deck builder: the deck, its cards, and the library side by side ---- */
+  const workspace = el('deckBuildWorkspace'), builderLayout = workspace.querySelector('.deck-builder-layout');
+  const summary = make('aside', {id:'hubDeckSummary'}); summary.setAttribute('aria-label', 'Deck');
+  summary.innerHTML = '<div class="summary-stage"><span class="plinth"></span><span id="hubDeckFace"></span></div>';
+  const balance = make('div', {id:'hubDeckBalance'}); balance.setAttribute('role', 'img');
+  const coverTools = make('details', {className:'hub-tools', id:'hubCoverTools'}, '<summary>Change cover</summary><div></div>');
+  coverTools.lastChild.append(workspace.querySelector('.deck-cover-control'));
+  const deckActions = workspace.querySelector('.deck-builder-actions');
+  summary.append(el('deckNameInput'), el('deckBuilderCategory'), el('deckBuilderCount'), balance, el('deckBuilderBreakdown'), el('deckBuilderValidation'), coverTools, deckActions);
+  builderLayout.prepend(summary); builderLayout.append(workspace.querySelector('.deck-builder-catalog'));
+  const odds = make('section', {id:'hubOdds'}); workspace.querySelector('.deck-builder-list').append(odds);
+  workspace.querySelector('.deck-builder-list .builder-section-heading').remove();
+  workspace.querySelector('.deck-builder-catalog .builder-section-heading strong').textContent = 'Add cards';
+  const KINDS = [['Pokemon','Pokémon'], ['Trainer','Trainers'], ['Energy','Energy']];
+  const chance = (hits, total) => { let miss = 1; for (let i = 0; i < 7; i++) miss *= Math.max(0, total - hits - i) / Math.max(1, total - i); return Math.round((1 - miss) * 100) + '%'; };
+  wrap('renderDeckBuilderContents', () => {
+    const list = el('deckBuilderCards'), rows = new Map(KINDS.map(([key]) => [key, []])), number = {Pokemon:0, Trainer:0, Energy:0}; let total = 0, basics = 0, supporters = 0;
+    for (const row of list.querySelectorAll('.builder-deck-row')) {
+      const id = row.querySelector('[data-add-card]').dataset.addCard, card = registeredCards.find(item => item.id === id), count = deckBuilderCounts.get(id) || 0, kind = deckCategory(card);
+      const target = rows.get(kind) || rows.get('Pokemon'); target.push(row); row.title = card.name; total += count; if (kind in number) number[kind] += count;
+      if (openingPokemon(card)) basics += count; if (String(card.meta?.trainerType || '').toLowerCase() === 'supporter') supporters += count;
+    }
+    if (rows.size && total) list.replaceChildren(...KINDS.filter(([key]) => rows.get(key).length).map(([key, label]) => { const group = make('section', {className:'builder-group'}, `<h3>${label} <span>${number[key]}</span></h3>`); const grid = make('div'); grid.append(...rows.get(key)); group.append(grid); return group; }));
+    balance.innerHTML = KINDS.map(([key]) => `<i data-kind="${key}" style="flex:${number[key]}"></i>`).join('') + `<i style="flex:${Math.max(0, 60 - total)}"></i>`;
+    balance.setAttribute('aria-label', KINDS.map(([key, label]) => label + ' ' + number[key]).join(', '));
+    odds.innerHTML = `<h3>Your first 7 cards</h3><div>${[[basics, 'Basic Pokémon'], [number.Energy, 'Energy'], [supporters, 'Supporter']].map(([hits, label]) => `<span><b>${total >= 7 ? chance(hits, total) : '0%'}</b><small>${label}</small></span>`).join('')}</div>`;
+  });
+  wrap('renderDeckBuilder', () => { el('deckBuilderCount').innerHTML = `<b>${[...deckBuilderCounts.values()].reduce((a, b) => a + b, 0)}</b> of 60 cards`; });
+  wrap('renderDeckCoverControl', () => {
+    const chosen = registeredCards.find(card => card.id === deckCoverCardId) || automaticDeckCoverCard(), image = deckCoverImage || imageFor(chosen), [color, icon] = TYPE[chosen?.meta?.types?.[0]] || TYPE.Colorless;
+    summary.style.setProperty('--deck', color); el('hubDeckFace').innerHTML = cover({color, symbol:icon, image, custom:!!deckCoverImage});
+  });
 
   /* ---- Cards ---- */
   const cardsPage = document.querySelector('.library-dashboard'), cardFilters = el('registeredCardFilters');
@@ -355,9 +453,16 @@
   bindSegment(kinds, typeFilter, renderKinds);
   typeFilter.addEventListener('change', renderKinds);
   wrap('resetLibraryFilters', renderKinds);
-  cardsPage.prepend(cardTop, kinds);
+  const energies = make('div', {id:'hubEnergies'}); energies.setAttribute('role', 'group'); energies.setAttribute('aria-label', 'Energy type');
+  energies.innerHTML = ['Grass','Fire','Water','Lightning','Psychic','Fighting','Darkness','Metal','Dragon','Colorless'].map(type => `<button type="button" data-energy="${type}" aria-pressed="false" aria-label="${type}" title="${type}" style="--type:${TYPE[type][0]}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#lobby-${TYPE[type][1]}"/></svg></button>`).join('');
+  const markEnergy = () => { for (const button of energies.children) button.setAttribute('aria-pressed', String(button.dataset.energy === window.hubCardEnergy)); };
+  energies.addEventListener('click', event => { const button = event.target.closest('button'); if (!button) return; window.hubCardEnergy = window.hubCardEnergy === button.dataset.energy ? '' : button.dataset.energy; markEnergy(); renderRegisteredCardList(); });
+  const plainReset = window.resetLibraryFilters;
+  window.resetLibraryFilters = function (...args) { window.hubCardEnergy = ''; markEnergy(); return plainReset.apply(this, args); };
+  for (const id of ['clearLibraryFiltersBtn','resetLibraryFiltersBtn']) el(id)?.addEventListener('click', () => { if (window.hubCardEnergy) { window.hubCardEnergy = ''; markEnergy(); renderRegisteredCardList(); } });
+  cardsPage.prepend(cardTop, kinds, energies);
   const coverage = make('p', {id:'hubCoverage'});
-  drawer('cardTools', 'Card tools', [document.querySelector('.library-heading-actions'), document.querySelector('.library-stats'), document.querySelector('.coverage-panel'), document.querySelector('.library-view-tabs'), document.querySelector('.library-workflow')], node => { kinds.after(coverage, node); });
+  drawer('cardTools', 'Card tools', [document.querySelector('.library-heading-actions'), document.querySelector('.library-stats'), document.querySelector('.coverage-panel'), document.querySelector('.library-view-tabs'), document.querySelector('.library-workflow')], node => { energies.after(coverage, node); });
   el('cardTools').after(el('bulkCardDataProgress'), el('bulkCardCheckProgress'));
   const syncCoverage = () => {
     const total = registeredCards.length, ready = Number(el('libraryImplementedCount').textContent.replace(/\D/g, '')) || 0;
@@ -365,7 +470,8 @@
   };
   new MutationObserver(syncCoverage).observe(el('libraryImplementedCount'), {childList:true, characterData:true, subtree:true});
   syncCoverage();
-  el('cardLibraryResults').addEventListener('click', event => { if (event.target.closest('[data-library-card],[data-registered-card]')) { document.body.classList.add('hub-card-open'); syncScrim(); } });
+  el('cardLibraryResults').addEventListener('click', event => { if (event.target.closest('[data-library-card],[data-registered-card]')) { if (sideCard.matches) return; document.body.classList.add('hub-card-open'); syncScrim(); } });
+  const sideCard = window.matchMedia('(min-width:1080px) and (min-height:571px)'); sideCard.addEventListener('change', closeCard);
   el('closeCardDetailBtn').addEventListener('click', closeCard);
   el('closeCardDetailBtn').textContent = 'Close';
 
@@ -375,12 +481,28 @@
     button.addEventListener('click', () => { if (!select.disabled) showPicker(context); });
     return {button, render(note, hint = 'Change deck') {
       const deck = deckById(select.value), look = deck && deckLook(deck);
-      button.style.setProperty('--deck', look?.color || '#1d3a66'); button.disabled = select.disabled;
-      button.innerHTML = `${look ? art(look) + symbol(look) : ''}<strong>${esc(deck?.name || 'No deck yet')}</strong><span class="rec">${esc(note || '')}</span>${select.disabled ? '' : `<span class="hint">${hint}</span>`}`;
+      button.disabled = select.disabled;
+      button.innerHTML = `${look ? cover(look) : ''}<span class="side-text"><strong>${esc(deck?.name || 'No deck yet')}</strong><span class="rec">${esc(note || '')}</span>${select.disabled ? '' : `<span class="hint">${hint}</span>`}</span>`;
     }};
   };
   const statsDeck = deckButton('hubStatsDeck', 'stats');
   el('statisticsDeckSummary').parentElement.prepend(statsDeck.button);
+  const board = make('div', {id:'hubStatsBoard'}, '<section id="hubTrainer"></section><section id="hubRanking"><h2>Your decks</h2><div id="hubRankingList"></div></section>');
+  const statsPage = el('statisticsPage'), statsMain = make('section', {id:'hubStatsMain'});
+  statsMain.append(...[...statsPage.children]); statsPage.append(board, statsMain);
+  const share = (w, l) => w + l ? Math.round(w / (w + l) * 100) : 0;
+  const rateBar = value => `<span class="hub-rate" aria-hidden="true"><i style="width:${value}%"></i></span>`;
+  const renderBoard = () => {
+    const seat = statisticsPerspective === 'codex' ? 'codex' : 'you', matches = allMatches(), sum = totals(), form = matches.slice(0, 10).reverse(), favourite = [...registeredDecks].sort((a, b) => { const x = record(a, 'you'), y = record(b, 'you'); return y.w + y.l - x.w - x.l; })[0];
+    const decks = decksInManagerDisplayOrder(), styleResults = Object.entries(YAMI_STYLE_LABELS).map(([key, label]) => { let w = 0, l = 0; for (const mine of decks) for (const his of decks) { const result = taggedMatchupResults(statisticsMatchup(mine.id, his.id, 'you'), undefined, [[key, label]], 'you'); w += result.wins; l += result.losses; } return [label, w, l]; });
+    el('hubTrainer').innerHTML = `<div class="trainer-card"><span class="trainer-name"><i class="face">T</i>Toma</span>${favourite ? cover(deckLook(favourite)) : ''}<span class="trainer-rate"><b>${sum.w + sum.l ? share(sum.w, sum.l) + '%' : '0'}</b> ${sum.w + sum.l ? 'wins' : 'matches'}</span><small>${plural(sum.w + sum.l + sum.d, 'match', 'matches')} against Yami</small></div>
+      ${form.length ? `<div class="hub-panel"><h2>Last ${plural(form.length, 'match', 'matches')}</h2>${formTicks(form)}<small>Tall bars are wins, short bars are losses.</small></div>` : ''}
+      ${styleResults.some(([, w, l]) => w + l) ? `<div class="hub-panel"><h2>By Yami’s play style</h2>${styleResults.map(([label, w, l]) => `<p><span>${label}</span><b>${w + l ? share(w, l) + '%' : 'New'}</b></p>${rateBar(share(w, l))}`).join('')}</div>` : ''}`;
+    const played = registeredDecks.map(deck => ({deck, ...record(deck, seat)})).filter(row => row.w + row.l).sort((a, b) => b.w + b.l - a.w - a.l), rest = registeredDecks.filter(deck => !played.some(row => row.deck === deck) && (seat === 'codex' || deck.category === 'Toma'));
+    el('hubRanking').querySelector('h2').textContent = seat === 'codex' ? 'Yami’s decks' : 'Your decks';
+    el('hubRankingList').innerHTML = [...played, ...rest.map(deck => ({deck, w:0, l:0}))].map(({deck, w, l}) => `<button type="button" data-stats-deck="${esc(deck.id)}" aria-pressed="${deck.id === el('statisticsDeck').value}">${cover(deckLook(deck))}<span><span class="line"><strong>${esc(deck.name)}</strong><b>${w + l ? share(w, l) + '%' : ''}</b></span>${rateBar(share(w, l))}<small>${w + l ? plural(w, 'win') + ', ' + plural(l, 'loss', 'losses') : 'No games yet'}</small></span></button>`).join('');
+  };
+  el('hubRankingList').addEventListener('click', event => { const row = event.target.closest('[data-stats-deck]'); if (!row) return; const top = el('hubRankingList').scrollTop; change(el('statisticsDeck'), row.dataset.statsDeck); el('hubRankingList').scrollTop = top; el('hubRankingList').querySelector(`[data-stats-deck="${CSS.escape(row.dataset.statsDeck)}"]`)?.focus({preventScroll:true}); if (innerWidth < 860) statsMain.scrollIntoView({block:'start', behavior:'smooth'}); });
   const statStyles = make('div', {className:'hub-segment', id:'hubStatStyles'});
   statStyles.setAttribute('role', 'group'); statStyles.setAttribute('aria-label', 'Yami’s play style');
   const statRow = make('div', {className:'hub-stat-row'});
@@ -398,7 +520,7 @@
     if (deck) for (const pair of matchupUsageFor(deck.id, decksInManagerDisplayOrder(), statisticsPerspective)) { w += pair.wins; l += pair.losses; }
     statsDeck.render((statisticsPerspective === 'codex' ? 'Played by Yami. ' : '') + recordLong({w, l, d:0}));
   };
-  wrap('renderStatisticsSuggestions', renderStatsDeck);
+  wrap('renderStatisticsSuggestions', () => { renderStatsDeck(); renderBoard(); });
   const fullTable = window.matchupStatisticsMarkup;
   let tableOpen = false;
   window.matchupStatisticsMarkup = function (deckId, options = {}) {
@@ -419,14 +541,32 @@
   };
   el('statisticsResults').addEventListener('toggle', event => { if (event.target.classList.contains('hub-full-table')) tableOpen = event.target.open; }, true);
 
-  /* ---- Campaign ---- */
+  /* ---- Campaign: five arenas on the way through the stadium ---- */
   const campaignDeck = deckButton('hubCampaignDeck', 'campaign');
   el('campaignDeckChoice').prepend(campaignDeck.button);
+  const path = make('ol', {id:'hubRun'}); path.setAttribute('aria-label', 'Rounds of this run');
+  document.querySelector('.campaign-columns').before(path);
+  const TIERS = [[3,'bronze'],[4,'silver'],[5,'gold']];
+  const shields = (id, best) => `<span class="hub-shields">${TIERS.map(([wins, tier]) => `<svg viewBox="0 0 48 56" data-tier="${tier}" data-earned="${best >= wins}" role="img" aria-label="${wins} of 5 wins, ${best >= wins ? 'earned' : 'not earned yet'}"><title>${campaignPaths[id][0]}, ${wins} of 5 wins</title><path d="M24 2 45 9V28C45 41 36 49 24 54 12 49 3 41 3 28V9Z"/><text x="24" y="35" text-anchor="middle">${wins}</text></svg>`).join('')}</span>`;
+  const badgeList = make('section', {id:'hubBadges'}); document.querySelector('.campaign-columns').append(badgeList);
   const renderCampaign = () => {
-    const stats = deckStats[el('campaignDeckSelect').value]?.campaign;
+    const deckId = el('campaignDeckSelect').value, stats = deckStats[deckId]?.campaign, run = loadCampaign();
     campaignDeck.render(stats?.completed ? plural(stats.completed, 'completed run') + (stats.bestWins ? ', best ' + stats.bestWins + ' of 5' : '') : 'No completed runs');
-    const preview = el('campaignDeckPreview'), badges = preview.querySelector('.campaign-deck-paths');
-    if (badges && !badges.closest('details')) { const box = make('details', {className:'hub-badges'}, '<summary>See badges</summary>'); badges.before(box); box.append(badges); }
+    const choosing = !el('campaignDeckSelect').disabled, finished = run && (run.cancelled || run.results.length === 5), shown = run && !run.cancelled && (!choosing || finished) && !campaignChoosingNewRun;
+    root.dataset.hubCampaign = choosing ? 'choose' : 'run';
+    const words = {win:'Won', loss:'Lost', draw:'Draw'};
+    path.innerHTML = [0,1,2,3,4].map(i => {
+      const round = shown && run.rounds[i], result = shown && run.results[i], open = !!(result || round?.face), deck = open && deckById(round.deckId), up = shown && !finished && i === run.results.length;
+      const face = open ? cover(deck ? deckLook(deck) : null) : '<span class="hub-cover back"></span>';
+      return `<li data-result="${result || ''}" ${up ? 'data-up' : ''} ${i === 4 ? 'data-final' : ''} style="--deck:${deck ? deckLook(deck).color : '#c98a12'}"><span class="arena-card"><span class="plinth"></span>${face}${result ? `<b class="arena-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${result === 'win' ? 'M5 12.5l4.5 4.5L19 7' : result === 'loss' ? 'M6 6l12 12M18 6L6 18' : 'M6 12h12'}"/></svg></b>` : ''}</span><span class="arena-name"><strong>${esc(open ? deck?.name || round.deckName || 'Unavailable deck' : i === 4 ? 'Final' : 'Round ' + (i + 1))}</strong><small>${words[result] || (up ? 'Up next' : 'To reveal')}</small></span></li>`;
+    }).join('');
+    for (const button of el('campaignPaths').querySelectorAll('.campaign-path')) {
+      const id = button.dataset.path, best = campaignPathRecord(stats, id)?.bestWins || 0;
+      button.querySelector('.hub-shields')?.remove(); button.insertAdjacentHTML('afterbegin', shields(id, best));
+    }
+    const wins = shown ? run.results.filter(result => result === 'win').length : 0, losses = shown ? run.results.filter(result => result === 'loss').length : 0;
+    el('campaignProgress').querySelector('.campaign-score').textContent = shown ? `${campaignPaths[run.path || 'final'][0]}: ${plural(wins, 'win')}, ${plural(losses, 'loss', 'losses')}${wins >= 3 ? '. Badge earned' : ''}` : 'Win 3 of 5 rounds to earn a badge.';
+    badgeList.innerHTML = `<h3>Badges with this deck</h3>${Object.entries(campaignPaths).map(([id, [name]]) => { const record = campaignPathRecord(stats, id); return `<div><span><strong>${name}</strong><small>${record?.completed ? plural(record.completed, 'run') + ', ' + plural(record.cleared, 'victory', 'victories') : 'No completed runs'}</small></span>${shields(id, record?.bestWins || 0)}</div>`; }).join('')}`;
   };
   wrap('openCampaign', syncPage);
 

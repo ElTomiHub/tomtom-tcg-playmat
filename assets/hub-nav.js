@@ -13,10 +13,11 @@
   ];
   const nav = document.createElement('nav');
   nav.id = 'hubNav'; nav.setAttribute('aria-label', 'Main');
-  nav.innerHTML = '<a class="hub-nav-logo" href="./" aria-label="Tomtom TCG Hub"><img src="logo.png" alt="" width="56" height="56"></a>' + items.map(([page, label, href, icon]) =>
-    `<a href="${href}" data-hub-page="${page}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span>${label}</span></a>`).join('');
+  nav.innerHTML = '<a class="hub-nav-logo" href="./" aria-label="Tomtom TCG Hub"><img src="assets/hub-badge.svg" alt="" width="52" height="52"></a>' + items.map(([page, label, href, icon]) =>
+    `<a href="${href}" data-hub-page="${page}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><span>${label}</span></a>`).join('') + '<button type="button" class="hub-mood" data-mood-switch></button>';
   document.body.prepend(nav);
   root.classList.add('has-hub-nav');
+  window.hubMood?.paint();
   window.markHubPage = page => {
     const current = {setup:'menu', campaign:'menu'}[page] || page;
     for (const link of nav.querySelectorAll('[data-hub-page]')) {
