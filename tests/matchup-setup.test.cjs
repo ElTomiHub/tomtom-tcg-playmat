@@ -156,7 +156,7 @@ test('campaign shows why starting is blocked and lets an unfinished run reach th
   assert.match(el('campaignActionStatus').textContent,/unfinished match/);
 });
 
-test('campaign locks the deck, advances after losses, and awards the winning deck a badge',async()=>{
+for (const legacy of [false,true]) test((legacy?'legacy':'new')+' campaign keeps its levels, locks the deck, advances and awards a badge',async()=>{
   const {r,f,el}=ready();
   vm.runInContext(`registeredDecks.find(deck=>deck.id===${JSON.stringify(f.decks.ai.id)}).category='Master'; deckHasAiStrategy=()=>true;`,r.context);
   r.api.finishMatch(null,'Close initial fixture match');
@@ -165,7 +165,14 @@ test('campaign locks the deck, advances after losses, and awards the winning dec
   el('campaignDeckSelect').value=f.decks.human.id;
   const finishEffects = controlPlaymatTimers(r);
   const winners=['you','codex','you',null,'you'];
-  const levels=['casual','competitor','competitor','competitor','master'];
+  const levels=legacy ? ['casual','competitor','competitor','competitor','master'] : Array(5).fill('master');
+  if (legacy) {
+    vm.runInContext(`
+      const oldRun = newCampaign($('campaignDeckSelect').value,playableCampaignDecks(),'masters');
+      oldRun.rounds.forEach(round=>delete round.difficulty);
+      saveCampaign(oldRun); openCampaign();
+    `,r.context);
+  }
   for (let round=0;round<levels.length;round++) {
     await el('campaignActionBtn').click();
     assert.equal(el('setupModal').classList.contains('hidden'),true);
@@ -179,6 +186,9 @@ test('campaign locks the deck, advances after losses, and awards the winning dec
     assert.equal(game.deckIds.you,f.decks.human.id);
     assert.equal(game.deckIds.codex,f.decks.ai.id);
     assert.equal(game.yamiDifficulty,levels[round]);
+    const saved=vm.runInContext('loadCampaign()',r.context);
+    assert.deepEqual(Array.from(saved.rounds,r=>r.difficulty),legacy ? Array(5).fill(undefined) : levels);
+    assert.ok(el('campaignProgress').innerHTML.toLowerCase().includes('round '+(round+1)+' · '+levels[round]));
     assert.equal(game.campaign.round,round);
     assert.equal(game.firstPlayer,result.startsWith('Heads')?'you':'codex');
     for (const side of ['you','codex']) game.players[side].prizes.push(game.players[side].deck.pop());

@@ -38,7 +38,7 @@ function restore(record,index,seed=1,pair){
   const f=fixture(pair), r=createEngineRunner(f,seed);
   const ev=code=>vm.runInContext(code,r.context);
   const rand=seededRandom(seed);
-  r.api.setup(f,r.random,r.choose,null,{yamiDifficulty:record.yamiDifficulty,yamiStyle:record.yamiStyle});
+  r.api.setup(f,r.random,r.choose,null,{yamiDifficulty:record.yamiDifficulty || 'competitor',yamiStyle:record.yamiStyle});
   const g=r.api.state();
   const first=record.steps.find(x=>x.phase==='play'&&x.turnNumber===1)?.turn||'codex';
   Object.assign(g,{turn:'codex',phase:'play',firstPlayer:first,turnNumber:s.turnNumber,firstTurn:s.turnNumber===1,

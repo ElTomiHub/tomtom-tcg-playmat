@@ -114,78 +114,35 @@ test('Random style favors alternatives after a Toma loss only for the same order
   game.deckIds = {you:'toma-test',codex:'yami-test'};
   game.yamiStyle = 'aggro';
   const weights = (yami, toma) => Array.from(runInContext(
-    `yamiStyleWeights(${JSON.stringify(yami)}, ${JSON.stringify(toma)})`, r.context));
+    `yamiStyleWeights(${JSON.stringify(yami)}, ${JSON.stringify(toma)}, 'master')`, r.context));
   assert.deepEqual(weights('yami-test','toma-test'), [0.5,0.5,0.5]);
   runInContext("recordDeckResult('codex'); recordDeckResult('codex');", r.context);
   assert.deepEqual(weights('yami-test','toma-test'), [0.4,0.5,0.5]);
   assert.deepEqual(weights('toma-test','yami-test'), [0.5,0.5,0.5]);
   assert.deepEqual(weights('yami-test','other-deck'), [0.5,0.5,0.5]);
   r.api.setChoices(() => 0.3, r.choose);
-  assert.equal(runInContext("chooseYamiStyle('random','yami-test','toma-test')", r.context), 'balanced');
-  assert.equal(runInContext("chooseYamiStyle('aggro','yami-test','toma-test')", r.context), 'aggro');
+  assert.equal(runInContext("chooseYamiStyle('random','yami-test','toma-test','master')", r.context), 'balanced');
+  assert.equal(runInContext("chooseYamiStyle('aggro','yami-test','toma-test','master')", r.context), 'aggro');
 });
 
-test('Random difficulty increases both harder odds after a Casual win and learns across deck pairings', () => {
+test('legacy difficulty results stay separate in backups and cannot change the new match default', () => {
   const {runInContext} = require('node:vm');
   const {r} = prizePosition(), game = r.api.state();
-  const weights = () => Array.from(runInContext('yamiDifficultyWeights()',r.context));
-  assert.deepEqual(weights(), [100,100,100]);
   game.deckIds = {you:'toma-difficulty',codex:'yami-difficulty'};
-  game.yamiDifficulty = 'casual';
   game.yamiStyle = 'control';
-  runInContext("recordDeckResult('you')", r.context);
-  assert.deepEqual(weights(), [73,109,118]);
-  assert.deepEqual(Array.from(runInContext("yamiStyleWeights('yami-difficulty','toma-difficulty','casual')",r.context)), [0.5,0.5,0.6]);
-  assert.deepEqual(Array.from(runInContext("yamiStyleWeights('yami-difficulty','toma-difficulty','master')",r.context)), [0.5,0.5,0.5]);
-  r.api.setChoices(() => 0.3, r.choose);
-  assert.equal(runInContext("chooseYamiDifficulty('random')",r.context), 'competitor');
-
-  game.statsRecorded = false;
-  game.deckIds = {you:'other-toma-deck',codex:'other-yami-deck'};
-  game.yamiDifficulty = 'competitor';
-  runInContext("recordDeckResult('you')",r.context);
-  assert.deepEqual(weights(), [55,100,145]);
-
-  game.statsRecorded = false;
-  game.yamiDifficulty = 'master';
-  runInContext("recordDeckResult('you')",r.context);
-  assert.deepEqual(weights(), [34,79,187]);
-  assert.ok(r.api.validateBackup(r.api.backup()));
-});
-
-test('Random difficulty reopens easier settings after a loss at 100% Master and ignores draws and forfeits', () => {
-  const {runInContext} = require('node:vm');
-  const {r} = prizePosition(), game = r.api.state();
-  const weights = () => Array.from(runInContext('yamiDifficultyWeights()',r.context));
-  const result = (winner,reason) => {
+  for (const level of ['casual','competitor','master']) {
     game.statsRecorded = false;
-    game.finishReason = reason;
-    r.context.difficultyTestWinner = winner;
-    runInContext('recordDeckResult(difficultyTestWinner)',r.context);
-  };
-  game.yamiDifficulty = 'master';
-  game.yamiStyle = 'balanced';
-  result('you','all Prize cards taken');
-  assert.deepEqual(weights(), [79,79,142]);
-  for (let wins=1; wins<5; wins++) result('you','all Prize cards taken');
-  assert.deepEqual(weights(), [0,0,300]);
-  for (const roll of [0,0.4,0.999]) {
-    r.api.setChoices(() => roll,r.choose);
-    assert.equal(runInContext("chooseYamiDifficulty('random')",r.context), 'master');
+    game.yamiDifficulty = level;
+    runInContext("recordDeckResult('you')",r.context);
   }
-  assert.equal(runInContext("chooseYamiDifficulty('casual')",r.context), 'casual');
-  assert.equal(runInContext("chooseYamiDifficulty('competitor')",r.context), 'competitor');
-  result('codex','all Prize cards taken');
-  const afterLoss = weights();
-  assert.ok(afterLoss[0]>0 && afterLoss[1]>0 && afterLoss[2]<300);
-  result(null,'draw');
-  result('codex','Toma forfeited');
-  assert.deepEqual(weights(),afterLoss);
-  result('you','all Prize cards taken');
-  assert.ok(weights()[2]>afterLoss[2]);
-  const expected=weights(), backup=r.api.backup();
+  const backup = r.api.backup();
+  assert.ok(r.api.validateBackup(backup));
   r.api.restoreBackup(backup);
-  assert.deepEqual(weights(),expected);
+  for (const level of ['casual','competitor','master']) {
+    r.context.level = level;
+    assert.deepEqual(Array.from(runInContext("yamiStyleWeights('yami-difficulty','toma-difficulty',level)",r.context)), [0.5,0.5,0.6]);
+    assert.equal(runInContext('newMatchDifficulty(level)',r.context),'master');
+  }
 });
 
 test('Casual skips projected Prize lines while Master can plan without changing the live board', () => {
@@ -200,13 +157,14 @@ test('Casual skips projected Prize lines while Master can plan without changing 
   assert.equal(JSON.stringify(game), before);
 });
 
-test('Aggro takes an immediate Prize line before bench development while Balanced develops first', () => {
+test('Legacy Competitor Aggro takes an immediate Prize line before bench development while Balanced develops first', () => {
   const {r,p,attacker} = prizePosition();
   p.active = attacker;
   attacker.energy.push(energy('lightning','Lightning'));
   p.bench = [];
   p.hand = [pokemon('Dratini','OBF','157','development')];
   const game = r.api.state();
+  game.yamiDifficulty = 'competitor';
   game.yamiStyle = 'balanced';
   assert.equal(r.api.aiAction().type, 'bench');
   game.yamiStyle = 'aggro';
@@ -331,16 +289,16 @@ test('matchup statistics show Toma’s results by Yami difficulty and archetype'
   const html = runInContext('matchupStatisticsMarkup(game.deckIds.you)', r.context);
   const row = html.match(/<tr><th scope="row">.*?<\/th><td>1 W · 1 L<\/td>(.*?)<\/tr>/)?.[1];
   assert.ok(row);
-  assert.deepEqual(Array.from(row.matchAll(/<td[^>]*>([^<]*)<small/g), match => match[1]),
+  assert.deepEqual(Array.from(row.matchAll(/<td[^>]*>([^<]*)</g), match => match[1]),
     ['—','—','1 W · 0 L','0 W · 1 L','—','—','—','—','—']);
   const odds = markup => Array.from(markup.matchAll(/class="statistics-odds"[^>]*>([^<]+)<\/small>/g),match=>match[1]);
-  assert.deepEqual(odds(row),['10.4%','10.4%','12.5%','9.5%','11.9%','11.9%','11.1%','11.1%','11.1%']);
+  assert.deepEqual(odds(row),['33.3%','33.3%','33.3%']);
   const filtered = runInContext("matchupStatisticsMarkup(game.deckIds.you,{levelFilter:'competitor',styleFilter:'aggro',played:true})",r.context);
-  assert.deepEqual(odds(filtered),['9.5%']);
+  assert.deepEqual(odds(filtered),[]);
   const yamiView=runInContext("matchupStatisticsMarkup(game.deckIds.codex,{perspective:'codex',levelFilter:'competitor',styleFilter:'aggro',played:true})",r.context);
   assert.match(yamiView,/Toma’s deck/);
-  assert.match(yamiView,/<td[^>]*>1 W · 0 L<small/);
-  assert.deepEqual(odds(yamiView),['9.5%']);
+  assert.match(yamiView,/<td[^>]*>1 W · 0 L<\/td>/);
+  assert.deepEqual(odds(yamiView),[]);
 });
 
 test('the move log groups turns and keeps a collapsed turn closed when new moves arrive', async () => {
