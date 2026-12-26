@@ -22795,6 +22795,29 @@
       saveMatchCheckpoint();
       return true;
     }
+    // Rollback replaces the game object and writes a log entry. Compare the
+    // match, turn and live board rather than object identity or the log.
+    let lastLocalAiAttempt = null;
+    function repeatedLocalAiFailure(action) {
+      if (action.type === 'end_turn' || !game.matchHistory?.id) {
+        lastLocalAiAttempt = null;
+        return false;
+      }
+      const key = JSON.stringify([game.matchHistory.id,game.turnNumber,action.type,
+        action.card?.id,action.pokemon?.id,action.attackerId,action.index,action.abilityName,
+        action.markedTargetId ?? action.targetId ?? action.target?.id,action.discardEnergyIds]);
+      const side = p => {
+        const ids = cards => cards.map(card=>card.id);
+        return {...p,deck:ids(p.deck),hand:ids(p.hand),prizes:ids(p.prizes),
+          discard:ids(p.discard),lost:ids(p.lost)};
+      };
+      const {log,matchHistory,progressBaseline,resumeDecks,resumeManifest,players,...state} = game;
+      const board = JSON.stringify([state,side(players.you),side(players.codex)],
+        (k,v)=>k==='meta' ? undefined : v);
+      const repeated = localAiActionCount>1 && lastLocalAiAttempt?.key===key && lastLocalAiAttempt.board===board;
+      lastLocalAiAttempt = repeated ? null : {key,board};
+      return repeated;
+    }
     async function runLocalAiStep() {
       localAiTimer = null;
       if ($('playmatConfirmDialog').open || yamiPausedForInspector()) return;
@@ -22806,6 +22829,12 @@
         controlSide = 'codex'; await endTurn(); return;
       }
       const action = chooseLocalAiAction();
+      if (repeatedLocalAiFailure(action)) {
+        logEvent('Yami ended the turn after the same action failed to change the board.');
+        controlSide = 'codex';
+        await endTurn();
+        return;
+      }
       // Spend the opportunity before taking any transaction snapshot. On a
       // rejection or rollback the next scheduled step uses the ordinary chooser,
       // even after restoring a cloned board or resuming the turn from a save.
