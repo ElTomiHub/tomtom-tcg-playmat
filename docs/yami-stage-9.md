@@ -2,9 +2,9 @@
 
 ## Build under review
 
-The local branch starts at `b3713df19210f1ab2e27b1521e50af5d984442ee`. Its Git tree `910631d38be8dc2c4fe07cb385926ed02fd40da2` matches the Stage 8 study. During review the GitHub API returned PR #2 open and main at `e79d527665eb5b34e682d2d5ff9169a1a84af37f`. The local rollback tag `pre-yami-stage-9-e79d527` captures that main. Recheck main and tag the actual merged base before publishing.
+PR #2 merged at `1aefd1e`, with the exact Stage 8 tree `910631d38be8dc2c4fe07cb385926ed02fd40da2`. The final base `007e6398fcbdf68bce667de9580e76b2bf72d09d` also contains the Fossil Excavation Site implementation and phone search fixes. The annotated rollback tag `pre-yami-stage-9-007e639` points to this base. The earlier `pre-yami-stage-9-1aefd1e` tag preserves the initial merge.
 
-The app uses engine `2026-12-26-yami-marked-defender`. Commit `7b4c9d14616025950f6d57cb8362ac1c7676b047` changed index.html. The separate stamp commit `28da06b` embeds that full hash. Later evidence and tests leave the app stamp unchanged. The existing load URL still uses the Stage 7 cache key. Cache invalidation belongs to test hygiene.
+The app uses engine `2026-12-26-yami-marked-defender`. Commit `933d22438de7dca06a61e1e043b536fcc359cc77` changed index.html. The separate stamp commit `148caac` embeds that full hash. Later evidence and tests leave the app stamp unchanged. The stamp asset URL uses a fresh Stage 9 cache key.
 
 ## Approval study with production promotions
 
@@ -40,7 +40,7 @@ The precheck now uses the resolver's discard policy. With it on, Yami evolved in
 
 ## Release checks
 
-* The build stamp check passed locally. Windows Node 24.22.3 gave 1,917 passes and 28 failures on the clean base. The Stage 9 suite had 1,927 passes, 28 failures and three documented TODO cases in 1,958 tests. The same 28 names failed, with no new failures. The Linux baseline of 29 also included the Limitless bridge, which passes here.
+* The build stamp check passed locally. Before the Fossil Excavation Site update, Windows Node 24.22.3 gave 1,917 passes and 28 failures on the clean base. The Stage 9 suite had 1,927 passes, 28 failures and three documented TODO cases in 1,958 tests. The same 28 names failed, with no new failures. The Linux baseline of 29 also included the Limitless bridge, which passes here.
 * The production dispatcher and recording exporter passed with no engine choice hooks at simulated widths of 1440 and 390. The checks verified Tatsugiri retreating to Dratini for one Energy, Switch moving Alakazam ex to Kadabra, Bird Keeper moving Dragonite ex to Dratini ahead of Drampa and drawing three. All six exported JSON blobs contain the app hash, initial Active, replacement and finished state.
 * **Chrome still needs verification.** Those six checks use the integration harness's DOM stub. The installed Chrome exited before rendering a blank page in the sandbox. The connected browser timed out reaching the isolated server. No rendered UI or native download is certified by this run.
 
