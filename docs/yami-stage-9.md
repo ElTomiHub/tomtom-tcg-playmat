@@ -4,7 +4,7 @@
 
 PR #2 merged at `1aefd1e`, with the exact Stage 8 tree `910631d38be8dc2c4fe07cb385926ed02fd40da2`. The final base `007e6398fcbdf68bce667de9580e76b2bf72d09d` also contains the Fossil Excavation Site implementation and phone search fixes. The annotated rollback tag `pre-yami-stage-9-007e639` points to this base. The earlier `pre-yami-stage-9-1aefd1e` tag preserves the initial merge.
 
-The app uses engine `2026-12-26-yami-marked-defender`. Commit `933d22438de7dca06a61e1e043b536fcc359cc77` changed index.html. The separate stamp commit `148caac` embeds that full hash. Later evidence and tests leave the app stamp unchanged. The stamp asset URL uses a fresh Stage 9 cache key.
+TCG Hub v2.5 uses engine `2026-12-26-yami-marked-defender`. The v2.5 header and recording metadata in `1bfdf868327b21a2b61b2961d1e65ba3803bea68` retain the game logic from the reviewed `933d224` preview. The stamp commit `4ccf9be` embeds the full v2.5 index.html commit hash. The preview and app show `Yami 3d · 1bfdf86`.
 
 ## Approval study with production promotions
 
