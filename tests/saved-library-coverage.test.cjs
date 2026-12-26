@@ -42,7 +42,7 @@ test('missing language remains rejected without matching English-source evidence
 });
 test('pending exports now report engine version, language and metadata source',async()=>{
   const r=createEngineRunner(fixture),c=legacyCards().find(c=>c.name==='Nemona');c.meta.effect+=' Draw a card.';r.api.loadSavedLibrary([c]);
-  const payload=JSON.parse(await r.api.pendingLibraryExport());assert.equal(payload.engineVersion,'2026-11-03-resume-effects-ai');assert.equal(payload.cards.length,1);assert.equal(payload.cards[0].language,'en');assert.ok(payload.cards[0].metadataSource);
+  const payload=JSON.parse(await r.api.pendingLibraryExport());assert.equal(payload.engineVersion,'2026-12-26-yami-marked-defender');assert.equal(payload.cards.length,1);assert.equal(payload.cards[0].language,'en');assert.ok(payload.cards[0].metadataSource);
 });
 for(const original of extra) test(original.name+' '+original.setCode+' '+original.cardNumber+' rejects mismatched print, language, or added text',()=>{
   for(const field of ['print','language','text']){const changed=structuredClone(fixture),c=changed.cards.find(c=>c.name===original.name&&c.setCode===original.setCode&&c.cardNumber===original.cardNumber);if(field==='print')c.cardNumber='999';else if(field==='language')c.language='ja';else if(c.meta.category==='Trainer')c.meta.effect+=' Draw a card.';else c.meta.attacks[0].effect+=' Draw a card.';

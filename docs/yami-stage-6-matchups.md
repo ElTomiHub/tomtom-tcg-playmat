@@ -2,17 +2,17 @@
 
 Stage 6 used [build 491986d](https://github.com/ElTomiHub/tomtom-tcg-playmat/commit/491986d1929f9a68ad4244424d83d89ffb728cca) with engine `2026-11-03-resume-effects-ai`. Each pairing had 108 distinct opening seeds, both seats, Master on both sides and 24 games per style combination. There were no draws. These counts describe self-play. Player history does not affect opponent selection.
 
-## Yami wins out of 216 games
+## Yami points out of 216 games
 
-Read across Yami’s row against the player’s column. The reverse cell uses the same games. Mirrors have no measured rate here.
+Read across Yami’s row against the player’s column. Stage 9 (engine `2026-12-26-yami-marked-defender`) remeasured the H column only, including the mirror. One mirror draw scores half a point. Each other direction retained its Stage 6 count after trace comparison. The reverse cells need no longer be complements. See [the study notes](yami-stage-9.md).
 
 | Yami / player | H | D | I | P | Z |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Hisui Legends (H) | — | 117 | 198 | 188 | 154 |
-| 4 Seasons Djin (D) | 99 | — | 170 | 180 | 101 |
-| Iono Fan (I) | 18 | 46 | — | 116 | 89 |
-| Peter Dragonite (P) | 28 | 36 | 100 | — | 88 |
-| Psy Zoo (Z) | 62 | 115 | 127 | 128 | — |
+| Hisui Legends (H) | 136.5 | 117 | 198 | 188 | 154 |
+| 4 Seasons Djin (D) | 119 | — | 170 | 180 | 101 |
+| Iono Fan (I) | 33 | 46 | — | 116 | 89 |
+| Peter Dragonite (P) | 52 | 36 | 100 | — | 88 |
+| Psy Zoo (Z) | 131 | 115 | 127 | 128 | — |
 
 ## How Random chooses
 
@@ -20,7 +20,7 @@ Both modes exclude the currently selected Yami deck and require a deck that can 
 
 For Balanced matchups, divide the relevant count by 216 to get `p`. Weight each tested opponent by `1 + 6 × exp(−((p − 0.55) / 0.20)²)`. The target is the named constant `YAMI_MATCHUP_TARGET`. Normalize over the tested pool after exclusions. If there are also untested opponents, split 25% equally among them and distribute 75% by the tested weights. With only one pool, it gets 100%. If the player’s list is unknown or the engine version has changed, every pairing is untested.
 
-Match by sorted print, normalized name and quantity. The reference lists below are frozen independently of deck IDs, titles and strategy updates. The app stores their canonical signatures. Tests compare those signatures and all 20 directional probabilities with this document. When updating the matrix, change the counts, version, signatures and these lists together.
+Match by sorted print, normalized name and quantity. The reference lists below are frozen independently of deck IDs, titles and strategy updates. The app stores their canonical signatures. Tests compare those signatures and all 21 measured rates with this document. When updating the matrix, change the counts, version, signatures and these lists together.
 
 ## Studied lists
 

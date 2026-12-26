@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=m5-79"></script>
+  <script src="assets/hub-build.js?v=hub-2.5-stage-9"></script>
   <link rel="stylesheet" href="playmat.css?v=hub42">
 </head>
 <body>
@@ -22,7 +22,7 @@
   <main class="app-shell">
     <svg class="type-symbol-definitions" width="0" height="0" aria-hidden="true"><defs><symbol id="lobby-fire" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2c1 5-4 5-3 9-2-1-3-3-3-4-4 5-4 10 0 13 5 4 13 1 13-5 0-4-3-7-5-9 1 4-1 5-2 5 2-4 1-7 0-9Z"/></symbol><symbol id="lobby-water" viewBox="0 0 24 24"><path fill="currentColor" d="M19 2C9 5 4 11 4 16a8 8 0 0 0 16 0c0-5-5-5-4-9l3-5Z"/></symbol><symbol id="lobby-grass" viewBox="0 0 24 24"><path fill="currentColor" d="M20 3C9 3 4 8 4 15c0 3 2 5 5 5l3-5-5-1 1-2 5 1 3-4 1 1-3 5 4-1v2l-5 1-3 5c9-2 13-9 10-19Z"/></symbol><symbol id="lobby-lightning" viewBox="0 0 24 24"><path fill="currentColor" d="M14 1 4 14h7l-2 9 11-14h-7Z"/></symbol><symbol id="lobby-psychic" viewBox="0 0 24 24"><path fill="currentColor" d="M1 12q11-13 22 0Q12 25 1 12Zm3 0q8 8 16 0Q12 4 4 12Zm4 0a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z"/></symbol><symbol id="lobby-fighting" viewBox="0 0 24 24"><path fill="currentColor" d="M3 11h4V5h3v7h2V3h3v9h2V5h3v7l-2 8H7l-5-5v-3Z"/></symbol><symbol id="lobby-metal" viewBox="0 0 24 24"><path fill="currentColor" d="M4 5h7L8 8H5l-2 4-2-3Zm9 0h7l3 4-2 3-2-4h-3Zm8 9 2 3-3 4h-6l2-3h3ZM3 14l2 4h3l2 3H4l-3-4ZM9 9h6l2 4-5 6-5-6Z"/></symbol><symbol id="lobby-darkness" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10c0-2-1-5-3-7 1 5-4 8-8 6C7 9 8 4 12 2Z"/></symbol><symbol id="lobby-dragon" viewBox="0 0 24 24"><path fill="currentColor" d="M22 5C12 2 3 7 3 13c0 6 7 9 13 8l-5-5 6 3-2-5 5 1-3-5 5-2Z"/></symbol><symbol id="lobby-colorless" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/></symbol><symbol id="lobby-fairy" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13Z"/></symbol></defs></svg>
     <header class="topbar">
-      <a class="brand" id="homeBtn" href="./" aria-label="Tomtom TCG Hub v2.0 · Yami 3d home"><img class="brand-mark" src="logo.png" alt=""><div>Tomtom TCG Hub&nbsp;<span class="hub-version" style="color:#f3c75c;font-size:.85em;letter-spacing:.03em">v2.0</span><span id="yamiBuildLabel" style="display:block;color:#f3c75c;font-size:11px;letter-spacing:.04em;line-height:1.25">Yami 3d</span></div></a>
+      <a class="brand" id="homeBtn" href="./" aria-label="Tomtom TCG Hub v2.5 · Yami 3d home"><img class="brand-mark" src="logo.png" alt=""><div>Tomtom TCG Hub&nbsp;<span class="hub-version" style="color:#f3c75c;font-size:.85em;letter-spacing:.03em">v2.5</span><span id="yamiBuildLabel" style="display:block;color:#f3c75c;font-size:11px;letter-spacing:.04em;line-height:1.25">Yami 3d</span></div></a>
       <div class="top-actions"><details class="playmat-settings" id="playmatSettings">
         <summary class="btn small" id="playmatSettingsLabel">Settings</summary>
         <div class="playmat-settings-panel">
@@ -542,7 +542,7 @@
     const deckInputs = { you: $('youDeck'), codex: $('codexDeck') };
     const TCGDEX_BASE = 'https://api.tcgdex.net/v2/en';
     const LIMITLESS_API_BASE = 'http://127.0.0.1:8765/api/limitless';
-    const ENGINE_VERSION = '2026-11-03-resume-effects-ai';
+    const ENGINE_VERSION = '2026-12-26-yami-marked-defender';
     const PLAYER_NAMES = Object.freeze({ you: 'Toma', codex: 'Yami' });
     const COIN_HEAD_DESIGNS = [{"name":"Gengar","image":"assets/coins/gengar.jpg"},{"name":"Pikachu Ver. 3","image":"assets/coins/pikachuver.3.jpg"},{"name":"Skyla","image":"assets/coins/skyla.jpg"},{"name":"Hoopa","image":"assets/coins/hoopa.jpg"},{"name":"Fennekin","image":"assets/coins/fennekin.jpg"},{"name":"Mega Charizard X","image":"assets/coins/megacharizardx.jpg"},{"name":"Team Rocket's Boss","image":"assets/coins/teamrocketsboss.jpg"},{"name":"Team Rocket","image":"assets/coins/teamrocket.jpg"},{"name":"Zapdos","image":"assets/coins/zapdos.jpg"},{"name":"Oshawott","image":"assets/coins/oshawott.jpg"},{"name":"Mega Rayquaza","image":"assets/coins/megarayquaza.jpg"},{"name":"Metagross","image":"assets/coins/metagross.jpg"},{"name":"Yamper","image":"assets/coins/yamper.jpg"}];
     const COIN_TAILS_IMAGE = 'assets/coins/tails.png';
@@ -7912,7 +7912,7 @@
       if(typeof input==='string' && input.length>MAX_BACKUP_BYTES) throw new Error('Saved game exceeds the supported size.');
       const data=typeof input==='string' ? JSON.parse(input) : jsonSnapshot(input), state=data?.game;
       const fail=()=>{throw new Error('This saved game is incomplete or no longer matches the current card engine and library.');};
-      if (!data || data.schemaVersion!==1 || data.engineVersion!==ENGINE_VERSION || !Number.isFinite(Date.parse(data.savedAt)) || typeof data.aiEnabled!=='boolean' || !state || !['setup','play'].includes(state.phase) || !['you','codex'].includes(state.turn) || !['you','codex'].includes(state.firstPlayer) || !Number.isSafeInteger(state.turnNumber) || state.turnNumber<1 || !state.matchHistory?.id || !Array.isArray(state.log) || state.log.some(item=>typeof item?.message!=='string' || !Number.isFinite(Date.parse(item.time)))) fail();
+      if (!data || data.schemaVersion!==1 || ![ENGINE_VERSION,'2026-11-03-resume-effects-ai'].includes(data.engineVersion) || !Number.isFinite(Date.parse(data.savedAt)) || typeof data.aiEnabled!=='boolean' || !state || !['setup','play'].includes(state.phase) || !['you','codex'].includes(state.turn) || !['you','codex'].includes(state.firstPlayer) || !Number.isSafeInteger(state.turnNumber) || state.turnNumber<1 || !state.matchHistory?.id || !Array.isArray(state.log) || state.log.some(item=>typeof item?.message!=='string' || !Number.isFinite(Date.parse(item.time)))) fail();
       if (![null,'you','codex'].includes(state.pendingPromotion) || ![null,'you','codex'].includes(state.pendingPromotionAfter) || state.pendingCheckup && !state.pendingPromotion || state.stadium && !['you','codex'].includes(state.stadium.owner)) fail();
       if (state.playmat != null && !validPlaymatRecord(state.playmat)) fail();
       const positive=value=>Number.isSafeInteger(value) && value>0, nonnegative=value=>Number.isSafeInteger(value) && value>=0;
@@ -8507,7 +8507,7 @@
       matchRecording = {
         record: {
           kind:'pokemon-tcg-match-recording', version:1, id:game.matchHistory.id,
-          hubVersion:'v2.0',buildLabel:YAMI_BUILD_LABEL,commitHash:window.TCG_HUB_COMMIT || null,aiFlags:matchAiFlags(),
+          hubVersion:'v2.5',buildLabel:YAMI_BUILD_LABEL,commitHash:window.TCG_HUB_COMMIT || null,aiFlags:matchAiFlags(),
           recordedAt:new Date().toISOString(), decks:{...game.deckIds}, cards:[], steps:[]
         },
         cardKeys:new Map(), lastState:'', recordedLog:[], nextStep:Date.now()*1000,
@@ -9764,13 +9764,20 @@
         '<p class="matchup-stat-note">All player seats · '+deckRecordText(matchup)+'</p>'+
         '<p class="matchup-stat-note">Only games with a saved opponent record are counted here.</p>';
     }
-    // Frozen Stage 6 inputs. Keep these independent of editable strategy baselines.
+    // Frozen Stage 6 lists and directional Stage 9 results. Keep these independent of editable strategy baselines.
     // See docs/yami-stage-6-matchups.md for the source lists and seat-swapped counts.
-    const YAMI_MATCHUP_ENGINE = '2026-11-03-resume-effects-ai';
+    const YAMI_MATCHUP_ENGINE = '2026-12-26-yami-marked-defender';
     const YAMI_MATCHUP_TARGET = 0.55;
     const YAMI_UNTESTED_SHARE = 0.25;
     const YAMI_MATCHUP_GAMES = 216;
-    const YAMI_MATCHUP_WINS = {HD:117, HI:198, HP:188, HZ:154, DI:170, DP:180, DZ:101, IP:116, IZ:89, PZ:88};
+    // Yami row, player column. Only the H column faced the new defender rule.
+    const YAMI_MATCHUP_POINTS = {
+      HH:136.5, HD:117, HI:198, HP:188, HZ:154,
+      DH:119,         DI:170, DP:180, DZ:101,
+      IH:33,  ID:46,          IP:116, IZ:89,
+      PH:52,  PD:36,  PI:100,         PZ:88,
+      ZH:131, ZD:115, ZI:127, ZP:128
+    };
     const YAMI_MATCHUP_DECKS = new Map([
       [JSON.stringify([
         ["print:M1L:86:lillie s determination",4], ["print:M2A:216:ultra ball",2],
@@ -9841,10 +9848,9 @@
       ]),'Z']
     ]);
     function yamiMatchupRate(yami, player) {
-      if (!yami || !player || yami === player) return null;
-      // Both directions share the same games. Read the Yami side.
-      const wins = YAMI_MATCHUP_WINS[yami+player] ?? (YAMI_MATCHUP_GAMES - YAMI_MATCHUP_WINS[player+yami]);
-      return Number.isFinite(wins) ? wins / YAMI_MATCHUP_GAMES : null;
+      if (!yami || !player) return null;
+      const points = YAMI_MATCHUP_POINTS[yami+player];
+      return Number.isFinite(points) ? points / YAMI_MATCHUP_GAMES : null;
     }
     function yamiDeckProbabilities(decks, playerId, currentId, mode, version = ENGINE_VERSION) {
       // Parsing for eligibility and composition must not advance the seeded draw.
@@ -13460,8 +13466,10 @@
       if (newRule?.type==='switch_then_draw') {
         const previous = owner.active;
         if (!previous || !owner.bench.length) return false;
-        const target = await choosePokemonOnBoard(side,card.name+': choose your new Active Pokémon.',owner.bench,
-          candidates=>aiSwitchDrawTarget(candidates));
+        const target = side==='codex' && localAiEnabled && targetId
+          ? owner.bench.find(t=>t.id===targetId)
+          : await choosePokemonOnBoard(side,card.name+': choose your new Active Pokémon.',owner.bench,
+            candidates=>aiSwitchDrawTarget(candidates));
         const index = owner.bench.indexOf(target);
         if (!target || index<0 || owner.active!==previous) return false;
         clearGrowlForPokemon(previous.id); clearPokemonConditions(previous);
@@ -21056,7 +21064,7 @@
 
     // Project only the AI's hand and the public board. Rules queries are synchronous,
     // and all simulated changes stay in this temporary view.
-    function chooseAiPrizeLine() {
+    function chooseAiPrizeLine(search = null) {
       const live = game;
       const master = live.yamiDifficulty === 'master', ionoFan = hasIonoFanStrategy(), peter = hasPeterDragoniteStrategy();
       const gen = genAiProfile(), chien = hasChienPaoStrategy(), ethan = hasEthanSkeledirgeStrategy(), stageTwo = stageTwoAiProfile(), djinn = hasDjinnStrategy();
@@ -21470,6 +21478,7 @@
         }
       } finally { game = live; }
       if (!best || ((peter || gen || chien || ethan || stageTwo || djinn || skeleridge) && best.score <= 0)) return null;
+      if (search) search.winning = best.score >= 9500;
       const action = best.action;
       if (['retreat','attach'].includes(action.type)) action.reason = 'This move sets up the attack sequence I rated highest for taking Prizes.';
       if (action.target) action.target = [own.active, ...own.bench].find(card => card.id === action.target.id);
@@ -21639,7 +21648,13 @@
         if(e?.type==='filtered_deck_search' && p.deck.length===1 && stageTwoAiProfile()==='free_hisui')return false;
         return e?.type==='filtered_deck_search' && pool.some(b=>matchesDeckSearch(b,e));
       });
-      const item=guaranteed || items.find(c=>itemEffectRuleFor(c)?.effect?.type==='discard_two_search_pokemon') ||
+      // Bench rescue must agree with the Skeleridge resolver on both discards.
+      // An unacceptable payment rolls back to the same hand on every retry.
+      const item=guaranteed || items.find(c=>{
+        const effect=itemEffectRuleFor(c)?.effect;
+        return effect?.type==='discard_two_search_pokemon' &&
+          (game.yamiDifficulty!=='master' || !hasSkeleridgeStrategy() || skeleridgeDiscardCost(c,effect));
+      }) ||
         items.find(c=>['look_seven_search_pokemon','coin_search_pokemon'].includes(itemEffectRuleFor(c)?.effect?.type));
       if(item)return {type:'trainer',card:item,reason};
       if(canUseActiveStadium('codex') && stadiumEffectRuleFor(game.stadium.card)?.effect?.type==='search_bench_without_rulebox' &&
@@ -21802,7 +21817,70 @@
       return typeof value!=='number' || aiPositionValue(next,foe)>Math.max(value,aiPositionValue(p,foe));
     }
 
+    // The first real Master decision only. Read-only previews cannot spend it.
+    function aiMarkedDefenderDue() {
+      const active = player('codex').active;
+      return game.yamiDifficulty === 'master' && game.turn === 'codex' && active &&
+        active.doomCurseUntilTurn === game.turnNumber && active.doomCurseAttackerSide === 'you' &&
+        game.markedDecisionTurn !== game.turnNumber;
+    }
     function chooseLocalAiAction() {
+      const ordinary = chooseOrdinaryAiAction();
+      return aiMarkedDefenderDue() ? aiMarkedDefenderAction(ordinary) : ordinary;
+    }
+    function aiMarkedDefenderAction(ordinary) {
+      const p = player('codex'), foe = player('you'), active = p.active;
+      const exits = [];
+      const add = (move, incoming, paid = 0) => exits.push({move, incoming, paid});
+      for (const card of p.hand) {
+        if (!canEvolveNormally('codex',card,active)) continue;
+        const evo = {...card, damage:active.damage || 0, energy:active.energy, tools:active.tools,
+          conditions:conditionsAfterEvolution(active), evolvedTurn:game.turnNumber, enteredTurn:active.enteredTurn};
+        if (effectivePokemonHp(evo) > evo.damage) add({type:'evolve',card,target:active},evo);
+      }
+      if (canRetreatPokemon(active,'codex')) {
+        const paid = retreatPaymentCards(active).length;
+        for (const target of p.bench) add({type:'retreat',target},target,paid);
+      }
+      const sw = p.hand.find(c => cleanCardKey(c.name)==='switch' &&
+        itemEffectRuleFor(c)?.effect?.operation==='switchPositions' && canPlayTrainerEffect(c,'codex'));
+      const bird = p.hand.find(c => cleanCardKey(c.name)==='bird keeper' &&
+        supporterEffectRuleFor(c)?.effect?.type==='switch_then_draw' && canPlayTrainerEffect(c,'codex'));
+      if (sw) for (const t of p.bench) add({type:'trainer',card:sw,targetId:t.id},t);
+      if (bird) for (const t of p.bench) add({type:'supporter',card:bird,targetId:t.id},t);
+      if (!exits.length) return ordinary;
+
+      // Preserve the same win search and guaranteed Prize trades as Stage 8.
+      const search = {}, line = chooseAiPrizeLine(search);
+      if (search.winning || aiPrizeEndsMatch(line) || aiPrizeEndsMatch(ordinary)) return ordinary;
+      const risk = prizeCountFor(active), remaining = foe.prizes.length;
+      if (remaining > risk && p.bench.length && line?.type==='attack' &&
+          line.guaranteedKnockout && prizeCountFor(foe.active) >= risk) return ordinary;
+
+      for (const exit of exits) {
+        const t = exit.incoming;
+        const room = effectivePokemonHp(t) - (t.damage || 0) - aiVisibleReplyDamage(t,true);
+        const exposed = room <= 0 ? prizeCountFor(t) : 0;
+        const attack = aiBestAttackScore(t);
+        const deficit = Math.min(9,...(t.meta?.attacks || []).map(hit => aiEnergyDeficit(t,hit)));
+        exit.rank = [exposed >= remaining ? 1 : 0, exposed, exit.paid, room > 0 ? 0 : 1, -attack, deficit, -room];
+      }
+      // Stable sort keeps the study's hand and Bench order on ties.
+      exits.sort((a,b) => {
+        for (let i=0; i<a.rank.length; i++) if (a.rank[i]!==b.rank[i]) return a.rank[i]-b.rank[i];
+        return 0;
+      });
+      const {move,incoming} = exits[0];
+      // Stage 8's untargeted prompts chose the first Bench card. Preserve that
+      // target for equivalent actions without counting them as overrides.
+      const implicit = (bird && ordinary.card===bird) || (sw && ordinary.card===sw && !ordinary.targetId);
+      const target = ordinary.type==='evolve' ? ordinary.card : implicit ? p.bench[0] : aiPivotTarget(ordinary,p);
+      if (ordinary.type===move.type && ordinary.card?.id===move.card?.id && target?.id===incoming.id)
+        return implicit ? {...ordinary,markedTargetId:incoming.id} : ordinary;
+      return {...move,markedExit:true};
+    }
+
+    function chooseOrdinaryAiAction() {
       const policy={},p=player('codex'),foe=player('you'),history=aiDepartures.get(game);
       // Use Celebration before any setup action changes the exact hand size.
       if (p.active && foe.active && p.hand.length===30) {
@@ -22568,6 +22646,7 @@
       return null;
     }
     function yamiDecisionReason(action) {
+      if (action.markedExit) return 'My Active would be Knocked Out at the end of this turn unless it moves or evolves.';
       const p = player('codex'), foe = player('you');
       const board = [p.active,...p.bench].filter(Boolean);
       if (action.pattern==='energy') return action.projectedKO
@@ -22727,6 +22806,10 @@
         controlSide = 'codex'; await endTurn(); return;
       }
       const action = chooseLocalAiAction();
+      // Spend the opportunity before taking any transaction snapshot. On a
+      // rejection or rollback the next scheduled step uses the ordinary chooser,
+      // even after restoring a cloned board or resuming the turn from a save.
+      if (aiMarkedDefenderDue()) game.markedDecisionTurn = game.turnNumber;
       // Only an actual step spends the continuation. Inspection is read-only.
       const previous=aiDepartures.get(game);
       if(previous)delete previous.nextTransfer;
@@ -22782,7 +22865,7 @@
         $('localAiStatus').textContent = `Yami evolved ${action.target.name} into ${action.card.name}.`;
       } else if (action.type === 'supporter' || action.type === 'trainer') {
         selected = { side: 'codex', zone: 'hand', id: action.card.id };
-        await playTrainerSelected(action.targetId,reason);
+        await playTrainerSelected(action.markedTargetId ?? action.targetId,reason);
         $('localAiStatus').textContent = `Yami ${action.type==='supporter' ? 'resolved' : 'played'} ${action.card.name}.`;
       } else if (action.type === 'retreat') {
         await runEffectTransaction(async () => {

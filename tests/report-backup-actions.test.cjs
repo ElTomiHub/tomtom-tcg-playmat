@@ -115,7 +115,7 @@ test('restore is blocked while a real card choice is open',async()=>{
 });
 test('problem reports include hidden state, pending choices, recent messages and version without modifying the match',async()=>{
   const r=runner(true),g=r.api.state();r.api.notify('A useful action explanation');const before=gameState(r),storage=rawStorage(r),report=r.api.report('Expected a card draw.');
-  assert.equal(report.kind,'pokemon-tcg-playmat-problem-report');assert.equal(report.engineVersion,'2026-11-03-resume-effects-ai');assert.equal(report.description,'Expected a card draw.');assert.equal(report.match.players.you.hand.length,g.players.you.hand.length);assert.equal(report.match.players.codex.deck.length,g.players.codex.deck.length);assert.ok(report.recentDiagnostics.some(d=>d.message==='A useful action explanation'));
+  assert.equal(report.kind,'pokemon-tcg-playmat-problem-report');assert.equal(report.engineVersion,'2026-12-26-yami-marked-defender');assert.equal(report.description,'Expected a card draw.');assert.equal(report.match.players.you.hand.length,g.players.you.hand.length);assert.equal(report.match.players.codex.deck.length,g.players.codex.deck.length);assert.ok(report.recentDiagnostics.some(d=>d.message==='A useful action explanation'));
   report.match.players.you.hand.length=0;assert.equal(gameState(r),before);assert.equal(rawStorage(r),storage);
 });
 test('Report a problem captures the opening state and downloads a separate report format',async()=>{

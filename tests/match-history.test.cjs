@@ -29,7 +29,7 @@ test('the replay is captured automatically and archived only when requested afte
   const [record]=saved.get(g.deckIds.you);
   assert.equal(record.yamiDifficulty,'master');
   assert.equal(record.yamiStyle,'control');
-  assert.equal(record.hubVersion,'v2.0');
+  assert.equal(record.hubVersion,'v2.5');
   assert.equal(record.buildLabel,'Yami 3d');
   assert.match(record.commitHash,/^[0-9a-f]{40}$/);
   assert.equal(record.commitHash,r.context.window.TCG_HUB_COMMIT);
@@ -42,7 +42,7 @@ test('the replay is captured automatically and archived only when requested afte
   await r.document.getElementById('downloadMatchRecordingBtn').click();
   const file=JSON.parse(await r.context.window.__downloadBlob.text());
   assert.equal(file.id,record.id);
-  assert.equal(file.hubVersion,'v2.0');
+  assert.equal(file.hubVersion,'v2.5');
   assert.equal(file.commitHash,record.commitHash);
   assert.deepEqual(file.aiFlags,{...record.aiFlags});
 });
