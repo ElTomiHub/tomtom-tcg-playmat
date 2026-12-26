@@ -22,6 +22,10 @@ test('Standalone 3d preview • all five deck lists resolve and the visible buil
   assert.equal(ev('game.phase'),'setup');
   const recording=ev('matchRecording.record');
   assert.equal(recording.kind,'pokemon-tcg-match-recording');
+  assert.match(html,/class="hub-version"[^>]*>v2\.5<\/span>/);
+  assert.match(html,/aria-label="Tomtom TCG Hub v2\.5 · Yami 3d home"/);
+  assert.ok(ev("$('setupSubtitle').textContent").startsWith('TCG Hub v2.5 · '));
+  assert.equal(recording.hubVersion,'v2.5');
   assert.equal(recording.buildLabel,'Yami 3d');
   assert.match(recording.commitHash,/^[a-f0-9]{40}$/);
   assert.equal(ev("$('yamiBuildLabel').textContent"),'Yami 3d · '+recording.commitHash.slice(0,7));

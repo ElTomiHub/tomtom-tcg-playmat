@@ -45,7 +45,7 @@ function build(expected){
       throw Error('Preview stamp mismatch');
     }
     openStartGame({suggestedMatchup:{you:${JSON.stringify(profiles.H.id)},codex:${JSON.stringify(profiles.D.id)},difficulty:'master'}});
-    $('setupSubtitle').textContent=$('yamiBuildLabel').textContent+' · Build verified · Local preview · Five decks · Sync off';
+    $('setupSubtitle').textContent='TCG Hub v2.5 · '+$('yamiBuildLabel').textContent+' · Build verified · Local preview · Five decks · Sync off';
   </script>`;
   assert(!html.includes('<script src='));
   return html.replace('</body>',()=>start+'\n</body>');
