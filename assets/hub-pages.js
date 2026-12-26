@@ -391,12 +391,14 @@
   bindSegment(statStyles, el('statsStyle'), renderStatStyles);
   el('statsStyle').addEventListener('change', renderStatStyles);
   el('statisticsNotes').querySelector('summary').textContent = 'How to read these results';
-  wrap('renderMatchupStatistics', () => {
+  // The page's own listeners call its functions directly, so hook the step every refresh goes through.
+  const renderStatsDeck = () => {
     const deck = deckById(el('statisticsDeck').value);
     let w = 0, l = 0;
     if (deck) for (const pair of matchupUsageFor(deck.id, decksInManagerDisplayOrder(), statisticsPerspective)) { w += pair.wins; l += pair.losses; }
     statsDeck.render((statisticsPerspective === 'codex' ? 'Played by Yami. ' : '') + recordLong({w, l, d:0}));
-  });
+  };
+  wrap('renderStatisticsSuggestions', renderStatsDeck);
   const fullTable = window.matchupStatisticsMarkup;
   let tableOpen = false;
   window.matchupStatisticsMarkup = function (deckId, options = {}) {
@@ -430,4 +432,6 @@
 
   wrap('setView', syncPage);
   renderKinds(); renderStatStyles(); dressDecks(); syncPage();
+  // A reload can open a page before this script runs; draw it again with the new layout.
+  if (currentPage() === 'statistics') renderMatchupStatistics();
 })();
