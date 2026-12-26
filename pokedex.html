@@ -9,8 +9,11 @@
   <title>Pokédex · Tomtom TCG Hub</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
-  <link rel="stylesheet" href="assets/pokedex.css?v=30">
-  <link rel="stylesheet" href="assets/hub-nav.css?v=4">
+  <script src="assets/hub-mood.js?v=5"></script>
+  <link rel="stylesheet" href="assets/pokedex.css?v=31">
+  <link rel="stylesheet" href="assets/hub-theme.css?v=5">
+  <link rel="stylesheet" href="assets/hub-nav.css?v=5">
+  <link rel="stylesheet" href="assets/pokedex-v3.css?v=1">
   <script defer src="assets/starter-library.js"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
   <script defer src="assets/pokedex-evolutions.js?v=1"></script>
@@ -20,25 +23,26 @@
   <script defer src="assets/pokedex-imported-prices.js?v=1"></script>
   <script defer src="assets/pokedex-prices.js?v=3"></script>
   <script defer src="assets/pokedex-prices-ui.js?v=3"></script>
-  <script defer src="assets/pokedex.js?v=40"></script>
-  <script defer src="assets/hub-nav.js?v=4"></script>
+  <script defer src="assets/pokedex.js?v=41"></script>
+  <script defer src="assets/hub-nav.js?v=5"></script>
 </head>
 <body>
   <main>
     <div class="sticky-top">
       <header class="hero">
-        <div class="heading"><a class="lobby-logo" href="./" aria-label="Return to Tomtom TCG Hub"><img src="logo.png" alt="" width="48" height="48"></a><div><p>Tomtom TCG Hub</p><h1>Pokédex Tracker</h1></div></div>
+        <div class="heading"><a class="lobby-logo" href="./" aria-label="Return to Tomtom TCG Hub"><img src="logo.png" alt="" width="48" height="48"></a><div><p>Tomtom TCG Hub</p><h1>Pokédex</h1></div></div>
       </header>
       <nav aria-label="Collection views">
         <button type="button" data-view="cards" aria-pressed="true">Pokédex</button>
         <button type="button" data-view="binder" aria-pressed="false">Special Collection</button>
         <button type="button" data-view="wanted" aria-pressed="false">Wanted List</button>
         <button type="button" data-view="value" aria-pressed="false">Value</button>
+        <button type="button" data-view="progress" aria-pressed="false">Progress</button>
+        <button type="button" data-view="recent" aria-pressed="false">History</button>
       </nav>
       <div class="pokedex-tools">
         <button type="button" id="shareLibrary" aria-haspopup="dialog" aria-label="Share collection">Share</button>
-        <button type="button" data-view="progress" aria-pressed="false">Progress</button>
-        <button type="button" data-view="recent" aria-pressed="false">History</button>
+        <button type="button" class="mood-button" data-mood-switch></button>
       <details id="collectionSync">
         <summary aria-labelledby="collectionSyncHeading collectionSyncBadge" title="Collection sync">
           <span id="collectionSyncBadge"></span>
@@ -61,6 +65,9 @@
           <button type="button" id="collectionBackupOpen">Backup &amp; restore</button>
         </div>
       </details>
+        <div class="collection-actions">
+          <button class="primary" type="button" id="addCard">＋ Add card</button>
+        </div>
       </div>
       <div id="filters">
         <div class="filter-search">
@@ -84,7 +91,8 @@
             <button type="button" id="resetFilters">Reset filters</button>
           </div>
         </div>
-        <div class="collection-progress" id="collectionProgress">
+        <div id="regionChips" role="group" aria-label="Regions" hidden></div>
+    <div class="collection-progress" id="collectionProgress">
           <span id="collectionProgressLabel"></span>
           <progress id="collectionProgressBar" aria-label="Pokédex species collected"></progress>
         </div>
@@ -110,7 +118,8 @@
       <div id="results"></div>
       <button type="button" id="more" hidden>Show more</button>
     </section>
-  </main>
+  <aside id="speciesPane" aria-label="Selected Pokémon" hidden></aside>
+</main>
   <dialog id="categoryDialog" aria-labelledby="categoryTitle">
     <form id="categoryForm">
       <h2 id="categoryTitle">Order categories</h2>
@@ -144,9 +153,6 @@
     <button type="button" id="shareRetry" hidden>Try again</button>
   </dialog>
   <dialog id="copyDialog"><h2 id="copyHeading"></h2><label>Copy and share<textarea id="copyText" readonly rows="5"></textarea></label><form method="dialog"><button>Close</button></form></dialog>
-  <div class="collection-actions">
-    <button class="primary" type="button" id="addCard">＋ Add card</button>
-  </div>
   <div id="cardPreview" class="card-preview" aria-hidden="true" hidden>
     <div class="card-preview-art"><img id="cardPreviewImage" alt="" draggable="false"></div>
     <p id="cardPreviewCaption"></p>
@@ -256,7 +262,8 @@
       <footer>
         <button type="button" class="danger" id="deleteCard" hidden>Delete card</button>
         <button type="button" id="cancelEdit">Cancel</button>
-        <button type="submit" class="primary">Save card</button>
+        <button type="submit" class="primary" id="saveCard">Save card</button>
+        <button type="submit" id="saveNext" value="next">Save and add another</button>
       </footer>
     </form>
   </dialog>

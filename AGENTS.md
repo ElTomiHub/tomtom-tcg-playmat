@@ -16,7 +16,13 @@ On the playmat, no part of the interface may change place or size because of an 
 - `index.html`: rules engine, Yami, saved data and the page markup. The first `<script>` tag must stay the engine, because tests and scripts read it that way.
 - `assets/hub-nav.*`: the shared menu (also used by `pokedex.html`).
 - `assets/hub-redesign.*`: the playmat layout, the expanding cards and the LED board.
+- `assets/hub-theme.css`: every colour of version 3, for Night and Day, plus the font. Never write a fixed colour elsewhere: use the `--ui-*` and `--mat-*` names, and look at the result in both moods.
+- `assets/hub-mood.js`: the Night/Day switch (`html[data-mood]`, saved as `tomtomHub.mood`). Any button with `data-mood-switch` works.
+- `assets/hub-stadium.js`: draws the stadium. `assets/hub-v3.css`: the version 3 look of the pages and the playmat, loaded last.
+- `pokedex.html`, `assets/pokedex.js`, `assets/pokedex.css`, `assets/pokedex-v3.css`: the Pokédex. Ease of use comes before looks, and no existing feature may be lost. From 1180px wide the chosen Pokémon opens in `#speciesPane` beside the list; below that it replaces the list. `shared-collection.html` uses the first two files too, without the version 3 styles.
 - `assets/hub-pages.*`: Play, New match, the deck picker, Decks, Cards, Stats and Campaign.
 - These layers wrap functions from `index.html` by name (for example `renderCardActionMenu`, `renderLog`, `renderDeckLibrary`, `setView`). Keep those names, or update the wrappers together with them. Listeners inside `index.html` that hold a direct reference to a function bypass the wrappers.
 - Raise the `?v=` number of an asset when it changes, so browsers load the new file.
 - Online duels (`?duel=`) keep the earlier playmat: the new layers only run when `<html>` has `data-hub-ui`.
+- Yami keeps the picture `assets/yami-lobby.webp`. Card art, characters and logos drawn for the app must be original, never copies of official Pokémon material.
+- Ask Toma before any change that could delete or rewrite saved decks, results or the collection.

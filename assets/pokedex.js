@@ -276,6 +276,10 @@
   const collectionButtons = [...document.querySelectorAll('[data-collection]')];
   let collection = 'all';
   let data = empty(), view = 'cards', speciesFilter = null, speciesReturn, limit = pageSize, editing, damagedStorage = false;
+  // On a wide window the chosen Pokémon stays beside the list instead of replacing it.
+  const wideLayout = typeof matchMedia === 'function' && document.documentElement.dataset.mood ? matchMedia('(min-width:1180px)') : null;
+  const split = () => Boolean(wideLayout?.matches);
+  let paneEntry = null;
   const collectionChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(storageKey) : null;
   const collectionStore = createPokedexBrowserStore({database:globalThis.indexedDB,legacy:localStorage,key:storageKey,
     notify:() => collectionChannel?.postMessage('changed')});
@@ -576,6 +580,14 @@
   }
 
   function showSpecies(entry, historyCardId = null) {
+    if (split()) {
+      dismissCardPreview();
+      paneEntry = entry;
+      if (view === 'cards') { if (!historyCardId) speciesReturn = null; renderPane(); return; }
+      speciesReturn = {view,entryKey:entry.key,historyCardId,search:'',variant:'',limit,scroll:window.scrollY};
+      view = 'cards'; render(); el('viewHeading').focus({preventScroll:true}); window.scrollTo(0,0);
+      return;
+    }
     if (!speciesFilter) speciesReturn = {view,entryKey:entry.key,historyCardId,
       search:el('search').value,variant:el('variantFilter').value,limit,scroll:window.scrollY};
     view = 'cards';
@@ -585,12 +597,43 @@
     window.scrollTo(0,0);
   }
 
-  function renderSpeciesDetails(entry, copies, preferredId) {
+  function renderPane(fallback) {
+    const pane = el('speciesPane'), shown = split() && view === 'cards';
+    document.body.dataset.split = String(shown);
+    pane.hidden = !shown;
+    if (!shown) { pane.replaceChildren(); return; }
+    if (!paneEntry) paneEntry = fallback || national[0];
+    const copies = data.cards.filter(card=>catalogEntry(card)?.key === paneEntry.key);
+    const chosen = new Map(data.preferences.filter(row=>row.cardId).map(row=>[row.id,row.cardId]));
+    const same = pane.dataset.key === paneEntry.key, top = same ? pane.scrollTop : 0;
+    pane.dataset.key = paneEntry.key;
+    pane.replaceChildren();
+    renderSpeciesDetails(paneEntry,copies,preferredPrintId(chosen,paneEntry.key,copies),pane);
+    pane.scrollTop = top;
+    for (const tile of el('results').querySelectorAll('.species-card[data-key]')) {
+      if (tile.dataset.key === paneEntry.key) tile.setAttribute('aria-current','true'); else tile.removeAttribute('aria-current');
+    }
+  }
+  wideLayout?.addEventListener('change',()=>render());
+
+  const wishFor = entry => data.preferences.find(row=>row.id.startsWith('wanted:') && !row.removed && Number(row.pokemonId) === entry.id && (row.pokemonKey || String(entry.id)) === entry.key);
+  async function wantSpecies(entry) {
+    if (wishFor(entry)) return;
+    try {
+      await save({...data,preferences:[...data.preferences,{id:'wanted:'+crypto.randomUUID(),pokemonId:entry.id,pokemonKey:entry.key,name:entryName(entry),set:'',number:'',
+        variant:'any-variant',image:'',cardType:'Pokémon',category:'Pokédex',quantity:1,createdAt:new Date().toISOString()}]});
+      if (split()) renderPane(); else render();
+      el('notice').textContent = entryName(entry)+' added to your Wanted List.';
+    } catch (error) { el('notice').textContent = 'Could not update the Wanted List. '+error.message; }
+  }
+
+  function renderSpeciesDetails(entry, copies, preferredId, container = el('results')) {
     const name = entryName(entry);
     const back = button(speciesReturn?.view === 'value' ? '← Back to Value' : speciesReturn?.view === 'recent' ? '← Back to History' : '← Back to Pokédex', () => {
       const previous = speciesReturn;
       view = previous?.view || 'cards';
       speciesFilter = null;
+      paneEntry = split() ? paneEntry : null;
       speciesReturn = null;
       limit = previous?.limit || pageSize;
       el('search').value = previous?.search || '';
@@ -604,7 +647,8 @@
         item.dataset.cardId === previous?.historyCardId)?.focus({preventScroll:true});
     });
     back.className = 'species-back';
-    el('viewHeading').after(back);
+    if (container === el('results')) el('viewHeading').after(back);
+    else if (speciesReturn) container.append(back);
 
     const layout = node('div',null,'species-detail');
     const featured = featuredCard(copies,preferredId);
@@ -649,7 +693,7 @@
         try {
           await save({...data,preferences:chooseFeaturedCard(data.preferences,entry.key,card.id)});
           render();
-          el('results').querySelector('.featured-print button')?.focus({preventScroll:true});
+          (split() ? el('speciesPane') : el('results')).querySelector('.featured-print button')?.focus({preventScroll:true});
           el('notice').textContent = 'Featured card updated.';
         } catch (error) { el('notice').textContent = 'Could not update the featured card. ' + error.message; }
       }}));
@@ -668,7 +712,13 @@
     const side = node('div',null,'species-sidebar');
     side.append(info,shelf);
     layout.append(side);
-    el('results').append(layout);
+    if (globalThis.document?.documentElement.dataset.mood) {
+      const wish = wishFor(entry), want = button(wish ? 'On your Wanted List' : 'Want it',()=>void wantSpecies(entry));
+      want.className = 'want-species'; want.disabled = Boolean(wish);
+      const addMain = button('＋ Add card',() => openCardCapture({entry})); addMain.className = 'primary add-main';
+      const bar = node('div',null,'species-actions'); bar.append(want,addMain); layout.append(bar);
+    }
+    container.append(layout);
   }
 
   function renderSpeciesRelations(selectedEntry) {
@@ -722,6 +772,7 @@
     const name = entryName(entry);
     const article = node('article',null,'card species-card');
     article.dataset.owned = String(owned);
+    article.dataset.key = entry.key;
     const sprites = pokemonSprites;
     const artwork = sprites + 'other/official-artwork/' + sprite + '.png';
     const cover = featuredCard(copies,preferredId);
@@ -753,10 +804,46 @@
     if (owned) heading.append(photo(sprites + sprite + '.png',''));
     heading.append(node('span',name));
     article.append(open,heading,node('small','#' + String(id).padStart(4,'0')));
+    if (!owned && !cardCount && !damagedStorage) {
+      const quick = button('＋',()=>openCardCapture({entry}));
+      quick.className = 'quick-add'; quick.setAttribute('aria-label','Add a '+name+' card');
+      article.append(quick);
+    }
     return article;
   }
 
+  function renderRegions(owned) {
+    const box = el('regionChips'); if (!box) return;
+    box.hidden = !document.documentElement.dataset.mood || view !== 'cards' || Boolean(speciesFilter);
+    if (box.hidden) return;
+    const active = el('regionFilter').value;
+    const chips = [['','All',1,totalSpecies],...regions.map(([name,first,last])=>[name,name,first,last])].map(([value,label,first,last])=>{
+      const max = last-first+1, count = [...owned].filter(id=>id>=first && id<=last).length;
+      const chip = button(null,()=>{
+        const next = value && el('regionFilter').value === value ? '' : value;
+        el('regionFilter').value = next; el('regionFilter').dispatchEvent(new Event('input'));
+        el('regionChips').querySelector('[data-region="'+value+'"]')?.focus({preventScroll:true});
+      });
+      chip.dataset.region = value; chip.setAttribute('aria-pressed',String(active === value)); chip.setAttribute('aria-label',label+', '+count+' of '+max+' collected');
+      const bar = node('i'); bar.style.setProperty('--done',count/max*100+'%');
+      chip.append(node('strong',label),node('small',count+'/'+max),bar);
+      return chip;
+    });
+    const scroll = box.scrollLeft; box.replaceChildren(...chips); box.scrollLeft = scroll;
+    const counts = {all:'',collected:owned.size,missing:totalSpecies-owned.size};
+    for (const item of collectionButtons) item.dataset.count = counts[item.dataset.collection];
+  }
+
+  function seeMissing(region) {
+    view = 'cards'; speciesFilter = null; speciesReturn = null; collection = 'missing'; limit = pageSize;
+    el('search').value = ''; el('variantFilter').value = ''; el('regionFilter').value = region;
+    render(); window.scrollTo(0,0); el('viewHeading').focus({preventScroll:true});
+  }
+
   function renderProgress(owned) {
+    const percent = node('p',null,'progress-total');
+    percent.append(node('strong',(owned.size*100/totalSpecies).toFixed(1)+'%'),node('span',owned.size+' of '+totalSpecies+' species, '+(totalSpecies-owned.size)+' missing'));
+    el('results').append(percent);
     const grid = node('div',null,'grid');
     let first = 1;
     generationEnds.forEach((last,index) => {
@@ -767,10 +854,19 @@
       const bar = node('progress');
       bar.max = max; bar.value = count; bar.setAttribute('aria-label',label);
       card.append(node('h3',label), node('p',formatProgress(count,max)), bar);
+      const region = regions.find(([,start])=>start>=first && start<=last)?.[0];
+      if (region && count<max) card.append(button('See '+(max-count)+' missing',()=>seeMissing(region)));
       grid.append(card);
       first = last + 1;
     });
     el('results').append(grid);
+    const binders = node('div',null,'grid binder-grid');
+    for (const [index,[start,end]] of [[1,386],[387,721],[722,totalSpecies]].entries()) {
+      const max = end-start+1, count = [...owned].filter(id=>id>=start && id<=end).length, card = node('article',null,'card'), bar = node('progress');
+      bar.max = max; bar.value = count; bar.setAttribute('aria-label','Binder '+(index+1));
+      card.append(node('h3','Binder '+(index+1)),node('small','#'+start+' to #'+end),node('p',formatProgress(count,max)),bar); binders.append(card);
+    }
+    el('results').append(node('h3','Your binders','binder-title'),binders);
   }
 
   function readLocalList(key) {
@@ -783,6 +879,10 @@
   const generationLabel = id => 'Generation ' + ['I','II','III','IV','V','VI','VII','VIII','IX'][generationEnds.findIndex(end=>id<=end)];
   const additionDate = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
 
+  // The next page loads as the end of the list comes near; the button stays for keyboards.
+  let loadMore = null;
+  if (typeof IntersectionObserver === 'function' && document.documentElement.dataset.mood)
+    new IntersectionObserver(entries=>{ if (entries.some(item=>item.isIntersecting) && !el('more').hidden && window.scrollY > 0) loadMore?.(); },{rootMargin:'700px'}).observe(el('more'));
   // Keep the current cards mounted so loading a page never collapses the scroll area.
   function renderPages(list, rows, tile, {showAll=false,container=el('results'),category} = {}) {
     const more = category ? node('button','Show more') : el('more');
@@ -798,6 +898,7 @@
       more.type = 'button';
       container.append(more);
     }
+    if (!category) loadMore = () => { if (count < rows.length && !showAll) { count += pageSize; limit = count; append(); } };
     more.onclick = event => {
       const start = list.childElementCount;
       count += pageSize;
@@ -996,6 +1097,33 @@
     } catch (error) { el('notice').textContent = error.message; }
   }
 
+  // A wanted card that was found moves into the collection. Without a full print, the editor opens first.
+  // A card wanted for a deck is only ticked off, since decks are not part of the collection.
+  async function fulfilWish(wish) {
+    const forDeck = wish.category === 'Deck', destination = wish.category === 'Special Collection' ? 'binder' : 'cards';
+    const variant = wish.variant === 'any-variant' ? 'normal' : wish.variant;
+    if (!forDeck && (!wish.set || !wish.number || wish.variant === 'any-variant' || destination === 'cards' && !validSpecies(Number(wish.pokemonId)))) {
+      openEditor(null,null,{...wish,id:undefined,destination,variant});
+      editing.wish = wish.id;
+      el('editorStatus').textContent = 'Complete the print, then save. It leaves your Wanted List.';
+      return;
+    }
+    const before = data, card = {id:'manual:'+crypto.randomUUID(),pokemonId:destination==='cards' ? Number(wish.pokemonId) : null,pokemonKey:destination==='cards' ? wish.pokemonKey || String(wish.pokemonId) : '',
+      name:wish.name,set:wish.set,number:wish.number,variant,image:safeImage(wish.image),...(wish.language ? {language:wish.language} : {}),...(destination==='binder' ? {tags:[]} : {}),createdAt:new Date().toISOString()};
+    try {
+      await save({...data,...(forDeck ? {} : {[destination]:[...data[destination],card]}),preferences:withoutWish(wish.id)});
+      render();
+      const notice = el('notice'); notice.textContent = forDeck ? wish.name+' ticked off your Wanted List. ' : wish.name+' moved to your '+(destination==='cards' ? 'Pokédex. ' : 'Special Collection. ');
+      notice.append(button('Undo',async ()=>{
+        const current = forDeck ? data : deletePokedexCard(data,destination,card.id), original = before.preferences.find(item=>item.id===wish.id);
+        try { await save({...current,preferences:current.preferences.map(item=>item.id===wish.id ? original : item)}); render(); notice.textContent = wish.name+' is back on your Wanted List.'; }
+        catch (error) { notice.textContent = 'Could not undo. '+error.message; }
+      }));
+    } catch (error) { el('notice').textContent = 'Could not move the card. '+error.message; }
+  }
+  // One copy found at a time: the entry leaves the list with the last copy.
+  const withoutWish = (id,rows = data.preferences) => rows.map(item=>item.id!==id ? item : item.quantity>1 ? {...item,quantity:item.quantity-1} : {id,removed:true});
+
   function specialTile(card,index,rows) {
     const wanted = view==='wanted';
     const tile = node('article',null,'card species-card special-card');
@@ -1010,6 +1138,10 @@
       node('small',[card.set,card.number].filter(Boolean).join(' · ')));
     if (wanted) tile.append(node('small',[card.cardType,card.category,
       card.quantity+(card.quantity===1 ? ' copy wanted' : ' copies wanted')].filter(Boolean).join(' · ')));
+    if (wanted && !damagedStorage) {
+      const got = button('Got it',()=>void fulfilWish(card)); got.className = 'got-wish'; got.setAttribute('aria-label','Got it: '+title(card));
+      tile.append(got);
+    }
     if (!wanted && (!groupedSpecial || reorderingSpecial)) {
       const tags = normalizeSpecialTags(card.tags);
       tile.append(node('small',tags.join(' · ') || 'Untagged','special-tags'));
@@ -1043,6 +1175,8 @@
   function render() {
     dismissCardPreview();
     priceUI.reset();
+    if (split() && speciesFilter) { paneEntry = speciesFilter; speciesFilter = null; }
+    document.body.dataset.dexView = view;
     for (const button of document.querySelectorAll('[data-view]'))
       button.setAttribute('aria-pressed',String(button.dataset.view === view));
     const owned = ownedSpecies();
@@ -1065,7 +1199,7 @@
     el('manualWanted').hidden = !wanted || showingDetails;
     el('addCard').textContent = wanted ? '＋ Add wanted card' : '＋ Add card';
     el('collectionProgress').hidden = showingDetails || view !== 'cards';
-    el('addCard').hidden = ['progress','value'].includes(view) || showingDetails;
+    el('addCard').hidden = showingDetails;
     el('filters').hidden = ['progress','value','recent'].includes(view) || showingDetails;
     const showCollection = view === 'cards' && !showingDetails;
     el('copyMissing').hidden = !showCollection;
@@ -1084,6 +1218,8 @@
     el('reorderSpecial').setAttribute('aria-pressed',String(reorderingSpecial));
     el('variantFilter').disabled = showCollection && collection === 'missing';
     el('regionField').hidden = special || wanted || !!speciesFilter;
+    renderRegions(owned);
+    if (view !== 'cards') renderPane();
     el('results').replaceChildren();
     el('resultCount').textContent = '';
     el('more').hidden = true;
@@ -1175,6 +1311,7 @@
       tile = entry => speciesTile(entry,groups.get(entry.key),deckNames,
         copiesByEntry.get(entry.key)?.cards.length || 0,selectedCardId(entry));
     }
+    if (view === 'cards') queueMicrotask(()=>renderPane(rows.find(entry=>copiesByEntry.has(entry.key)) || rows[0]));
     if (filtered) el('resultCount').textContent = rows.length + (rows.length === 1 ? ' result' : ' results');
     if (!rows.length) {
       const emptyText = special ? 'Add a card and give it a tag to create a category.' :
@@ -1389,6 +1526,7 @@
     updateEditorPrice();
     el('editorHeading').textContent = wanted ? (card ? 'Edit wanted card' : 'Add wanted card') : card ? 'Edit card' : 'Add card';
     el('deleteCard').hidden = !card;
+    if (el('saveNext')) el('saveNext').hidden = Boolean(card);
     el('deleteCardConfirm').hidden = true;
     el('editorStatus').textContent = '';
     el('editor').showModal();
@@ -1417,10 +1555,11 @@
       el('editorStatus').textContent = 'Review the print and image, then save to update your Wanted List.';
     }});
   });
-  const editorSave = editorForm.querySelector('button[type="submit"]');
+  const editorSave = el('saveCard') || editorForm.querySelector('button[type="submit"]');
   el('editorForm').addEventListener('submit', async event => {
     event.preventDefault();
     if (editorSave.disabled) return;
+    const another = event.submitter?.id === 'saveNext', wishId = editing.wish;
     const form = new FormData(event.currentTarget);
     const read = key => String(form.get(key) || '').trim();
     const {card, type, language} = editing;
@@ -1462,10 +1601,12 @@
     const preferences = makeFeatured ? chooseFeaturedCard(data.preferences,entry.pokemonKey,entry.id) : data.preferences;
     editorSave.disabled = true;
     try {
-      await save(wanted ? {...data,preferences:updated} : {...data,[type]:updated,preferences});
+      const kept = !wanted && wishId ? withoutWish(wishId,preferences) : preferences;
+      await save(wanted ? {...data,preferences:updated} : {...data,[type]:updated,preferences:kept});
       el('editor').close();
       el('notice').textContent = wanted ? 'Wanted List updated.' : makeFeatured ? 'Card saved and set as featured.' : 'Card saved in this browser.';
       render();
+      if (another) openCardCapture({destination:type});
     } catch (error) {
       el('editorStatus').textContent = error.name === 'QuotaExceededError' ?
         'This device has no room for the card. Free up device storage and try again.' :

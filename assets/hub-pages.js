@@ -143,7 +143,7 @@
     <p class="hub-account">Playing on another device? <a href="online-duel.html?account=create">Create an account</a></p>`;
   el('resumeCard').after(play);
   let rematch = null, shownDeck = store.get('tomtomHub.playDeck', '');
-  const allMatches = () => { const seen = new Set(); return Object.values(deckStats).flatMap(stats => Array.isArray(stats?.history) ? stats.history : []).filter(match => validSavedMatchSummary(match) && !seen.has(match.id) && seen.add(match.id)).sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt)); };
+  const allMatches = () => { const seen = new Set(); return Object.values(deckStats).flatMap(stats => Array.isArray(stats?.history) ? stats.history : []).filter(match => validSavedMatchSummary(match) && !seen.has(match.id.replace(/:(you|codex)$/, '')) && seen.add(match.id.replace(/:(you|codex)$/, ''))).sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt)); };
   const latestMatch = () => allMatches()[0];
   const myDecks = () => { const ready = decksInManagerDisplayOrder().filter(deck => deckLook(deck).ready), mine = ready.filter(deck => deck.category === 'Toma'); return mine.length ? mine : ready; };
   const formTicks = matches => matches.length ? `<span class="hub-form" role="img" aria-label="Last ${matches.length} matches, newest last: ${matches.map(match => match.winner === 'you' ? 'won' : match.winner ? 'lost' : 'draw').join(', ')}">${matches.map(match => `<i data-result="${match.winner === 'you' ? 'win' : match.winner ? 'loss' : 'draw'}"></i>`).join('')}</span>` : '';
