@@ -9,22 +9,23 @@
   <title>Pokédex · Tomtom TCG Hub</title>
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
-  <script src="assets/hub-mood.js?v=5"></script>
+  <script src="assets/hub-mood.js?v=6"></script>
   <link rel="stylesheet" href="assets/pokedex.css?v=31">
-  <link rel="stylesheet" href="assets/hub-theme.css?v=5">
-  <link rel="stylesheet" href="assets/hub-nav.css?v=5">
-  <link rel="stylesheet" href="assets/pokedex-v3.css?v=1">
+  <link rel="stylesheet" href="assets/hub-theme.css?v=6">
+  <link rel="stylesheet" href="assets/hub-nav.css?v=6">
+  <link rel="stylesheet" href="assets/pokedex-v3.css?v=2">
   <script defer src="assets/starter-library.js"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
   <script defer src="assets/pokedex-evolutions.js?v=1"></script>
   <script defer src="assets/library-sync.js?v=12"></script>
   <script defer src="assets/pokedex-sync.js?v=7"></script>
-  <script defer src="assets/pokedex-scan.js?v=14"></script>
+  <script defer src="assets/pokedex-scan.js?v=15"></script>
   <script defer src="assets/pokedex-imported-prices.js?v=1"></script>
   <script defer src="assets/pokedex-prices.js?v=3"></script>
   <script defer src="assets/pokedex-prices-ui.js?v=3"></script>
-  <script defer src="assets/pokedex.js?v=41"></script>
-  <script defer src="assets/hub-nav.js?v=5"></script>
+  <script defer src="assets/pokedex.js?v=42"></script>
+  <script src="assets/pokedex-add.js?v=1" defer></script>
+  <script defer src="assets/hub-nav.js?v=6"></script>
 </head>
 <body>
   <main>
@@ -176,6 +177,7 @@
       <h2 id="scannerHeading">Add card</h2>
       <button type="button" id="closeScanner" aria-label="Close add card">×</button>
     </div>
+    <p id="scannerSaved" role="status"></p>
     <label class="scan-destination">Save to <select id="scannerDestination"><option value="cards">Pokédex</option><option value="binder">Special Collection</option><option value="wanted">Wanted List</option></select></label>
     <div class="scanner-camera" id="scannerPreview" hidden>
       <video id="scannerVideo" autoplay muted playsinline aria-label="Live camera preview"></video>

@@ -1606,7 +1606,11 @@
       el('editor').close();
       el('notice').textContent = wanted ? 'Wanted List updated.' : makeFeatured ? 'Card saved and set as featured.' : 'Card saved in this browser.';
       render();
-      if (another) openCardCapture({destination:type});
+      if (another) {
+        const saved = title(updated[updated.length-1]);
+        openCardCapture({destination:type});
+        el('scannerSaved').textContent = saved+' saved. Next card:';
+      }
     } catch (error) {
       el('editorStatus').textContent = error.name === 'QuotaExceededError' ?
         'This device has no room for the card. Free up device storage and try again.' :
@@ -1861,7 +1865,14 @@
     savedPrints:()=>[...(globalThis.PLAYMAT_STARTER_LIBRARY?.cards || []),...readLocalList('codexPokemonPlaymat.cards.v1')],
     speciesNames:names,catalogEntry,displayVariant,variantOptionLabel,variantBadge,variants,safeImage,
     mountNumberField,mountNameSuggestions,mountReferenceNavigation,
-    openAdd:draft=>openEditor(null,null,draft)
+    openAdd:draft=>{
+      openEditor(null,null,draft);
+      // Saved straight from the result. Anything incomplete leaves the edit window open instead.
+      if (draft.quick && validSpecies(Number(draft.pokemonId)) && el('editor').open) {
+        editorFields.makeFeatured.checked = Boolean(draft.featured);
+        editorForm.requestSubmit(el(draft.quick));
+      }
+    }
   });
   el('addCard').disabled = false;
   el('manualWanted').disabled = false;

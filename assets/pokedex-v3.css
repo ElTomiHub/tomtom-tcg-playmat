@@ -248,3 +248,86 @@ html[data-mood="day"] { --dx-gold-2:#7a4c00; --dx-deep:var(--ui-panel-2); }
 [data-mood] .price-small-button { min-height:38px; padding:4px 10px; font-size:13px; }
 [data-mood] #speciesPane .print-actions button, [data-mood] .featured-print .print-actions button { min-height:44px; }
 #collectionBackupOpen { margin-top:10px; }
+
+/* Add card and Edit card */
+[data-mood] .replaced-select, [data-mood] .scan-destination, [data-mood] #scannerPasteHint, [data-mood] #scannerManual, [data-mood] .scan-info > .scan-finishes { display:none !important; }
+[data-mood] :is(#scanner,#editor) { width:min(880px,calc(100vw - 24px)); max-width:none; box-sizing:border-box; padding:24px 28px 28px; border-radius:20px; }
+[data-mood] :is(#scanner,#editor) .scanner-heading { margin:0; }
+[data-mood] .scanner-heading h2 { flex:1; margin:0; font-size:24px; }
+[data-mood] :is(#closeScanner,#cancelEdit) { flex:none; width:44px; min-height:44px; padding:0; border-radius:12px; font-size:24px; line-height:1; }
+[data-mood] #scanSegments { display:flex; gap:2px; margin:14px 0 0; padding:3px; border-radius:12px; background:var(--ui-button); }
+[data-mood] #scanSegments[hidden] { display:none; }
+[data-mood] #scanSegments button { flex:1; min-height:42px; border-radius:9px; background:none; box-shadow:none; font-weight:650; }
+[data-mood] #scanSegments button[aria-pressed="true"] { background:var(--ui-text); color:var(--ui-panel); }
+#scannerSaved:not(:empty) { margin:12px 0 0; padding:10px 14px; border-radius:10px; background:var(--ui-good-bg); color:var(--ui-good); font-weight:600; }
+[data-mood] .scanner-camera { height:262px; margin-top:14px; border:0; border-radius:16px; background:#0a1122; }
+[data-mood] .scanner-frame { height:226px; max-width:none; border:3px solid #f0c04a; }
+[data-mood] #scannerTorch { background:rgb(20 28 50 / .8); }
+[data-mood] #scannerTorch[aria-pressed="true"] { background:#f0c04a; color:#121c33; }
+[data-mood] #scanner > .scanner-actions { margin:12px 0 0; }
+[data-mood] #scanner > .scanner-actions button { min-height:52px; border-radius:12px; font-size:15.5px; font-weight:650; }
+[data-mood] #scanner[data-device="phone"] > .scanner-actions button:not([hidden]) { flex:1 1 28%; padding:0 8px; }
+[data-mood] #scanner[data-device="phone"] #scannerTake:not([hidden]) { flex:1 0 100%; font-size:16.5px; font-weight:700; }
+[data-mood] #scanner[data-device="computer"] > .scanner-actions:not(#scannerCandidates) { min-height:210px; margin-top:20px; justify-content:center; align-content:center; gap:10px; border:2px dashed var(--ui-field); border-radius:16px; }
+[data-mood] #scanner[data-drop] > .scanner-actions { border-color:var(--ui-gold) !important; background:var(--ui-panel-2); }
+.drop-text { flex:0 0 100%; display:grid; gap:6px; margin:0 0 8px; text-align:center; color:var(--ui-soft); } .drop-text b { color:var(--ui-text); font-size:20px; font-stretch:112%; font-weight:650; }
+[data-mood] #scannerPhoto { height:150px; margin:14px auto 0; border-radius:8px; }
+[data-mood] #scannerPhoto[hidden] { display:none; }
+[data-mood] #scannerLookup, [data-mood] #scannerLookup[hidden] { display:block !important; margin-top:16px; padding:0; border:0; }
+[data-mood] .type-it { margin:0 0 10px; font-size:17px; }
+[data-mood] #scannerLookup .inputs { display:grid; grid-template-columns:1fr 1fr 2fr; gap:12px; }
+[data-mood] #scannerLookup label { font-size:14px; font-weight:600; }
+[data-mood] #scannerLookup input { min-height:46px; font-size:16px; }
+[data-mood] #scannerLookup .scanner-form-actions { margin-top:14px; gap:10px; }
+[data-mood] #scannerLookup .scanner-form-actions button { min-height:52px; border-radius:12px; font-size:15.5px; font-weight:650; }
+[data-mood] #scannerStatus { min-height:24px; margin:14px 0 0; color:var(--dx-gold-2); font-weight:550; }
+[data-mood] #scannerCandidates:not(:empty) { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+[data-mood] .scan-candidate { display:grid; justify-items:center; align-content:start; gap:8px; height:auto; padding:10px !important; text-align:center; font-size:14px !important; }
+[data-mood] .scan-candidate img { width:104px; border-radius:6px; }
+[data-mood] #scanner[data-step="review"] > :is(#scannerCandidates,.scanner-actions,.scanner-camera,#scannerPhoto,#scannerLookup) { display:none !important; }
+[data-mood] #scanAgain { min-height:40px; margin-top:8px; padding:0 12px 0 0; background:none; box-shadow:none; color:var(--ui-link); font-weight:600; }
+[data-mood] #scanAgain[hidden] { display:none; }
+[data-mood] .scan-card { grid-template-columns:230px minmax(0,1fr); gap:28px; margin-top:8px; padding:0; border:0; background:none; }
+[data-mood] .scan-info { gap:12px; } [data-mood] .scan-info > h3 { margin:0; font-size:22px; } [data-mood] .scan-info > p { margin:0; }
+[data-mood] #scanVariants h3 { margin:0 0 8px; font-size:16px; } #scanVariants small { display:block; margin-top:8px; color:var(--ui-soft); } #scanVariants:not(:has([data-unlisted])) small { visibility:hidden; }
+.variant-tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+[data-mood] .variant-tiles button { display:flex; align-items:center; gap:8px; min-height:46px; padding:5px 10px; border-radius:10px; font-size:14px; font-weight:600; line-height:1.15; text-align:left; }
+.variant-tiles i { flex:none; width:16px; font-style:normal; text-align:center; } .variant-tiles span { min-width:0; overflow-wrap:break-word; }
+[data-mood] .variant-tiles button[data-unlisted]:not([aria-pressed="true"]) { background:none; box-shadow:none; border:1px dashed var(--ui-field); color:var(--ui-soft); }
+[data-mood] .scan-ownership { padding:10px 12px; border-radius:10px; background:var(--ui-panel-2); } [data-mood] .scan-ownership p { margin:0; font-weight:600; }
+.scan-info .editor-featured-choice { min-height:44px; font-size:15px; } .scan-info .editor-featured-choice[hidden] { display:none; }
+.scan-save { display:flex; flex-wrap:wrap; gap:10px; }
+[data-mood] .scan-save button { min-height:52px; border-radius:12px; padding:0 20px; font-size:16px; font-weight:700; }
+[data-mood] .scan-save button[hidden] { display:none; }
+[data-mood] .scan-details { justify-self:start; background:none; box-shadow:none; color:var(--ui-link); font-size:15px; font-weight:600; padding:0; }
+[data-mood] .scan-details[hidden] { display:none; }
+[data-mood] .scan-translation { padding-top:12px; border-top:1px solid var(--ui-line); }
+[data-mood] .editor-layout { grid-template-columns:230px minmax(0,1fr); gap:28px; margin-top:16px; }
+[data-mood] .editor-picture { order:-1; justify-items:start; text-align:left; align-content:start; } [data-mood] .editor-artwork { width:100%; } [data-mood] .editor-artwork img { border-radius:12px; max-height:none; }
+[data-mood] .editor-fields { gap:14px; } [data-mood] .editor-fields label { font-size:14px; font-weight:600; } [data-mood] .editor-fields input { min-height:46px; font-size:16px; }
+[data-mood] .editor-fields .inputs { gap:12px; }
+[data-mood] #editor footer { bottom:-28px; margin:16px -28px -28px; padding:14px 28px 18px; gap:10px; justify-content:flex-start; border-radius:0 0 20px 20px; }
+[data-mood] #editor footer button { min-height:52px; border-radius:12px; padding:0 20px; font-size:16px; font-weight:700; }
+#editor #saveCard { order:0; } #editor #saveNext { order:1; } #editor #deleteCard { order:2; margin:0 0 0 auto; }
+[data-mood] .editor-artwork { padding:0; border:0; background:none; }
+[data-mood] #scannerTorch { padding:0 10px; font-size:14px; }
+@media (max-width:710px) {
+  /* A sheet from the bottom of the screen */
+  [data-mood] :is(#scanner,#editor) { position:fixed; inset:44px 0 0; width:100%; height:auto; max-height:none; margin:0; padding:16px 18px 22px; border-radius:20px 20px 0 0; overscroll-behavior:contain; }
+  [data-mood] .scanner-heading h2 { font-size:22px; }
+  [data-mood] #scannerLookup .inputs { grid-template-columns:1fr 1fr; } [data-mood] #scannerLookup .inputs label:last-child { grid-column:1/-1; }
+  [data-mood] #scannerLookup .scanner-form-actions { flex-wrap:nowrap; } [data-mood] #scannerLookup .scanner-form-actions button { flex:1 1 0; padding:0 8px; }
+  [data-mood] #scannerCandidates:not(:empty) { grid-template-columns:1fr 1fr; }
+  [data-mood] .scan-card { display:flex; flex-direction:column; align-items:stretch; gap:16px; }
+  [data-mood] .scan-gallery { grid-template-columns:120px minmax(0,1fr); gap:4px 14px; text-align:left; } [data-mood] .scan-gallery > .scan-artwork { grid-row:1/span 3; width:auto; } .scan-gallery figcaption { display:none; }
+  [data-mood] .scan-artwork img { max-height:140px; } [data-mood] .scan-info { gap:9px; } [data-mood] .scan-thumbs { grid-template-columns:repeat(3,minmax(0,1fr)); align-content:start; } .scan-thumbs img { height:62px; }
+  .variant-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .scan-save { position:sticky; bottom:-22px; z-index:3; margin:0 -18px; padding:12px 18px 16px; background:var(--ui-panel); border-top:1px solid var(--ui-line); }
+  [data-mood] .scan-save button { flex:1 1 0; padding:0 8px; font-size:15.5px; } [data-mood] #scanner[data-step="review"] #scannerStatus { margin-top:10px; } [data-mood] #scanAgain { margin-top:0; } [data-mood] .scan-gallery > .scan-artwork { max-width:100px; } [data-mood] .scan-gallery { grid-template-columns:100px minmax(0,1fr); }
+  [data-mood] .editor-layout { grid-template-columns:minmax(0,1fr); gap:16px; margin-top:12px; }
+  [data-mood] .editor-picture { width:auto; justify-self:stretch; display:grid; grid-template-columns:92px 1fr; grid-template-rows:1fr auto auto 1fr; column-gap:14px; } .editor-picture > figure { grid-row:1/-1; } .editor-picture > button { grid-row:2; justify-self:start; } .editor-picture > small { grid-row:3; }
+  [data-mood] .editor-artwork figcaption { display:none; }
+  [data-mood] .editor-pokemon > label:first-child { flex:2 1 0; } [data-mood] .editor-pokemon > label { flex:1 1 0; min-width:0; } [data-mood] .editor-pokemon input { min-width:0; width:100%; box-sizing:border-box; }
+  [data-mood] #editor footer { bottom:-22px; margin:16px -18px -22px; padding:12px 18px 16px; border-radius:0; } [data-mood] #editor footer button { padding:0 10px; font-size:15.5px; }
+}
+@media (max-height:570px) and (min-width:711px) { [data-mood] :is(#scanner,#editor) { max-height:calc(100dvh - 12px); } }

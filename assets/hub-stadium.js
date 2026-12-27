@@ -31,20 +31,20 @@
     return uri(w, h, out.join(''));
   };
 
-  // From above. `box` is the floor of the arena inside the stands.
-  const bowl = (w, h, box, {gap = 13, start = 40, seed = 5} = {}) => {
-    const M = MOODS[document.documentElement.dataset.mood] || MOODS.night, r = random(seed), out = [];
+  // From above. `box` is the floor of the arena inside the stands. The crowd comes as separate pictures, so it can move.
+  const bowl = (w, h, box, {gap = 13, start = 40, seed = 5, groups = 2} = {}) => {
+    const M = MOODS[document.documentElement.dataset.mood] || MOODS.night, r = random(seed), out = [], fans = Array.from({length:groups}, () => []);
     const ring = (d, extra) => `<rect x="${f(box.x - d)}" y="${f(box.y - d)}" width="${f(box.w + 2 * d)}" height="${f(box.h + 2 * d)}" rx="${f(box.r + d * .92)}" ${extra}/>`;
     out.push(`<defs><radialGradient id="v" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="${M.bowl}"/><stop offset="1" stop-color="${M.outer}"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#v)"/>`);
     const reach = Math.max(box.x, box.y, w - box.x - box.w, h - box.y - box.h) * 1.5, rows = Math.min(30, Math.ceil(reach / gap));
     for (let i = 0; i < rows; i++) {
       const d = start + i * gap + (i > 7 ? 10 : 0) + (i > 15 ? 10 : 0), fade = 1 - i / 30 * .4;
       out.push(ring(d, `fill="none" stroke="${M.seat}" stroke-width="${f(gap * .62)}" stroke-dasharray="${f(gap * .5)} ${f(gap * .3)}" opacity="${f(M.seatA * fade)}"`));
-      for (const color of M.crowd) out.push(ring(d - 1, `fill="none" stroke="${color}" stroke-width="${f(gap * .36)}" stroke-linecap="round" stroke-dasharray="0 ${f(gap * (2 + r() * 7))} 0 ${f(gap * (1 + r() * 5))} 0 ${f(gap * (3 + r() * 9))}" stroke-dashoffset="${f(r() * 300)}" opacity="${f(M.crowdA * fade)}"`));
+      M.crowd.forEach((color, n) => fans[(n + i) % groups].push(ring(d - 1, `fill="none" stroke="${color}" stroke-width="${f(gap * .36)}" stroke-linecap="round" stroke-dasharray="0 ${f(gap * (2 + r() * 7))} 0 ${f(gap * (1 + r() * 5))} 0 ${f(gap * (3 + r() * 9))}" stroke-dashoffset="${f(r() * 300)}" opacity="${f(M.crowdA * fade)}"`)));
     }
     const edge = start - 10;
     out.push(ring(edge, `fill="${M.rim}"`), ring(edge - .5, `fill="none" stroke="${M.rimLine}"`), ring(edge * .78, `fill="${M.led}"`), ring(edge * .2, `fill="${M.rim}"`), ring(0, `fill="${M.deck}"`));
-    return uri(w, h, out.join(''));
+    return {base:uri(w, h, out.join('')), crowd:fans.map(list => uri(w, h, list.join('')))};
   };
   window.hubStadium = {stands, bowl};
 })();

@@ -634,6 +634,8 @@
     const torch = el('scannerTorch'), start = el('scannerStart'), manual = el('scannerManual'), phone = el('scannerPhone');
     const variant = form.elements.variant;
     const destination = el('scannerDestination');
+    // Version 3 saves straight from the result; the edit window stays one tap away.
+    const quickSave = Boolean(globalThis.document?.documentElement?.dataset?.mood);
     const addLabel = () => context?.onReview ? 'Use this print' : 'Add to '+destination.selectedOptions[0].textContent;
     const register = el('scannerRegister');
     const collector = mountNumberField(form.elements.number,el('scannerSetTotal'));
@@ -1219,6 +1221,8 @@
       function showFinishes() {
         listed.hidden = !finishes.length;
         listed.replaceChildren(element('small','Listed finishes'));
+        variant.dataset.listed = finishes.join(' ');
+        variant.dispatchEvent(new CustomEvent('listed'));
         for (const key of finishes) {
           const choose = action(displayVariant(key),()=>{
             variant.value = key;
@@ -1253,9 +1257,18 @@
           'Variant suggested from the scan. You can correct it above.' : '','note');
       const collection = element('div',null,'scan-ownership');
       collection.setAttribute('aria-live','polite');
-      const add = action(addLabel(),()=>reviewCard({name:name.textContent,language,set:code,
+      const draft = quick => ({name:name.textContent,language,set:code,
         number:identity.printedNumber,variant:variant.value,cardType,pokemonId:identity.speciesId,
-        pokemonKey:identity.pokemonKey,destination:destination.value},add),'primary');
+        pokemonKey:identity.pokemonKey,destination:destination.value,...(quick ? {quick,featured:feature.checked && !featureChoice.hidden} : {})});
+      const direct = () => quickSave && !context.onReview && destination.value==='cards' && Boolean(identity.speciesId);
+      const add = action(addLabel(),()=>reviewCard(draft(direct() && 'saveCard'),add),'primary');
+      const another = action('Save and add another',()=>reviewCard(draft('saveNext'),another));
+      const details = action('Change details',()=>reviewCard(draft(),details),'scan-details');
+      const feature = element('input'), featureChoice = element('label',null,'editor-featured-choice');
+      feature.type = 'checkbox';
+      featureChoice.append(feature,element('span','Make this one the featured card'));
+      const saving = element('div',null,'scan-save');
+      saving.append(add,another);
       const refreshOwnership = () => {
         const found = checkCollection(cards(),identity,variant.value,[card.set?.id],owned=>catalogEntry(owned).key);
         const speciesRequired = destination.value==='cards' && cardType && cardType!=='Pokémon';
@@ -1279,11 +1292,13 @@
           }
           collection.append(list);
         }
-        add.textContent = addLabel();
-        add.disabled = speciesRequired || (!variant.value && destination.value!=='wanted');
+        add.textContent = direct() ? 'Save card' : addLabel();
+        another.hidden = details.hidden = !direct();
+        featureChoice.hidden = !direct() || !found.sameSpecies.length;
+        add.disabled = another.disabled = speciesRequired || (!variant.value && destination.value!=='wanted');
         state.textContent = speciesRequired ? 'This print is a '+cardType+' card.' :
-          variant.value || destination.value==='wanted' ? 'Review the print before adding it.' :
-          'Review the print and select its variant above.';
+          variant.value || destination.value==='wanted' ? quickSave ? 'Check the print, then save.' : 'Review the print before adding it.' :
+          quickSave ? 'Choose the variant, then save.' : 'Review the print and select its variant above.';
       };
       updateVariant = ()=>{
         variantStatus.textContent = '';
@@ -1297,7 +1312,7 @@
       const translation = element('section',null,'scan-translation');
       variantStatus.hidden = !variantStatus.textContent;
       showFinishes();
-      content.append(name,metadata,listed,variantStatus,collection,add,translation);
+      content.append(name,metadata,listed,variantStatus,collection,...(quickSave ? [featureChoice,saving,details] : [add]),translation);
       if (link) {
         const source = element('a',language==='ja'?'English card text on Limitless':'View print on Limitless');
         source.href = link;
