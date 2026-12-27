@@ -290,6 +290,8 @@ Run `collection-sync.sql` once in the same Supabase SQL Editor. Open **Pokédex 
 
 Pokédex cards, Binder entries, and imported preferences sync without changing the Playmat library. Additions merge by record ID so multiple copies stay distinct and repeated CSV imports reuse the original records. An older local record with the same ID as an online record uses the online version on first sync. If two devices edit the same card, the last synced edit takes precedence. Photo links sync with the cards. Use **Edit card → Delete card** to remove one copy. Deletions sync between devices.
 
+Then run `sync-revisions.sql` once. Decks, results and the collection each keep a version number online. A signed-in page checks those numbers every 30 seconds and downloads a full copy only when one has changed.
+
 Changes save in the browser first and sync automatically while signed in. Use **Sync now** to refresh immediately. Signing out keeps the collection on that device.
 
 ### Scanning a Pokémon card

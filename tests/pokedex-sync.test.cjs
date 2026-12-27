@@ -16,6 +16,7 @@ function server() {
   let collection = null;
   return {
     getSession:()=>session,
+    readRevisions:async()=>({collection:revision}),
     readCollection:async()=>({revision,collection}),
     async writeCollection(expected,next) {
       if (revision !== expected) return null;
@@ -208,4 +209,39 @@ test('category order syncs independently of card order and survives a backup rou
   await desktop.sync(cloud,session);
   await phone.sync(cloud,session);
   assert.deepEqual(phone.read().collection.preferences,[cardOrder,{...tagOrder,order:[]}]);
+});
+
+test('an unchanged collection is not downloaded again, and any change still is',async()=>{
+  const cloud = server();
+  let downloads = 0;
+  const counted = {...cloud,readCollection:async()=>{downloads++;return cloud.readCollection();}};
+  const first = device(withCard('cards:one'));
+  const second = device();
+  await first.sync(counted,session);
+  await second.sync(counted,session);
+  downloads = 0;
+  for (let pass = 0; pass < 3; pass++) assert.equal(await second.sync(counted,session),true);
+  assert.equal(downloads,0);
+
+  const before = first.read().collection;
+  first.save(before,{...before,cards:[...before.cards,{id:'cards:two'}]});
+  assert.equal(await first.sync(counted,session),true);
+  assert.equal(downloads,1);
+  assert.equal(await second.sync(counted,session),true);
+  assert.equal(downloads,2);
+  assert.deepEqual(second.read().collection,first.read().collection);
+
+  await second.sync({...counted,getSession:()=>({userId:'other'})},{userId:'other'});
+  assert.equal(downloads,3);
+});
+
+test('pictures from the earlier app open from their new address, also in old backups',()=>{
+  const old = 'https://spoqfrrwuufktaeqmibw.supabase.co/storage/v1/object/public/card-images/owner/a.jpg';
+  const current = 'https://wkoahwwmtpdzjiwsrpwm.supabase.co/storage/v1/object/public/card-images/owner/a.jpg';
+  const saved = {...empty(),cards:[{id:'a',image:old},{id:'b',image:'https://example.com/b.jpg'}],binder:[{id:'c',image:old}]};
+  const fresh = device();
+  fresh.restoreBackup(parsePokedexBackup(JSON.stringify({format:'tomtom-pokedex-backup',version:1,collection:saved})));
+  const {collection} = fresh.read();
+  assert.deepEqual(collection.cards.map(card=>card.image),[current,'https://example.com/b.jpg']);
+  assert.equal(collection.binder[0].image,current);
 });

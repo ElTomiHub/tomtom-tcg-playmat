@@ -25,6 +25,17 @@ function canonicalLibraryJson(value) {
   return JSON.stringify(value);
 }
 
+async function libraryDigest(value) {
+  const bytes = new TextEncoder().encode(canonicalLibraryJson(value));
+  const hash = await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+
+function savedSyncVersion(key) {
+  try { return JSON.parse(localStorage.getItem(key) || 'null'); }
+  catch { return null; }
+}
+
 function createLibrarySyncClient({projectUrl,publishableKey,storage,fetcher,clock = Date.now,sessionScope = "syncSession"}) {
   const url = new URL(projectUrl);
   if (url.protocol !== 'https:' || !/^[a-z0-9]+\.supabase\.co$/.test(url.hostname) ||
@@ -121,6 +132,8 @@ function createLibrarySyncClient({projectUrl,publishableKey,storage,fetcher,cloc
       try { await request('/auth/v1/logout?scope=local',{token:session.access_token}); }
       finally { resetSession(); }
     },
+    // Three small numbers. Ask for these before downloading a full copy.
+    readRevisions:()=>rpc('playmat_sync_revisions',{}),
     read:()=>rpc('playmat_library_read',{}),
     scanTranslation:(set_code,collector_number)=>rpc('playmat_scan_translation',{set_code,collector_number}),
     priceLookup:(set_code,collector_number)=>rpc('playmat_price_lookup',{set_code,collector_number}),
@@ -157,15 +170,6 @@ function mountPlaymatLibrarySync({projectUrl,publishableKey,snapshot,apply,valid
     choices.hidden = !signedIn || !conflict;
     for (const button of syncButtons) button.disabled = running;
   }
-  const digest = async library => {
-    const bytes = new TextEncoder().encode(canonicalLibraryJson(library));
-    const hash = await crypto.subtle.digest('SHA-256',bytes);
-    return Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
-  };
-  function baselineFor(key) {
-    try { return JSON.parse(localStorage.getItem(key) || 'null'); }
-    catch { return null; }
-  }
   const remember = (key,revision,hash)=>localStorage.setItem(key,JSON.stringify({revision,hash}));
   function schedule(delay = 30000) {
     clearTimeout(timer);
@@ -185,21 +189,27 @@ function mountPlaymatLibrarySync({projectUrl,publishableKey,snapshot,apply,valid
     running = true;
     refreshUi();
     try {
+      const key = client.baselineKey(session.userId);
+      const known = preference ? null : savedSyncVersion(key);
+      if (known && known.hash===await libraryDigest(snapshot()) &&
+          (await client.readRevisions())?.library===known.revision) {
+        if (client.getSession()?.userId===session.userId) status.textContent = 'Library synced.';
+        return;
+      }
       const cloud = await client.read();
       if (!Number.isSafeInteger(cloud?.revision) || cloud.revision<0 || (cloud.revision===0)!==(cloud.library===null)) {
         throw new Error('The server returned an invalid library revision.');
       }
       const local = snapshot();
-      const localHash = await digest(local);
+      const localHash = await libraryDigest(local);
       const remoteLibrary = cloud.library===null ? null : validate(cloud.library);
-      const remoteHash = remoteLibrary ? await digest(remoteLibrary) : null;
-      const key = client.baselineKey(session.userId);
+      const remoteHash = remoteLibrary ? await libraryDigest(remoteLibrary) : null;
       if (client.getSession()?.userId!==session.userId) return;
       if (!canSync()) { status.textContent = 'Sync paused while the playmat is busy.'; return; }
       const decision = librarySyncDecision({local:localHash,
         remote:remoteLibrary && {revision:cloud.revision,hash:remoteHash},
         empty:Object.entries(local).every(([name,items])=>name==='schemaVersion' || items.length===0),
-        baseline:baselineFor(key)});
+        baseline:savedSyncVersion(key)});
       if (preference && (conflict?.revision!==cloud.revision || conflict?.localHash!==localHash)) {
         conflict = {revision:cloud.revision,localHash};
         status.textContent = 'A copy changed while you were deciding. Review the choice again.';
@@ -409,12 +419,20 @@ function mountPlaymatProgressSync(client,{snapshot,apply,validate,events,acknowl
     useOnline.disabled = true;
     let retry = false, onlineSaved = false;
     try {
+      const key = keyFor(session.userId);
+      const known = acceptOnline ? null : savedSyncVersion(key);
+      // Older versions saved only a flag here, which leads to one full check.
+      if (known?.hash && !(await events()).length && known.hash===await libraryDigest(snapshot()) &&
+          (await client.readRevisions())?.progress===known.revision) {
+        seedRequested = false;
+        if (client.getSession()?.userId===session.userId) status.textContent = 'Results, statistics, badges and campaign progress synced.';
+        return;
+      }
       const remote = await client.readProgress();
       if (client.getSession()?.userId!==session.userId || !canSync()) return;
       if (!Number.isSafeInteger(remote?.revision) || remote.revision<0 || (remote.revision===0)!==(remote.progress===null)) {
         throw new Error('The online progress format is invalid.');
       }
-      const key = keyFor(session.userId);
       const pending = await events();
       if (client.getSession()?.userId!==session.userId || !canSync()) return;
       const local = snapshot();
@@ -436,8 +454,9 @@ function mountPlaymatProgressSync(client,{snapshot,apply,validate,events,acknowl
       const merged = cloud ? mergePlaymatProgress(cloud,pending) :
         {schemaVersion:1,...local,receipts:pendingIds};
       validate(merged);
+      let revision = remote.revision;
       if (!cloud || merged.receipts.length!==cloud.receipts.length) {
-        const revision = await client.writeProgress(remote.revision,merged);
+        revision = await client.writeProgress(remote.revision,merged);
         if (revision===null) { retry = true; return; }
         if (revision!==remote.revision+1) throw new Error('The server did not confirm the progress save.');
         if (!cloud) localStorage.setItem(key,'1');
@@ -451,7 +470,7 @@ function mountPlaymatProgressSync(client,{snapshot,apply,validate,events,acknowl
         return;
       }
       if (serialized(local)!==serialized({deckStats:merged.deckStats,campaign:merged.campaign})) apply(merged);
-      localStorage.setItem(key,'1');
+      localStorage.setItem(key,JSON.stringify({revision,hash:await libraryDigest(snapshot())}));
       awaitingReview = false;
       reviewAccepted = false;
       seedRequested = false;

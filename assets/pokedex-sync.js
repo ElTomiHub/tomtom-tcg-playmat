@@ -15,6 +15,13 @@ function validPokedexCollection(collection) {
   });
 }
 
+// The earlier Lovable app is closing. Its pictures were copied here under the same paths, so old
+// backups and devices that have not synced yet find them too.
+const lovablePictures = 'https://spoqfrrwuufktaeqmibw.supabase.co/storage/v1/object/public/card-images/';
+const cardPictures = 'https://wkoahwwmtpdzjiwsrpwm.supabase.co/storage/v1/object/public/card-images/';
+const withCurrentPicture = row => typeof row.image === 'string' && row.image.startsWith(lovablePictures)
+  ? {...row,image:cardPictures+row.image.slice(lovablePictures.length)} : row;
+
 const deletionId = (type,id) => 'deleted:' + type + ':' + id;
 
 function parsePokedexBackup(text) {
@@ -95,15 +102,18 @@ function createPokedexStore(storage, key) {
     const raw = storage.getItem(key);
     const saved = raw === null ? emptyPokedexCollection() : JSON.parse(raw);
     if (!validPokedexCollection(saved)) throw new Error('Invalid saved collection');
-    const collection = Object.fromEntries(pokedexCollectionTypes.map(type => [type,saved[type]]));
+    const collection = Object.fromEntries(pokedexCollectionTypes.map(type => [type,
+      type === 'preferences' ? saved[type] : saved[type].map(withCurrentPicture)]));
     const readIds = field => Object.fromEntries(pokedexCollectionTypes.map(type => [
       type, Array.isArray(saved[field]?.[type]) ? saved[field][type].filter(id => typeof id === 'string') : []
     ]));
-    return {raw,collection,pending:readIds('pending'),recovering:readIds('recovering')};
+    // The online version this device already holds. Any local change drops it.
+    const synced = typeof saved.synced?.userId === 'string' && Number.isSafeInteger(saved.synced.revision) ? saved.synced : null;
+    return {raw,synced,collection,pending:readIds('pending'),recovering:readIds('recovering')};
   }
 
-  function persist(collection, pending, recovering = emptyPokedexCollection()) {
-    storage.setItem(key,JSON.stringify({...collection,pending,recovering}));
+  function persist(collection, pending, recovering = emptyPokedexCollection(), synced) {
+    storage.setItem(key,JSON.stringify({...collection,pending,recovering,...(synced ? {synced} : {})}));
   }
 
   function exportBackup() {
@@ -150,6 +160,14 @@ function createPokedexStore(storage, key) {
 
   async function sync(client, session) {
     const sameUser = () => client.getSession()?.userId === session.userId;
+    const saved = read();
+    if (saved.synced?.userId === session.userId &&
+        pokedexCollectionTypes.every(type => !saved.pending[type].length && !saved.recovering[type].length)) {
+      // Nothing to send: download the whole collection only when the online version is different.
+      const online = await client.readRevisions();
+      if (!sameUser()) return false;
+      if (online?.collection === saved.synced.revision) return storage.getItem(key) === saved.raw;
+    }
     const remote = await client.readCollection();
     if (!sameUser()) return false;
     if (!Number.isSafeInteger(remote?.revision) || remote.revision < 0 ||
@@ -167,17 +185,15 @@ function createPokedexStore(storage, key) {
       for (const row of current.collection[type]) (ids.has(row.id) ? recovered : regular)[type].push(row);
     }
     const merged = mergePokedexBackup(mergePokedexCollections(cloud,regular,current.pending),recovered);
+    let revision = remote.revision;
     if (pokedexCollectionTypes.some(type => serializePokedex(cloud[type]) !== serializePokedex(merged[type]))) {
-      const revision = await client.writeCollection(remote.revision,{schemaVersion:1,...merged});
+      revision = await client.writeCollection(remote.revision,{schemaVersion:1,...merged});
       if (revision === null) return false;
       if (revision !== remote.revision+1) throw new Error('Unconfirmed collection save');
     }
     // Edits made during the upload stay queued for the next pass.
     if (!sameUser() || storage.getItem(key) !== current.raw) return false;
-    if (pokedexCollectionTypes.some(type => current.pending[type].length || current.recovering[type].length ||
-        serializePokedex(current.collection[type]) !== serializePokedex(merged[type]))) {
-      persist(merged,emptyPokedexCollection());
-    }
+    persist(merged,emptyPokedexCollection(),emptyPokedexCollection(),{userId:session.userId,revision});
     return true;
   }
 
