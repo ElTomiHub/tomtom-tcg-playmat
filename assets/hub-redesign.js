@@ -338,10 +338,10 @@
   for (const type of ['pointerout','mouseout','focusout']) el('handCards').addEventListener(type, () => queueMicrotask(keepTargets));
   wrap('closeCardActionMenu', () => { if (!draggedHandCard) clearHandTargetPreview(); });
 
-  /* ---- The stadium around the mat ----
+  /* ---- The table under the mat ----
      Everything here has a fixed place. Drawing happens on resize or a mood change, never during play. */
   const matPanel = el('playmatPanel'), field = el('matchField'), centre = el('battleCenter');
-  const stadium = make('div', {id:'matStadium'}); stadium.setAttribute('aria-hidden', 'true'); stadium.append(make('i', {className:'fans'}), make('i', {className:'fans'})); matPanel.prepend(stadium);
+  const stadium = make('div', {id:'matStadium'}); stadium.setAttribute('aria-hidden', 'true'); for (const side of ['codex','you']) { const bar = make('i', {className:'turn-bar'}); bar.dataset.side = side; stadium.append(bar); } matPanel.prepend(stadium);
   const plate = make('div', {id:'yamiPlate'}); plate.innerHTML = '<i class="face yami"></i><span><strong>Yami</strong><small></small></span>'; menuButton.after(plate);
   const score = make('div', {id:'prizeScreen'}); score.setAttribute('role', 'status');
   score.innerHTML = '<small>Yami</small><b data-side="codex"></b><small>Prizes left</small><b data-side="you"></b><small>Toma</small>';
@@ -404,23 +404,24 @@
   });
   wrap('clearPlaymatEffects', () => { if (!window.effectResolutionPending) for (const side of ['you','codex']) leaveStage(side); });
   wrap('setView', () => { for (const side of ['you','codex']) leaveStage(side); });
-  // End turn is the right-hand screen of the stadium when there is room for it.
+  // End turn sits beside the pitch, and the turn's free actions beside the turn itself, when there is room.
   const roomy = window.matchMedia('(min-width:1200px) and (min-height:571px)'), buttons = document.querySelector('.action-buttons'), turnControls = [el('openingMulliganBtn'), el('finishSetupBtn'), document.querySelector('.end-turn-group')];
-  const placeTurnControls = () => { (roomy.matches ? pitchAction : buttons).append(...turnControls); };
-  roomy.addEventListener('change', placeTurnControls); placeTurnControls();
-  let bowlKey = '';
-  const drawBowl = () => {
+  const wide = window.matchMedia('(min-width:1421px) and (min-height:571px)'), header = document.querySelector('#playmatPanel .arena-header');
+  const placeTurnControls = () => { (roomy.matches ? pitchAction : buttons).append(...turnControls); (wide.matches ? header : matPanel).append(lamps); };
+  for (const query of [roomy, wide]) query.addEventListener('change', placeTurnControls); placeTurnControls();
+  let tableKey = '';
+  const drawTable = () => {
     if (layout.classList.contains('app-hidden')) return;
-    const outer = stadium.getBoundingClientRect(), top = el('codexRow').getBoundingClientRect(), low = el('youRow').getBoundingClientRect(), w = Math.round(outer.width), h = Math.round(outer.height);
-    if (!w || !top.width) return;
-    const phone = w < 1000, pad = phone ? 5 : 10, box = {x:top.left - outer.left - pad, y:top.top - outer.top - pad, w:top.width + pad * 2, h:low.bottom - top.top + pad * 2, r:phone ? 26 : 58};
-    const key = [w, h, box.x, box.y, box.w, box.h, root.dataset.mood].map(value => typeof value === 'number' ? Math.round(value) : value).join(); if (key === bowlKey) return; bowlKey = key;
-    const picture = hubStadium.bowl(w, h, box, phone ? {gap:10, start:22, groups:1} : {gap:12, start:34});
+    const outer = stadium.getBoundingClientRect(), pitch = centre.getBoundingClientRect(), top = el('codexRow').getBoundingClientRect(), w = Math.round(outer.width), h = Math.round(outer.height);
+    if (!w || !pitch.width) return;
+    const aside = top.right <= pitch.left + 2, mid = {x:pitch.left - outer.left, y:pitch.top - outer.top, w:pitch.width, h:pitch.height};
+    const key = [w, h, ...Object.values(mid).map(Math.round), aside, root.dataset.mood].join(); if (key === tableKey) return; tableKey = key;
+    const picture = hubStadium.table(w, h, mid, {phone:w < 1000, aside});
     stadium.style.backgroundImage = picture.base;
-    [...stadium.children].forEach((fans, i) => { fans.style.backgroundImage = picture.crowd[i] || 'none'; });
+    for (const bar of stadium.children) bar.style.backgroundImage = picture.bars[bar.dataset.side];
   };
-  let bowlTimer; const askBowl = () => { clearTimeout(bowlTimer); bowlTimer = setTimeout(drawBowl, 60); };
-  new ResizeObserver(askBowl).observe(matPanel); addEventListener('hubmood', drawBowl);
+  let tableTimer; const askTable = () => { clearTimeout(tableTimer); tableTimer = setTimeout(drawTable, 60); };
+  new ResizeObserver(askTable).observe(matPanel); addEventListener('hubmood', drawTable);
   const set = (node, value) => { if (node.textContent !== String(value)) node.textContent = value; };
   wrap('render', () => {
     if (!game) return;
@@ -429,14 +430,15 @@
       if (row.style.getPropertyValue('--team') !== color) { row.style.setProperty('--team', color); marks[side].style.setProperty('--team', color); centre.style.setProperty('--team-' + side, color); marks[side].dataset.symbol = look?.symbol || 'colorless'; marks[side].querySelector('use').setAttribute('href', '#lobby-' + marks[side].dataset.symbol); }
       set(score.querySelector(`[data-side="${side}"]`), (p.prizes || []).filter(Boolean).length);
     }
+    const names = ['you','codex'].map(side => registeredDecks.find(item => item.id === game.deckIds?.[side])?.name).filter(Boolean).join(' vs ').replace(/\[\w\] ?/g, ''); if (el('playmatTurnStatus').dataset.idle !== names) el('playmatTurnStatus').dataset.idle = names;
     const hand = player('codex').hand.length; set(plate.querySelector('small'), hand + (hand === 1 ? ' card in hand' : ' cards in hand'));
     const me = player('you'), mine = game.phase === 'play' && game.turn === 'you', free = {energy:mine && !me.energyAttachedThisTurn, supporter:mine && !me.supporterPlayedThisTurn, retreat:mine && !me.retreatedThisTurn};
     for (const lamp of lamps.children) { const on = String(!!free[lamp.dataset.lamp]); if (lamp.dataset.on !== on) { lamp.dataset.on = on; lamp.setAttribute('aria-label', lamp.textContent + (on === 'true' ? ' still available' : ' not available')); } }
     markHand();
-    centre.dataset.turn = game.phase === 'play' ? game.turn : '';
-    askBowl();
+    centre.dataset.turn = stadium.dataset.turn = game.phase === 'play' ? game.turn : '';
+    askTable();
   });
-  /* The crowd jumps for attacks, Knock Outs and the end of the match; the symbol of the attacking deck comes alive. */
+  /* The table lights up for attacks, Knock Outs and the end of the match; the symbol of the attacking deck comes alive. */
   const timers = new Map(), calm = () => !playmatEffectsEnabled || prefersReducedPlaymatMotion();
   const play = (node, name, ms) => { if (calm()) return; clearTimeout(timers.get(node)); delete node.dataset[name]; void node.offsetWidth; node.dataset[name] = ''; timers.set(node, setTimeout(() => delete node.dataset[name], ms)); };
   wrap('cheerArenaCrowd', finalCheer => play(stadium, 'cheer', finalCheer ? 3600 : 2000));

@@ -50,7 +50,7 @@ html[data-hub-ui] .play-cards .beside { --cover:calc(var(--main)*.8); top:calc(v
 html[data-hub-ui] .play-cards .left { left:calc(var(--main)*.08); rotate:-9deg; } html[data-hub-ui] .play-cards .right { right:calc(var(--main)*.08); rotate:9deg; }
 html[data-hub-ui] .plinth { position:absolute; left:0; right:0; bottom:0; height:calc(var(--main)*.56); border-radius:50%; background:radial-gradient(closest-side,color-mix(in srgb,var(--deck) 70%,#fff) 0,color-mix(in srgb,var(--deck) 55%,transparent) 52%,transparent 100%); }
 html[data-hub-ui] .plinth::after { content:""; position:absolute; inset:9%; border-radius:50%; border:2px solid color-mix(in srgb,var(--deck) 60%,var(--ui-text)); opacity:.75; }
-html[data-hub-ui] .play-screen { box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:18px; border-radius:10px; background:#0a1122; color:#eef4ff; box-shadow:0 0 0 1px #34466f,0 0 0 5px var(--mat-rim),0 0 0 6px var(--mat-rim-line),var(--ui-shadow); }
+html[data-hub-ui] .play-screen { box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:18px; border-radius:10px; background:#0a1122; color:#eef4ff; box-shadow:0 0 0 1px #34466f,0 0 0 5px var(--ui-raised),0 0 0 6px var(--ui-line-2),var(--ui-shadow); }
 html[data-hub-ui] .play-screen > span { min-width:0; }
 html[data-hub-ui] .play-screen small { display:block; font-size:14px; color:#a9c3ee; }
 html[data-hub-ui] .play-screen strong { display:block; margin-top:2px; font-size:17px; font-weight:640; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -317,35 +317,32 @@ html[data-hub-ui] .picker-card .btn::after { right:3px; bottom:3px; } html[data-
 html[data-hub-ui][data-hub-view="match"],html[data-hub-ui][data-hub-view="match"] body { background:var(--mat-outer); }
 html[data-hub-ui] #matchLayout #playmatPanel { isolation:isolate; }
 #matStadium { position:absolute; z-index:-1; inset:-12px 0 -12px -12px; background:center/100% 100% no-repeat; pointer-events:none; }
-#matStadium::after { content:''; position:absolute; inset:0; background:#cfdcff; opacity:0; will-change:opacity; } #matStadium[data-cheer]::after { animation:hub-cheer .8s ease-in-out 2 alternate; } @keyframes hub-cheer { to { opacity:.14; } } @media (prefers-reduced-motion:reduce) { #matStadium[data-cheer]::after { animation:none; } }
+#matStadium::after { content:''; position:absolute; inset:0; background:#fff; opacity:0; will-change:opacity; } #matStadium[data-cheer]::after { animation:hub-cheer .8s ease-in-out 2 alternate; } @keyframes hub-cheer { to { opacity:.1; } } @media (prefers-reduced-motion:reduce) { #matStadium[data-cheer]::after { animation:none; } }
+#matStadium .turn-bar { position:absolute; inset:0; background:center/100% 100% no-repeat; opacity:0; transition:opacity .35s ease; } #matStadium[data-turn="you"] .turn-bar[data-side="you"],#matStadium[data-turn="codex"] .turn-bar[data-side="codex"] { opacity:1; }
 html[data-hub-ui] #matchLayout #playmatPanel .arena-crowd { display:none; }
 html[data-hub-ui] #matchLayout #playmatPanel .match-heading .btn { background:var(--ui-panel); box-shadow:0 0 0 1px var(--ui-edge); }
 html[data-hub-ui] #matchLayout .btn:not(.primary) { box-shadow:inset 0 0 0 1px var(--ui-edge); }
 html[data-hub-ui] #matchLayout .btn:disabled { background:var(--ui-panel); }
 html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .btn { background:var(--ui-panel); } html[data-hub-ui] #matchLayout #playmatPanel .btn.primary { background:var(--ui-gold); color:var(--ui-ink); } html[data-hub-ui] #matchLayout #playmatPanel .btn.primary:disabled { background:color-mix(in srgb,var(--ui-gold) 26%,var(--ui-panel)); color:var(--ui-soft); }
-/* Dugouts */
-html[data-hub-ui] #matchLayout #playmatPanel .player-row,html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent { padding:8px 22px; border-radius:50px; background:linear-gradient(0deg,var(--mat-dug),color-mix(in srgb,var(--team,#64798e) var(--mat-tint),var(--mat-dug)) 34%,color-mix(in srgb,var(--team,#64798e) var(--mat-tint),var(--mat-pitch))); box-shadow:0 0 0 1px var(--mat-rim-line); }
-html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent { background:linear-gradient(180deg,var(--mat-dug),color-mix(in srgb,var(--team,#64798e) var(--mat-tint),var(--mat-dug)) 34%,color-mix(in srgb,var(--team,#64798e) var(--mat-tint),var(--mat-pitch))); }
-html[data-hub-ui] #matchLayout #playmatPanel .player-row::before,html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent::before { box-shadow:inset 0 0 0 3px var(--ui-gold); }
-html[data-hub-ui] #matchLayout #playmatPanel .empty-slot { border:1.5px solid var(--mat-line); background:var(--mat-pad); color:var(--ui-soft); }
-/* Pitch */
-html[data-hub-ui] #matchLayout #playmatPanel .battle-center { border-radius:34px; background:radial-gradient(ellipse 44% 62% at 50% 50%,var(--mat-glow),transparent),repeating-linear-gradient(90deg,var(--mat-stripe) 0 calc(100%/14),transparent calc(100%/14) calc(100%/7)),linear-gradient(180deg,color-mix(in srgb,var(--team-codex,#64798e) calc(var(--mat-tint)*.8),var(--mat-pitch)),var(--mat-pitch) 50%,color-mix(in srgb,var(--team-you,#64798e) calc(var(--mat-tint)*.8),var(--mat-pitch))); box-shadow:0 0 0 1px var(--mat-rim-line); }
-html[data-hub-ui] #matchLayout #playmatPanel .battle-center::before { content:""; z-index:-1; inset:0; opacity:1; background:linear-gradient(var(--mat-line),var(--mat-line)) center/100% 2px no-repeat,radial-gradient(circle closest-side,transparent calc(100% - 13px),var(--mat-line) calc(100% - 12px) calc(100% - 11px),transparent calc(100% - 10px) calc(100% - 3px),var(--mat-line) calc(100% - 2px) 100%,transparent 100%) center/min(96%,250px) min(96%,250px) no-repeat; transition:none; }
-html[data-hub-ui] #matchLayout #playmatPanel .battle-center::after { content:""; z-index:1; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 3px var(--ui-gold); background:none; opacity:0; transition:opacity .4s ease; }
-html[data-hub-ui] #matchLayout #playmatPanel .battle-center[data-turn="you"]::after { opacity:1; clip-path:inset(50% 0 0); } html[data-hub-ui] #matchLayout #playmatPanel .battle-center[data-turn="codex"]::after { opacity:1; clip-path:inset(0 0 50%); }
+/* The two teams: each zone has the soft colour of its player */
+html[data-hub-ui] #matchLayout #playmatPanel .player-row,html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent { --side:var(--mat-you); padding:10px 22px; border-radius:0; background:none; box-shadow:none; } html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent { --side:var(--mat-yami); }
+html[data-hub-ui] #matchLayout #playmatPanel .player-row::before,html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent::before { content:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .empty-slot { border:1.5px dashed var(--mat-line); background:var(--mat-pad); color:var(--ui-soft); }
+/* Pitch: drawn by hub-stadium.js */
+html[data-hub-ui] #matchLayout #playmatPanel .battle-center { background:none; box-shadow:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .battle-center::before,html[data-hub-ui] #matchLayout #playmatPanel .battle-center::after { content:none; }
 /* Real card backs */
 html[data-hub-ui] #matchLayout #playmatPanel .player-row .deck-pile-back,html[data-hub-ui] #matchLayout #playmatPanel .hidden-hand-back,html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-slot:not(.taken,.revealed-prize),html[data-hub-ui] #matchLayout #playmatPanel .face-down-card { background:url("card-back.svg") center/100% 100% no-repeat !important; border:0 !important; }
 html[data-hub-ui] #matchLayout #playmatPanel .player-row .deck-pile-back::before,html[data-hub-ui] #matchLayout #playmatPanel .player-row .deck-pile-back::after,html[data-hub-ui] #matchLayout #playmatPanel .hidden-hand-back::before,html[data-hub-ui] #matchLayout #playmatPanel .hidden-hand-back::after,html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-slot:not(.taken,.revealed-prize)::before,html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-slot:not(.taken,.revealed-prize)::after,html[data-hub-ui] #matchLayout #playmatPanel .face-down-card::before,html[data-hub-ui] #matchLayout #playmatPanel .face-down-card::after { content:none !important; }
 html[data-hub-ui] #matchLayout #playmatPanel .face-down-card > * { display:none; }
-/* LED screens */
-html[data-hub-ui] #matchLayout #playmatPanel .arena-header { box-sizing:border-box; border-radius:9px; background:#0a1122; color:#eef4ff; box-shadow:0 0 0 1px #34466f,0 0 0 4px var(--mat-rim),0 0 0 5px var(--mat-rim-line); }
-html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status { color:#fff; } html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status span { color:#b9cbec; }
-html[data-hub-ui] #matchLayout #playmatPanel .arena-ribbon { border:0; background:none; color:#a9d7ff; } html[data-hub-ui] #matchLayout #playmatPanel :is(.arena-ko,#arenaShout) { background:#0a1122 !important; }
-html[data-hub-ui] #matchLayout #playmatPanel .arena-ribbon :is(.arena-sponsor,.arena-sponsor strong) { color:#ffd36b; }
+/* Turn, and what is still free this turn */
+html[data-hub-ui] #matchLayout #playmatPanel .arena-header { box-sizing:border-box; border-radius:13px; background:var(--ui-panel); color:var(--ui-text); box-shadow:0 0 0 1px var(--ui-edge); }
+html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status { color:var(--ui-text); } html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status span { color:var(--ui-soft); }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-ribbon { display:none; }
 html[data-hub-ui] #prizeScreen,html[data-hub-ui] #pitchAction { display:none; } html[data-hub-ui] .landmark { display:none; }
 /* What is still free this turn */
-html[data-hub-ui] #turnLamps { grid-area:lamps; justify-self:center; align-self:center; display:flex; align-items:center; justify-content:space-evenly; gap:20px; box-sizing:border-box; min-width:400px; height:34px; padding:0 20px; border-radius:8px; background:#0a1122; box-shadow:0 0 0 1px #34466f,0 0 0 3px var(--mat-rim),0 0 0 4px var(--mat-rim-line); font-size:14.5px; font-weight:600; }
-html[data-hub-ui] #turnLamps span { display:flex; align-items:center; gap:8px; color:#93a4c6; } html[data-hub-ui] #turnLamps i { box-sizing:border-box; width:10px; height:10px; border-radius:50%; border:2px solid #6f82aa; } html[data-hub-ui] #turnLamps [data-on="true"] { color:#fff; } html[data-hub-ui] #turnLamps [data-on="true"] i { border-color:#ffd36b; background:#ffd36b; box-shadow:0 0 8px #ffd36b; }
+html[data-hub-ui] #turnLamps { grid-area:lamps; justify-self:center; align-self:center; display:flex; align-items:center; justify-content:space-evenly; gap:14px; box-sizing:border-box; height:34px; padding:0 16px; border-radius:10px; background:var(--ui-panel); box-shadow:0 0 0 1px var(--ui-edge); font-size:14.5px; font-weight:600; white-space:nowrap; } html[data-hub-ui] .arena-header #turnLamps { flex:none; height:auto; padding:0; background:none; box-shadow:none; }
+html[data-hub-ui] #turnLamps span { display:flex; align-items:center; gap:7px; color:var(--ui-off); } html[data-hub-ui] #turnLamps i { box-sizing:border-box; width:10px; height:10px; border-radius:50%; border:2px solid var(--ui-line-2); } html[data-hub-ui] #turnLamps [data-on="true"] { color:var(--ui-text); } html[data-hub-ui] #turnLamps [data-on="true"] i { border-color:var(--ui-gold); background:var(--ui-gold); }
 html[data-hub-ui] #yamiPlate { flex:none; display:flex; align-items:center; gap:11px; box-sizing:border-box; width:196px; height:52px; padding:4px 16px 4px 5px; border-radius:26px; background:var(--ui-panel); box-shadow:0 0 0 1px var(--ui-edge); color:var(--ui-text); line-height:1.25; }
 html[data-hub-ui] #yamiPlate .face { flex:none; width:42px; height:42px; border-radius:50%; background:#3b4f86 url("yami-lobby.webp") 63% 32%/230%; box-shadow:0 0 0 2px var(--ui-line-2); } html[data-hub-ui] #yamiPlate strong { display:block; font-size:16px; font-weight:680; } html[data-hub-ui] #yamiPlate small { display:block; font-size:13.5px; color:var(--ui-soft); white-space:nowrap; }
 /* Side panels */
@@ -373,13 +370,14 @@ html[data-hub-ui] #matchLayout #playmatPanel .hand-title { align-items:center; g
 }
 @media (min-width:1200px) and (min-height:571px) {
   html[data-hub-ui] #matchLayout #playmatPanel .field { grid-template-columns:96px minmax(0,1fr) 96px; column-gap:22px; } html[data-hub-ui] #matchLayout #playmatPanel :is(#codexRow,.battle-center,#youRow) { grid-column:2; } html[data-hub-ui] #matchLayout #playmatPanel #codexRow { grid-row:1; } html[data-hub-ui] #matchLayout #playmatPanel .battle-center { grid-row:2; } html[data-hub-ui] #matchLayout #playmatPanel #youRow { grid-row:3; }
-  html[data-hub-ui] #prizeScreen { grid-area:2/1; align-self:center; box-sizing:border-box; width:92px; height:min(100%,196px); padding:12px 0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; border-radius:10px; background:#0a1122; color:#eef4ff; box-shadow:0 0 0 1px #34466f,0 0 0 5px var(--mat-rim),0 0 0 6px var(--mat-rim-line); line-height:1; } html[data-hub-ui] #prizeScreen small { font-size:13px; font-weight:560; color:#a9c3ee; } html[data-hub-ui] #prizeScreen small:last-child { color:#ffd36b; } html[data-hub-ui] #prizeScreen b { font-size:36px; font-weight:720; font-stretch:116%; } html[data-hub-ui] #prizeScreen b[data-side="you"] { color:#ffd36b; }
-  html[data-hub-ui] #pitchAction { grid-area:2/3; align-self:center; justify-self:end; display:grid; width:92px; height:min(100%,196px); } html[data-hub-ui] #pitchAction > * { grid-area:1/1; } html[data-hub-ui] #pitchAction .end-turn-group { display:grid; } html[data-hub-ui] #pitchAction:has(> .btn:not([hidden])) .end-turn-group { visibility:hidden; }
-  html[data-hub-ui] #matchLayout #playmatPanel #pitchAction .btn { width:100%; height:100%; min-width:0; padding:6px; border-radius:10px; white-space:normal; font-size:18.5px; font-weight:720; line-height:1.15; box-shadow:0 0 0 5px var(--mat-rim),0 0 0 6px var(--mat-rim-line); } html[data-hub-ui] #matchLayout #playmatPanel #pitchAction > .btn { font-size:16px; } html[data-hub-ui] #matchLayout #playmatPanel #pitchAction .btn[hidden] { display:none; }
+  html[data-hub-ui] #prizeScreen { grid-area:2/1; align-self:center; box-sizing:border-box; width:80px; height:min(100%,204px); display:grid; grid-template-rows:auto minmax(0,1fr) auto minmax(0,1fr) auto; overflow:hidden; border-radius:14px; background:linear-gradient(var(--mat-yami) 50%,var(--mat-you) 50%); color:#141b30; box-shadow:0 4px 14px rgb(0 0 0 / .18); line-height:1; text-align:center; }
+  html[data-hub-ui] #prizeScreen small { padding:9px 0 0; font-size:13px; font-weight:620; } html[data-hub-ui] #prizeScreen small:last-child { padding:0 0 9px; } html[data-hub-ui] #prizeScreen small:nth-child(3) { padding:5px 0; background:var(--ui-panel); color:var(--ui-text); } html[data-hub-ui] #prizeScreen b { align-self:center; font-size:35px; font-weight:760; font-stretch:116%; }
+  html[data-hub-ui] #pitchAction { grid-area:2/3; align-self:center; justify-self:end; display:grid; width:92px; height:min(100%,104px); } html[data-hub-ui] #pitchAction > * { grid-area:1/1; } html[data-hub-ui] #pitchAction .end-turn-group { display:grid; } html[data-hub-ui] #pitchAction:has(> .btn:not([hidden])) .end-turn-group { visibility:hidden; }
+  html[data-hub-ui] #matchLayout #playmatPanel #pitchAction .btn { width:100%; height:100%; min-width:0; padding:6px; border-radius:24px; white-space:normal; font-size:19px; font-weight:740; font-stretch:112%; line-height:1.12; box-shadow:0 4px 14px rgb(0 0 0 / .2); } html[data-hub-ui] #matchLayout #playmatPanel #pitchAction .btn.primary:not(:disabled) { background:var(--mat-end); color:var(--mat-end-ink); } html[data-hub-ui] #matchLayout #playmatPanel #pitchAction > .btn { font-size:16px; } html[data-hub-ui] #matchLayout #playmatPanel #pitchAction .btn[hidden] { display:none; }
   html[data-hub-ui] .landmark { display:flex; flex-direction:column; align-items:center; justify-content:center; width:92px; align-self:center; } html[data-hub-ui] .landmark[data-side="codex"] { grid-area:1/3; justify-self:end; } html[data-hub-ui] .landmark[data-side="you"] { grid-area:3/1; }
-  html[data-hub-ui] .landmark .sculpture { width:58px; height:58px; color:var(--team,#64798e); filter:drop-shadow(0 0 1px #fff) drop-shadow(0 4px 9px color-mix(in srgb,var(--team,#64798e) 80%,transparent)); } html[data-hub-ui] .landmark span { width:84px; height:26px; margin-top:-5px; border-radius:50%; background:radial-gradient(closest-side,color-mix(in srgb,var(--team,#64798e) 60%,var(--mat-rim)),var(--mat-rim) 78%); box-shadow:0 5px 0 var(--mat-rim-line); position:relative; z-index:-1; }
+  html[data-hub-ui] .landmark .sculpture { box-sizing:border-box; width:62px; height:62px; padding:13px; border-radius:50%; background:color-mix(in srgb,var(--team,#64798e) 82%,#fff); color:#fff; box-shadow:0 0 0 3px rgb(255 255 255 / .55); } html[data-hub-ui] .landmark span { display:none; }
 }
-@media (min-width:1010px) and (max-height:800px) { html[data-hub-ui] #matchLayout #playmatPanel { gap:12px; } html[data-hub-ui] .landmark .sculpture { width:44px; height:44px; } html[data-hub-ui] #matchLayout #playmatPanel .player-row { padding-block:6px !important; } }
+@media (min-width:1010px) and (max-height:800px) { html[data-hub-ui] #matchLayout #playmatPanel { gap:12px; } html[data-hub-ui] .landmark .sculpture { width:52px; height:52px; padding:11px; } html[data-hub-ui] #matchLayout #playmatPanel .player-row { padding-block:9px !important; } }
 /* Phones and upright tablets */
 @media (max-width:1009px) {
   #matStadium { inset:-10px -10px -12px; } html[data-hub-ui] #yamiPlate { display:none; }
@@ -395,7 +393,7 @@ html[data-hub-ui] #matchLayout #playmatPanel .hand-title { align-items:center; g
   html[data-hub-ui] #turnLamps { width:calc(100% - 24px); min-width:0; height:27px; gap:6px; padding:0 8px; font-size:13.5px; } html[data-hub-ui] #turnLamps span { gap:6px; }
 }
 @media (orientation:landscape) and (max-height:570px) {
-  html[data-hub-ui] #turnLamps { display:none; } html[data-hub-ui] #matchLayout #playmatPanel .player-row,html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent { padding:5px; border-radius:14px; } html[data-hub-ui] #matchLayout #playmatPanel .arena-header { padding:0 12px; } html[data-hub-ui] #matchLayout #playmatPanel .arena-ribbon { height:30px; } #matStadium { background-image:none !important; } html[data-hub-ui] #matchLayout #playmatPanel .player-row::after { color:var(--ui-text); }
+  html[data-hub-ui] #turnLamps { display:none; } html[data-hub-ui] #matchLayout #playmatPanel .player-row,html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent { padding:5px; border-radius:14px; } html[data-hub-ui] #matchLayout #playmatPanel .arena-header { padding:0 12px; } html[data-hub-ui] #matchLayout #playmatPanel .arena-ribbon { height:30px; } html[data-hub-ui] #matchLayout #playmatPanel .player-row::after { color:var(--ui-text); }
 }
 
 @media (min-width:1200px) and (min-height:571px) { html[data-hub-ui] #matchLayout #playmatPanel #codexRow .opponent-hand-display,html[data-hub-ui] #matchLayout #playmatPanel #codexRow .opponent-hand-display.revealed-hand { right:-112px; } }
@@ -433,10 +431,6 @@ html[data-hub-ui][data-hub-view="match"] #matchLayout,html[data-hub-ui] #matchLa
 /* The stadium keeps its own layer, so a change on the mat never redraws it (about ten times less drawing on a phone). */
 #matStadium, #hubScene { will-change:transform; contain:strict; }
 
-/* A crowd that moves */
-#matStadium .fans { position:absolute; inset:0; background:center/100% 100% no-repeat; will-change:transform,opacity; }
-@keyframes hub-hop { 50% { transform:translateY(-6px); } }
-#matStadium[data-cheer] .fans { animation:hub-hop .34s ease-in-out infinite; } #matStadium[data-cheer] .fans + .fans { animation-delay:-.17s; }
 /* The deck symbols: still between moves, alive when their turn starts and when their deck acts */
 @keyframes hub-ring { from { opacity:.9; transform:scale(.5); } to { opacity:0; transform:scale(1.9); } }
 @keyframes act-fire { 0%,100% { transform:none; } 20% { transform:scale(1.12,1.3) skewX(5deg); } 45% { transform:scale(1.2,1.12) skewX(-6deg); } 70% { transform:scale(1.08,1.28) skewX(4deg); } }
@@ -448,10 +442,10 @@ html[data-hub-ui][data-hub-view="match"] #matchLayout,html[data-hub-ui] #matchLa
 @keyframes act-turn { 0%,100% { transform:none; } 60% { transform:rotate(360deg) scale(1.25); } 99% { transform:rotate(360deg); } }
 @keyframes act-darkness { 0%,100% { transform:none; opacity:1; } 35% { transform:scale(.5); opacity:.3; } 65% { transform:scale(1.35); opacity:1; } }
 .landmark { position:relative; }
-.landmark::before { content:""; position:absolute; left:50%; top:50%; width:64px; height:64px; margin:-40px 0 0 -32px; border-radius:50%; border:3px solid var(--team,#64798e); opacity:0; pointer-events:none; } .landmark[data-act]::before { animation:hub-ring .75s ease-out 2; }
+.landmark::before { content:""; position:absolute; left:50%; top:50%; width:64px; height:64px; margin:-35px 0 0 -35px; border-radius:50%; border:3px solid var(--team,#64798e); opacity:0; pointer-events:none; } .landmark[data-act]::before { animation:hub-ring .75s ease-out 2; }
 .landmark[data-act] .sculpture { animation:act-turn 1.4s ease-in-out; transform-origin:50% 50%; }
 .landmark[data-act][data-symbol="fire"] .sculpture { animation-name:act-fire; transform-origin:50% 90%; } .landmark[data-act][data-symbol="water"] .sculpture { animation-name:act-water; } .landmark[data-act][data-symbol="grass"] .sculpture { animation-name:act-grass; transform-origin:50% 95%; } .landmark[data-act][data-symbol="lightning"] .sculpture { animation-name:act-lightning; } .landmark[data-act][data-symbol="psychic"] .sculpture { animation-name:act-psychic; } .landmark[data-act][data-symbol="fighting"] .sculpture { animation-name:act-fighting; } .landmark[data-act][data-symbol="darkness"] .sculpture { animation-name:act-darkness; }
-@media (prefers-reduced-motion:reduce) { #matStadium .fans, .landmark .sculpture, .landmark::before { animation:none !important; } }
+@media (prefers-reduced-motion:reduce) { .landmark .sculpture, .landmark::before { animation:none !important; } }
 /* Desktop: Yami's cards face yours from the middle, the screen is at the top right */
 @media (min-width:1010px) and (min-height:571px), (min-width:1010px) and (pointer:fine) {
 html[data-hub-ui] #matchLayout #playmatPanel #codexRow .opponent-hand-display,html[data-hub-ui] #matchLayout #playmatPanel #codexRow .opponent-hand-display.revealed-hand { left:50%; right:auto; width:340px; max-width:none; transform:translateX(-50%); justify-content:center; }
@@ -526,3 +520,23 @@ html[data-hub-ui] .play-card .result em { display:inline-block; margin-right:3px
 @media (max-width:1009px) { .played-spot,.played-spot[data-side] { left:0; right:0; width:auto; } .played-card { height:min(calc(100cqh - 16px),168px); } }
 html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card[data-on-mat] { visibility:hidden; }
 html[data-hub-ui] #libraryCardDetail .cost { display:inline-grid; place-items:center; width:16px; height:16px; margin:0 1px; border-radius:50%; background:var(--type); color:#101a2c; font-style:normal; vertical-align:-3px; } html[data-hub-ui] #libraryCardDetail .cost svg { width:11px; height:11px; fill:currentColor; }
+
+/* The zones of each player, as in the drawing. The frame is a shadow, so it never changes the size of anything. */
+@media (min-width:1010px) and (min-height:571px), (min-width:1010px) and (pointer:fine) {
+html[data-hub-ui] #matchLayout #playmatPanel .player-row .mat-layout { column-gap:30px; }
+html[data-hub-ui] #matchLayout #playmatPanel .player-row :is(.side-piles,.bench-zone,.side-prizes) { border-radius:4px; background:var(--mat-zone); box-shadow:0 0 0 8px var(--mat-zone),0 0 0 10px var(--side); }
+html[data-hub-ui] #matchLayout #playmatPanel .player-row .pile-card .pile-count,html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes .prize-total { background:var(--side); color:#141b30; box-shadow:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .arena-header { justify-content:space-between; padding:0 18px; } html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status { flex:1 1 0; width:auto; min-width:0; }
+}
+@media (min-width:1421px) and (min-height:571px) { html[data-hub-ui] #matchLayout #playmatPanel .arena-header { width:38%; max-width:560px; } }
+@media (min-width:1010px) and (max-width:1420px) { html[data-hub-ui] #matchLayout #playmatPanel .arena-header { width:33%; } }
+html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status:not(:has(> span:not(:empty)))::after { content:attr(data-idle); grid-row:2; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:500; color:var(--ui-soft); }
+@media (max-width:1009px) {
+html[data-hub-ui] #matchLayout #playmatPanel .player-row,html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent { border-radius:13px; background:var(--mat-zone); box-shadow:inset 0 0 0 2px var(--side); }
+html[data-hub-ui] #matchLayout #playmatPanel .player-row :is(.mobile-yami-hand,.pile-zone,.side-prizes) { box-shadow:inset 0 -2.5px 0 var(--side); }
+html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .btn.primary:not(:disabled) { background:var(--mat-end); color:var(--mat-end-ink); }
+}
+@media (max-width:1009px) and (orientation:portrait) { html[data-hub-ui] #matchLayout #playmatPanel .arena-header { grid-template-rows:46px; height:46px; padding:0 14px; } html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status { align-self:center; } }
+@media (orientation:landscape) and (max-height:570px) { html[data-hub-ui] #matchLayout #playmatPanel .arena-header { padding:0 14px; } html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status { position:static; width:100%; height:44px; clip-path:none; } html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes { padding-inline:1px; gap:3px; } }
+html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .end-turn-group .btn.primary:not(:disabled) { background:var(--mat-end); color:var(--mat-end-ink); }
+@media (min-width:1010px) { html[data-hub-ui] #matchLayout #playmatPanel .hand-head-actions { position:relative; z-index:13; } }
