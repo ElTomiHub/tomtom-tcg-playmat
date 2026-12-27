@@ -25,7 +25,7 @@ On the playmat, no part of the interface may change place or size because of an 
 - Raise the `?v=` number of an asset when it changes, so browsers load the new file.
 - Online duels (`?duel=`) keep the earlier playmat: the new layers only run when `<html>` has `data-hub-ui`.
 - `assets/pokedex-add.js`: the Add card and Edit card windows (destination buttons, variant tiles, two steps). It only presents the selects and buttons in `pokedex.html`; `assets/pokedex-scan.js` and `assets/pokedex.js` still do the work.
-- On a computer the Bench and the piles show the top part of each card, and a Bench card lifts when pointed at. `.used-cards` beside the Active Pokémon lists the latest turn of each player from the move log (matching the wording of `recordPlayedCard`).
-- Speed matters on phones: `cleanCardKey` and `normalizeCollectorNumber` keep their answers, and `#matStadium` and `#hubScene` have their own layer. Animate only `transform` and `opacity` there.
+- Cards in hand show their top part (computer and upright phone); on a computer a card lifts when pointed at. The strip `#handCards` is taller than it looks and lets clicks through. The Bench and the piles show full cards. A Trainer being played stays on the mat in `.played-spot` until its effect is done (`recordPlayedCard`, `queueCommittedCardMovements` and `showNextPlaymatEffect` are wrapped in `hub-redesign.js`).
+- Speed matters on phones: `cleanCardKey` and `normalizeCollectorNumber` keep their answers, and `#matStadium` and `#hubScene` have their own layer. Animate only `transform` and `opacity` there, and never let an effect run while nothing happens: idle effects made a computer lag.
 - Yami keeps the picture `assets/yami-lobby.webp`. Card art, characters and logos drawn for the app must be original, never copies of official Pokémon material.
 - Ask Toma before any change that could delete or rewrite saved decks, results or the collection.

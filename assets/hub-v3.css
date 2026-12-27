@@ -435,11 +435,10 @@ html[data-hub-ui][data-hub-view="match"] #matchLayout,html[data-hub-ui] #matchLa
 
 /* A crowd that moves */
 #matStadium .fans { position:absolute; inset:0; background:center/100% 100% no-repeat; will-change:transform,opacity; }
-@keyframes hub-hop { 50% { transform:translateY(-6px); } } @keyframes hub-murmur { 50% { opacity:.5; } }
+@keyframes hub-hop { 50% { transform:translateY(-6px); } }
 #matStadium[data-cheer] .fans { animation:hub-hop .34s ease-in-out infinite; } #matStadium[data-cheer] .fans + .fans { animation-delay:-.17s; }
-@media (min-width:1010px) and (hover:hover) { #matStadium:not([data-cheer]) .fans { animation:hub-murmur 3.4s ease-in-out infinite; } #matStadium:not([data-cheer]) .fans + .fans { animation-delay:-1.7s; } }
-/* The deck symbols: calm between moves, alive when their deck acts */
-@keyframes hub-float { 50% { transform:translateY(-5px); } } @keyframes hub-ring { from { opacity:.9; transform:scale(.5); } to { opacity:0; transform:scale(1.9); } }
+/* The deck symbols: still between moves, alive when their turn starts and when their deck acts */
+@keyframes hub-ring { from { opacity:.9; transform:scale(.5); } to { opacity:0; transform:scale(1.9); } }
 @keyframes act-fire { 0%,100% { transform:none; } 20% { transform:scale(1.12,1.3) skewX(5deg); } 45% { transform:scale(1.2,1.12) skewX(-6deg); } 70% { transform:scale(1.08,1.28) skewX(4deg); } }
 @keyframes act-water { 0%,100% { transform:none; } 25% { transform:translateY(-14px) scale(.92,1.16); } 50% { transform:translateY(2px) scale(1.25,.82); } 75% { transform:translateY(-6px); } }
 @keyframes act-grass { 0%,100% { transform:none; } 20% { transform:rotate(-18deg) scale(1.12); } 50% { transform:rotate(18deg) scale(1.16); } 80% { transform:rotate(-9deg); } }
@@ -448,58 +447,52 @@ html[data-hub-ui][data-hub-view="match"] #matchLayout,html[data-hub-ui] #matchLa
 @keyframes act-fighting { 0%,100% { transform:none; } 25% { transform:translateY(10px) scale(.9); } 42% { transform:translateY(-12px) scale(1.35); } 60% { transform:translateY(2px); } }
 @keyframes act-turn { 0%,100% { transform:none; } 60% { transform:rotate(360deg) scale(1.25); } 99% { transform:rotate(360deg); } }
 @keyframes act-darkness { 0%,100% { transform:none; opacity:1; } 35% { transform:scale(.5); opacity:.3; } 65% { transform:scale(1.35); opacity:1; } }
-.landmark { position:relative; } .landmark .sculpture { animation:hub-float 4.6s ease-in-out infinite; transform-origin:50% 80%; }
-.landmark:not([data-turn]):not([data-act]) .sculpture { animation-play-state:paused; }
+.landmark { position:relative; }
 .landmark::before { content:""; position:absolute; left:50%; top:50%; width:64px; height:64px; margin:-40px 0 0 -32px; border-radius:50%; border:3px solid var(--team,#64798e); opacity:0; pointer-events:none; } .landmark[data-act]::before { animation:hub-ring .75s ease-out 2; }
 .landmark[data-act] .sculpture { animation:act-turn 1.4s ease-in-out; transform-origin:50% 50%; }
 .landmark[data-act][data-symbol="fire"] .sculpture { animation-name:act-fire; transform-origin:50% 90%; } .landmark[data-act][data-symbol="water"] .sculpture { animation-name:act-water; } .landmark[data-act][data-symbol="grass"] .sculpture { animation-name:act-grass; transform-origin:50% 95%; } .landmark[data-act][data-symbol="lightning"] .sculpture { animation-name:act-lightning; } .landmark[data-act][data-symbol="psychic"] .sculpture { animation-name:act-psychic; } .landmark[data-act][data-symbol="fighting"] .sculpture { animation-name:act-fighting; } .landmark[data-act][data-symbol="darkness"] .sculpture { animation-name:act-darkness; }
 @media (prefers-reduced-motion:reduce) { #matStadium .fans, .landmark .sculpture, .landmark::before { animation:none !important; } }
-/* Desktop: Yami's cards face yours from the middle, the screen is at the top right, used cards fill the sides of the pitch */
-.used-cards { display:none; }
+/* Desktop: Yami's cards face yours from the middle, the screen is at the top right */
 @media (min-width:1010px) and (min-height:571px), (min-width:1010px) and (pointer:fine) {
 html[data-hub-ui] #matchLayout #playmatPanel #codexRow .opponent-hand-display,html[data-hub-ui] #matchLayout #playmatPanel #codexRow .opponent-hand-display.revealed-hand { left:50%; right:auto; width:340px; max-width:none; transform:translateX(-50%); justify-content:center; }
 html[data-hub-ui] #matchLayout #playmatPanel #codexRow .hidden-hand-back { margin-left:-20px; }
 html[data-hub-ui] #matchLayout #playmatPanel .arena-header { flex:0 0 auto; width:clamp(320px,33%,470px); margin:0 0 0 auto; }
 html[data-hub-ui] #matchLayout #playmatPanel .match-heading::after { content:none; }
 }
-@media (min-width:1010px) and (min-height:571px) {
-html[data-hub-ui] #matchLayout #playmatPanel .used-cards { --cw:calc(var(--ch)*.716); --ch:clamp(84px,23dvh - 62px,170px); --fan:min(100%,calc(var(--cw) + 144px)); position:absolute; z-index:2; top:50%; display:flex; flex-direction:column; gap:7px; box-sizing:border-box; width:calc(50% - var(--active-card-width) - 78px); height:calc(var(--ch) + 58px); padding:0 8px 0 24px; transform:translateY(-50%); overflow:hidden; pointer-events:none; }
-html[data-hub-ui] #matchLayout #playmatPanel .used-cards[data-side="codex"] { left:0; } html[data-hub-ui] #matchLayout #playmatPanel .used-cards[data-side="you"] { right:0; padding:0 24px 0 8px; align-items:flex-end; }
-.used-cards h3 { flex:none; width:var(--fan); margin:0; height:20px; font-size:14.5px; font-weight:680; line-height:20px; color:var(--ui-text); white-space:nowrap; }
-.used-cards p { flex:none; box-sizing:border-box; width:var(--fan); margin:0; height:20px; font-size:13.5px; line-height:20px; color:var(--ui-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.used-cards > div { position:relative; flex:none; width:var(--fan); height:var(--ch); }
-html[data-hub-ui] #matchLayout #playmatPanel .used-cards button { position:absolute; left:calc(var(--n)*(100% - var(--cw))/4); top:0; width:var(--cw); height:var(--ch); min-height:0; margin:0; padding:0; overflow:hidden; border:0; border-radius:6px; background:var(--ui-panel); color:var(--ui-text); font-size:12px; box-shadow:-2px 2px 8px rgb(0 0 0 / .42); cursor:zoom-in; pointer-events:auto; }
-html[data-hub-ui] #matchLayout #playmatPanel .used-cards button[data-last] { box-shadow:0 0 0 2px var(--ui-gold),-2px 2px 8px rgb(0 0 0 / .42); } html[data-hub-ui] #matchLayout #playmatPanel .used-cards button:is(:hover,:focus-visible) { z-index:9; }
-.used-cards img { display:block; width:100%; height:100%; object-fit:cover; }
-}
-@media (min-width:1010px) and (max-width:1199px) { html[data-hub-ui] #matchLayout #playmatPanel #codexRow .opponent-hand-display,html[data-hub-ui] #matchLayout #playmatPanel #codexRow .opponent-hand-display.revealed-hand { left:43.5%; width:190px; } html[data-hub-ui] #matchLayout #playmatPanel .used-cards { padding-inline:18px 4px; } html[data-hub-ui] #matchLayout #playmatPanel .used-cards[data-side="you"] { padding-inline:4px 18px; } }
+@media (min-width:1010px) and (max-width:1199px) { html[data-hub-ui] #matchLayout #playmatPanel #codexRow .opponent-hand-display,html[data-hub-ui] #matchLayout #playmatPanel #codexRow .opponent-hand-display.revealed-hand { left:43.5%; width:190px; } }
 
 /* Real lengths, so a size worked out from the row is the same everywhere inside it. */
 @property --bw { syntax:'<length>'; inherits:true; initial-value:80px; }
 @property --bh { syntax:'<length>'; inherits:true; initial-value:80px; }
-/* Bench cards show their top part. The room it frees goes to the Active Pokémon. */
+/* Full cards on the Bench and the piles, sized from the width of the row */
 @media (min-width:1010px) and (min-height:571px), (min-width:1010px) and (pointer:fine) {
 html[data-hub-ui] #matchLayout #playmatPanel .player-row { container-type:inline-size; }
 html[data-hub-ui] #matchLayout #playmatPanel .battle-center { --active-card-height:min(100cqh,400px,23.5cqw); }
-html[data-hub-ui] #matchLayout #playmatPanel .player-row .mat-layout { --bw:min(clamp(78px,14dvh,172px),10.4cqw); --bh:calc(var(--bw)*.84); }
-html[data-hub-ui] #matchLayout #playmatPanel .player-row :is(.pile-card,.prize-slot) { height:var(--bh); aspect-ratio:auto; }
-html[data-hub-ui] #matchLayout #playmatPanel .player-row .pile-card img,html[data-hub-ui] #matchLayout #playmatPanel .player-row .revealed-prize img { object-fit:cover; object-position:50% 0; }
-html[data-hub-ui] #matchLayout #playmatPanel .player-row .deck-pile-back,html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-slot:not(.taken,.revealed-prize) { background-size:100% auto !important; background-position:50% 24% !important; }
+html[data-hub-ui] #matchLayout #playmatPanel .player-row .mat-layout { --bw:min(clamp(64px,10.9dvh,140px),10.4cqw); --bh:calc(var(--bw)*1.396); }
 }
-/* On a computer, pointing at a Bench card lifts it off the mat and shows all of it. Its place on the mat does not change. */
-@media (min-width:1010px) and (hover:hover) and (pointer:fine) {
-html[data-hub-ui] #matchLayout #playmatPanel .bench-grid .slot-card { transition:transform .17s cubic-bezier(.2,.8,.3,1),height .17s cubic-bezier(.2,.8,.3,1),margin .17s cubic-bezier(.2,.8,.3,1),box-shadow .17s ease; }
-html[data-hub-ui] #matchLayout #playmatPanel .player-row:has(.bench-grid .slot-card:is(:hover,:focus-visible)) { z-index:8; }
-html[data-hub-ui] #matchLayout #playmatPanel .bench-grid > :is(:hover,:focus-within) { z-index:9; }
-html[data-hub-ui] #matchLayout #playmatPanel .bench-grid .slot-card:is(:hover,:focus-visible) { --lift:calc(var(--bw)*1.396 - var(--bh)); z-index:9; height:calc(var(--bw)*1.396); max-height:none; margin-bottom:calc(var(--lift)*-1); transform:translateY(-4px) scale(1.14); transform-origin:50% 0; box-shadow:0 18px 34px rgb(0 0 0 / .55),0 0 0 2px var(--ui-gold); }
-html[data-hub-ui] #matchLayout #playmatPanel #youRow .bench-grid .slot-card:is(:hover,:focus-visible) { margin-bottom:0; margin-top:calc(var(--lift)*-1); transform:translateY(4px) scale(1.14); transform-origin:50% 100%; }
+/* Cards in hand show their top part, which leaves more room for the mat. The name stays at the bottom edge. */
+@property --hh { syntax:'<length>'; inherits:true; initial-value:120px; }
+@media (min-width:1010px) and (min-height:571px), (min-width:1010px) and (pointer:fine), (max-width:1009px) and (orientation:portrait) {
+html[data-hub-ui] #matchLayout #playmatPanel { --peek:calc(var(--hh)*.62); }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards { min-height:0; height:calc(var(--peek) + 8px); }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card { height:var(--peek); }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card .card-art { object-fit:cover; object-position:50% 0; }
 }
-@media (prefers-reduced-motion:reduce) { html[data-hub-ui] #matchLayout #playmatPanel .bench-grid .slot-card { transition:none; } }
-@media (max-width:1009px) and (orientation:portrait) { html[data-hub-ui] #matchLayout #playmatPanel { --bh:min(8.4dvh,calc((100vw - 46px)/5*.86)); --bw:calc(var(--bh)*1.16); } html[data-hub-ui] #matchLayout #playmatPanel .bench-grid { --bench-card-width:var(--bw); } }
+/* On a computer, pointing at a card in hand slides it up and shows all of it. Only its position changes, so the mat is never measured again.
+   The strip is taller than it looks, so the lifted card is not cut; empty parts let clicks through. */
+@media (min-width:1010px) and (min-height:571px), (min-width:1010px) and (pointer:fine) {
+html[data-hub-ui] #matchLayout #playmatPanel { --hh:clamp(116px,18dvh,216px); --rise:calc(var(--hh)*1.16 - var(--peek) + 14px); --down:calc(var(--hh) - var(--peek)); }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards { position:relative; z-index:12; box-sizing:border-box; height:calc(var(--peek) + 8px + var(--rise)); margin-top:calc(var(--rise)*-1); padding-top:0; pointer-events:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card { height:var(--hh); pointer-events:auto; transform:translateY(var(--down)); transform-origin:50% 100%; transition:transform .16s cubic-bezier(.2,.8,.3,1); }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card .card-label { transform:translateY(calc(var(--down)*-1)); transition:transform .16s cubic-bezier(.2,.8,.3,1); }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card:is(:hover,:focus-visible,.selected) { z-index:9; transform:none !important; } html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card:is(:hover,:focus-visible,.selected) .card-label { transform:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card:is(:hover,:focus-visible) { z-index:10; transform:scale(1.16) !important; box-shadow:0 0 0 2px var(--ui-gold),0 0 22px rgb(0 0 0 / .5); }
+}
+@media (prefers-reduced-motion:reduce) { html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card { transition:none; } }
 
 /* Card pop-up: weakness, resistance and a close button */
-html[data-hub-ui] .card-signs { position:absolute; left:6px; bottom:6px; display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
-html[data-hub-ui] .card-signs > span { display:flex; align-items:center; gap:4px; min-height:22px; box-sizing:border-box; padding:2px 7px 2px 6px; border-radius:7px; background:rgb(11 20 40 / .86); color:#fff; line-height:1; }
+html[data-hub-ui] .card-signs { position:absolute; left:6px; right:6px; bottom:6px; display:flex; gap:5px; }
+html[data-hub-ui] .card-signs > span { flex:1 1 0; justify-content:center; white-space:nowrap; display:flex; align-items:center; gap:4px; min-height:22px; box-sizing:border-box; padding:2px 7px 2px 6px; border-radius:7px; background:rgb(11 20 40 / .86); color:#fff; line-height:1; }
 html[data-hub-ui] .card-signs small { font-size:11.5px; font-weight:550; color:#c9d6f2; } html[data-hub-ui] .card-signs b { font-size:13px; font-weight:750; } html[data-hub-ui] .card-signs .none b { font-size:11.5px; font-weight:550; color:#c9d6f2; }
 html[data-hub-ui] .play-card-close { position:absolute; z-index:3; right:5px; top:5px; display:grid; place-items:center; width:36px; height:36px; min-height:0; margin:0; padding:0; border:0; border-radius:10px; background:rgb(11 20 40 / .86); color:#fff; font-size:23px; line-height:1; cursor:pointer; }
 html[data-hub-ui] .play-card-close::after { content:""; position:absolute; inset:-6px; }
@@ -520,3 +513,16 @@ html[data-hub-ui] #matchLayout #playmatPanel .bench-grid > .pokemon-card-stack >
 html[data-hub-ui] #matchLayout #playmatPanel .bench-grid > .pokemon-card-stack > .attached-tool-tab { translate:15px 0; }
 }
 @media (max-width:1009px) and (orientation:portrait) { html[data-hub-ui] #matchLayout #playmatPanel .battle-center { --active-card-height:min(100cqh,265px,calc((100cqw - 92px)/2*1.396)); } }
+/* Lit when the opposing Active Pokémon has that type */
+html[data-hub-ui] .card-signs [data-lit][data-kind="weak"] { background:#c8361f; box-shadow:0 0 0 2px #ffd36b,0 0 16px 3px #ff7a3c; } html[data-hub-ui] .card-signs [data-lit][data-kind="resist"] { background:#1d6fb8; box-shadow:0 0 0 2px #bfe4ff,0 0 16px 3px #4db4ff; } html[data-hub-ui] .card-signs [data-lit] small { color:#fff; }
+html[data-hub-ui] .play-card .result em { display:inline-block; margin-right:3px; padding:1px 6px; border-radius:5px; background:#c8361f; color:#fff; font-size:11.5px; font-style:normal; font-weight:700; } html[data-hub-ui] .play-card .result em[data-kind="resist"] { background:#1d6fb8; }
+@media (max-width:760px) and (orientation:portrait) { html[data-hub-ui] .card-signs { left:4px; right:4px; bottom:4px; gap:4px; } html[data-hub-ui] .card-signs > span { gap:3px; padding:2px 4px; } }
+
+/* The Trainer being played stays on the mat until its effect is done */
+.played-spot { position:absolute; z-index:6; top:0; bottom:0; display:grid; place-items:center; width:calc((100% - 2*var(--active-card-width) - 120px)/2); pointer-events:none; } .played-spot { left:0; }
+.played-card { position:relative; height:min(calc(100cqh - 26px),250px,calc((50cqw - var(--active-card-width) - 80px)*1.396)); aspect-ratio:63/88; overflow:hidden; border-radius:9px; background:var(--ui-panel); color:var(--ui-text); box-shadow:0 0 0 3px var(--ui-gold),0 12px 30px rgb(0 0 0 / .5); }
+.played-card img { display:block; width:100%; height:100%; object-fit:cover; } .played-card b { display:grid; place-items:center; height:100%; padding:8px; text-align:center; }
+.played-card span { position:absolute; left:0; right:0; bottom:0; padding:5px 6px; background:rgb(8 12 24 / .9); color:#fff; font-size:13px; font-weight:650; line-height:1.2; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+@media (max-width:1009px) { .played-spot,.played-spot[data-side] { left:0; right:0; width:auto; } .played-card { height:min(calc(100cqh - 16px),168px); } }
+html[data-hub-ui] #matchLayout #playmatPanel .hand-cards .hand-card[data-on-mat] { visibility:hidden; }
+html[data-hub-ui] #libraryCardDetail .cost { display:inline-grid; place-items:center; width:16px; height:16px; margin:0 1px; border-radius:50%; background:var(--type); color:#101a2c; font-style:normal; vertical-align:-3px; } html[data-hub-ui] #libraryCardDetail .cost svg { width:11px; height:11px; fill:currentColor; }

@@ -84,18 +84,24 @@
   const TYPE_ICON = {Fire:['#e8623f','fire'], Water:['#3fa4ea','water'], Grass:['#52b46a','grass'], Lightning:['#f2c53d','lightning'], Psychic:['#ab6fe0','psychic'], Fighting:['#d1814a','fighting'],
     Darkness:['#4f8798','darkness'], Metal:['#94aabd','metal'], Dragon:['#d0a544','dragon'], Colorless:['#dfe5ec','colorless'], Fairy:['#e07fb5','fairy']};
   const costIcons = cost => cost.map(type => { const [color, name] = TYPE_ICON[type] || TYPE_ICON.Colorless; return `<i class="cost" style="--type:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#lobby-${name}"/></svg></i>`; }).join('');
-  // Printed text writes Energy as {L}; show the symbol instead.
+  // Printed text writes Energy as {L} or [L]; show the symbol instead.
   const LETTER = {G:'Grass', R:'Fire', W:'Water', L:'Lightning', P:'Psychic', F:'Fighting', D:'Darkness', M:'Metal', N:'Dragon', C:'Colorless', Y:'Fairy'};
-  const withSymbols = html => html.replace(/\{([GRWLPFDMNCY])\}/g, (match, letter) => `<span class="energy-word">${costIcons([LETTER[letter]])}<span>${LETTER[letter]}</span></span>`);
+  const withSymbols = html => html.replace(/[{\[]([GRWLPFDMNCY])[}\]]/g, (match, letter) => `<span class="energy-word">${costIcons([LETTER[letter]])}<span>${LETTER[letter]}</span></span>`);
   const prose = text => withSymbols(escapeHtml(String(text || '')));
+  // The Cards page shows the same symbols.
+  const record = el('libraryCardDetail');
+  new MutationObserver(() => { const copy = record.querySelector('.library-detail-copy'); if (copy && /[{\[][GRWLPFDMNCY][}\]]/.test(copy.textContent)) copy.innerHTML = withSymbols(copy.innerHTML); }).observe(record, {childList:true, subtree:true});
   const frameColor = card => (TYPE_ICON[card.meta?.types?.[0]] || ['#c9b98a'])[0];
-  // Weakness, Resistance and Retreat, as small signs on the illustration.
-  const signs = card => {
+  // Weakness and Resistance on the illustration. One lights up when the opposing Active Pokémon has that type.
+  const facing = side => player(oppositeSide(side))?.active;
+  const hits = (list, pokemon) => (list || []).find(item => (pokemon?.meta?.types || []).includes(item.type));
+  const signs = (card, side) => {
     const meta = card.meta || {}; if (meta.category !== 'Pokemon') return '';
-    const line = (label, list) => (list || []).length ? `<span aria-label="${label} ${escapeHtml(list.map(item => item.type + ' ' + (item.value || '')).join(', '))}"><small>${label}</small>${list.map(item => costIcons([item.type]) + `<b>${escapeHtml(String(item.value || '').replace(/^[-–]/, '−').replace(/^x/i, '×'))}</b>`).join('')}</span>` : `<span class="none"><small>${label}</small><b>none</b></span>`;
-    return `<span class="card-signs">${line('Weak', meta.weaknesses)}${line('Resist', meta.resistances)}</span>`;
+    const front = side && facing(side);
+    const line = (label, list, kind) => { const lit = hits(list, front), words = lit ? `. ${front.name} is ${lit.type}` : ''; return (list || []).length ? `<span data-kind="${kind}"${lit ? ' data-lit' : ''} aria-label="${escapeHtml(label + ' ' + list.map(item => item.type + ' ' + (item.value || '')).join(', ') + words)}"><small>${label}</small>${list.map(item => costIcons([item.type]) + `<b>${escapeHtml(String(item.value || '').replace(/^[-–]/, '−').replace(/^x/i, '×'))}</b>`).join('')}</span>` : `<span class="none"><small>${label}</small><b>none</b></span>`; };
+    return `<span class="card-signs">${line('Weak', meta.weaknesses, 'weak')}${line('Resist', meta.resistances, 'resist')}</span>`;
   };
-  const picture = card => { const source = imageFor(card, 'high') || imageFor(card); return (source ? `<img src="${escapeHtml(source)}" alt="">` : `<b>${escapeHtml(card.name)}</b>`) + signs(card) + '<span class="see-full">Full card</span>'; };
+  const picture = (card, side) => { const source = imageFor(card, 'high') || imageFor(card); return (source ? `<img src="${escapeHtml(source)}" alt="">` : `<b>${escapeHtml(card.name)}</b>`) + signs(card, side); };
   const onBoard = (card, side) => [player(side)?.active, ...(player(side)?.bench || [])].includes(card);
 
   // What an attack would do right now, in one line, from the engine's own preview.
@@ -178,7 +184,7 @@
     cardMenu.classList.toggle('compact', selected.zone === 'hand' && needsTarget(card));
     cardMenu.classList.toggle('from-hand', selected.zone === 'hand');
     cardMenu.style.setProperty('--frame', frameColor(card));
-    fill(face, picture(card)); face.setAttribute('aria-label', 'See the full card: ' + card.name);
+    fill(face, picture(card, selected.side)); face.setAttribute('aria-label', 'See the full card: ' + card.name);
     fill(now, `<h3>${escapeHtml(card.name)}</h3>` + status(card, selected.side)); fill(text, cardText(card, selected.side, el('attackPanel').hidden));
     tip.hidden = !targets.length || !needsTarget(card);
     place(cardMenu, cardActionAnchor(), targets);
@@ -218,7 +224,10 @@
       }
       const reason = blocked ? actionUnavailableReason('attack', {side, pokemon, attack}) : '';
       const line = button.querySelector('.result'), words = reason || result?.text || '';
-      if (line.textContent !== words) line.textContent = words;
+      // Super effective or resisted, against the Pokémon in front.
+      const front = facing(side), typed = result?.outcomes?.some(item => item.targetName === front?.name), weak = typed && hits(front.meta?.weaknesses, pokemon), resisted = typed && !weak && hits(front.meta?.resistances, pokemon);
+      const html = (weak || resisted) && !reason ? `<em data-kind="${weak ? 'weak' : 'resist'}">${weak ? 'Super effective' : 'Resisted'}</em> ${escapeHtml(words)}` : escapeHtml(words);
+      if (line.dataset.html !== html) { line.dataset.html = html; line.innerHTML = html; }
       line.hidden = !words; line.classList.toggle('blocked', !!reason);
     }
   });
@@ -241,7 +250,7 @@
   const drawPeek = () => {
     const {card, side, anchor} = peeking;
     peek.style.setProperty('--frame', frameColor(card));
-    fill(peek, `<button type="button" class="play-card-art" aria-label="See the full card: ${escapeHtml(card.name)}">${picture(card)}</button><div class="play-card-body"><h3>${escapeHtml(card.name)}</h3>${status(card, side)}${cardText(card, side, true)}</div><button type="button" class="play-card-close" aria-label="Close">×</button>`);
+    fill(peek, `<button type="button" class="play-card-art" aria-label="See the full card: ${escapeHtml(card.name)}">${picture(card, side)}</button><div class="play-card-body"><h3>${escapeHtml(card.name)}</h3>${status(card, side)}${cardText(card, side, true)}</div><button type="button" class="play-card-close" aria-label="Close">×</button>`);
     place(peek, anchor);
   };
   const openPeek = (card, anchor) => {
@@ -341,24 +350,60 @@
   const landmark = side => { const node = make('div', {className:'landmark'}); node.dataset.side = side; node.setAttribute('aria-hidden', 'true'); node.innerHTML = '<svg class="sculpture" viewBox="0 0 24 24"><use/></svg><span></span>'; return node; };
   const marks = {you:landmark('you'), codex:landmark('codex')};
   field.append(score, pitchAction, marks.codex, marks.you);
-  /* The cards each player used during their latest turn, beside the Active Pokémon. It reads the move log, so Undo and reloading keep it right. */
-  const USED = / · (Item played|Supporter played|Stadium played|Played to Bench|Evolution|Tool attached|Energy attached): /, SHOWN = 5;
-  const usedPanel = side => { const node = make('section', {className:'used-cards'}); node.dataset.side = side; node.innerHTML = '<h3></h3><div></div><p></p>'; centre.append(node); return node; };
-  const used = {codex:usedPanel('codex'), you:usedPanel('you')};
-  const drawUsed = side => {
-    const plays = (game.log || []).filter(entry => entry.reference?.side === side && entry.reference.card && USED.test(entry.message)), turn = plays[0]?.turn, cards = plays.filter(entry => entry.turn === turn), node = used[side];
-    const key = [game.phase === 'setup', turn, cards.length, cards[0]?.message, cards[0]?.reference.card.id].join(); if (node.dataset.key === key) return; node.dataset.key = key;
-    const [title, fan, caption] = node.children, who = side === 'you' ? 'You' : 'Yami';
-    title.textContent = cards.length ? `${who} · Turn ${turn}` : who;
-    caption.textContent = cards.length ? cards[0].message.match(USED)[1] + ': ' + cards[0].reference.card.name + (cards.length > SHOWN ? ` · ${cards.length} cards used` : '') : 'Cards used will show here';
-    fan.replaceChildren(...cards.slice(0, SHOWN).reverse().map((entry, i, list) => {
-      const card = entry.reference.card, image = imageFor(card), button = make('button', {type:'button', title:card.name}); button.style.setProperty('--n', i); if (i === list.length - 1) button.dataset.last = '';
-      button.setAttribute('aria-label', `${entry.message.match(USED)[1]}: ${card.name}. View card`);
-      if (image) button.append(Object.assign(new Image(), {src:image, alt:''})); else button.textContent = card.name;
-      button.addEventListener('click', event => { event.stopPropagation(); openMatchCardZoom(card); });
-      return button;
-    }));
-  }; el('handCards').closest('.hand-panel').prepend(lamps);
+  /* A Trainer stays on the mat while its effect resolves, then goes to the discard pile. It only shows what the engine does. */
+  const stages = {you:null, codex:null}, stageHome = {};
+  for (const side of ['codex','you']) { stageHome[side] = make('div', {className:'played-spot'}); stageHome[side].dataset.side = side; centre.append(stageHome[side]); }
+  const quiet = () => prefersReducedPlaymatMotion();
+  const travel = (node, point, away) => {
+    if (quiet() || !point) return null;
+    const box = node.getBoundingClientRect(), far = `translate(${point.x - box.left - box.width / 2}px,${point.y - box.top - box.height / 2}px) scale(.45)`;
+    return node.animate(away ? [{transform:'none', opacity:1}, {transform:far, opacity:.35}] : [{transform:far, opacity:.35}, {transform:'none', opacity:1}], {duration:away ? 380 : 320, easing:'cubic-bezier(.3,.7,.3,1)', fill:away ? 'forwards' : 'none'});
+  };
+  const markHand = () => { const id = stages.you?.card.id; for (const node of el('handCards').querySelectorAll('[data-hand-card]')) node.toggleAttribute('data-on-mat', node.dataset.handCard === id); };
+  const showStage = (side, card, from) => {
+    if (stages[side]?.card.id === card.id) return;
+    leaveStage(side);
+    const node = make('div', {className:'played-card'}), image = imageFor(card, 'high') || imageFor(card);
+    node.append(image ? Object.assign(new Image(), {src:image, alt:''}) : make('b', {}, card.name), make('span', {}, card.name));
+    node.setAttribute('role', 'img'); node.setAttribute('aria-label', `${side === 'you' ? 'You' : 'Yami'} played ${card.name}`);
+    stageHome[side].append(node); stages[side] = {card, node}; field.dataset.played = side; travel(node, from); if (side === 'you') markHand();
+  };
+  const leaveStage = (side, to = null) => {
+    const stage = stages[side]; if (!stage) return; stages[side] = null; if (!stages.you && !stages.codex) delete field.dataset.played;
+    if (side === 'you') markHand();
+    const going = to && travel(stage.node, to, true); if (going) going.finished.then(() => stage.node.remove(), () => stage.node.remove()); else stage.node.remove();
+  };
+  const waiting = id => [activePlaymatEffect, ...playmatEffectQueue, ...playmatEffectBatches.flat()].some(effect => effect?.cardId === id && effect.fromZone === 'last-played');
+  const settleStage = side => { const stage = stages[side]; if (!stage || waiting(stage.card.id)) return; leaveStage(side, cardMovementPoint(side, player(side)?.discard.some(card => card.id === stage.card.id) ? 'discard' : 'hand')); };
+  // One spot for both players, left of the Active Pokémon: the panel for choosing cards opens on the right.
+  const movementPoint = window.cardMovementPoint;
+  window.cardMovementPoint = function (side, zone, ...rest) { return movementPoint.call(this, zone === 'last-played' ? 'codex' : side, zone, ...rest); };
+  const playedWrap = window.recordPlayedCard;
+  window.recordPlayedCard = function (side, card, action, ...rest) {
+    // Your own card goes to the mat at once, because its effect may ask you to choose first.
+    if (side === 'you' && /^(Item|Supporter) played$/.test(action) && game?.phase === 'play' && card) showStage(side, card, cardMovementPoint(side, 'hand', card));
+    return playedWrap.call(this, side, card, action, ...rest);
+  };
+  const playTrainer = window.playTrainerSelected;
+  window.playTrainerSelected = async function (...args) { try { return await playTrainer.apply(this, args); } finally { settleStage('you'); } };
+  // The card leaves for the discard pile last, after the draws and shuffles it caused.
+  const commitMoves = window.queueCommittedCardMovements;
+  window.queueCommittedCardMovements = function (previous, batch) {
+    commitMoves.call(this, previous, batch);
+    if (!batch) return;
+    const last = batch.findIndex(effect => effect.fromZone === 'last-played'); if (last >= 0) batch.push(...batch.splice(last, 1));
+    if (stages.you) { const first = batch.findIndex(effect => effect.cardId === stages.you.card.id && effect.destination === 'last-played'); if (first >= 0) batch.splice(first, 1); }
+  };
+  let staged = null;
+  wrap('showNextPlaymatEffect', () => {
+    const effect = activePlaymatEffect; if (effect === staged) return; staged = effect;
+    if (!effect) { if (!window.effectResolutionPending) for (const side of ['you','codex']) leaveStage(side, stages[side] && cardMovementPoint(side, 'discard')); return; }
+    if ([effect.destination, effect.fromZone].includes('last-played') && !effect.playedCue?.boardSwitch) for (const node of el('playmatEffects').querySelectorAll('.fx-moving-card,.fx-played-cue')) node.remove();
+    if (effect.destination === 'last-played' && effect.cardId) showStage(effect.side, {id:effect.cardId, name:effect.name, ...(player(effect.side)?.discard.find(card => card.id === effect.cardId) || {})}, effect.from);
+    else if (effect.fromZone === 'last-played' && stages[effect.side]?.card.id === effect.cardId) leaveStage(effect.side, effect.point);
+  });
+  wrap('clearPlaymatEffects', () => { if (!window.effectResolutionPending) for (const side of ['you','codex']) leaveStage(side); });
+  wrap('setView', () => { for (const side of ['you','codex']) leaveStage(side); });
   // End turn is the right-hand screen of the stadium when there is room for it.
   const roomy = window.matchMedia('(min-width:1200px) and (min-height:571px)'), buttons = document.querySelector('.action-buttons'), turnControls = [el('openingMulliganBtn'), el('finishSetupBtn'), document.querySelector('.end-turn-group')];
   const placeTurnControls = () => { (roomy.matches ? pitchAction : buttons).append(...turnControls); };
@@ -387,7 +432,7 @@
     const hand = player('codex').hand.length; set(plate.querySelector('small'), hand + (hand === 1 ? ' card in hand' : ' cards in hand'));
     const me = player('you'), mine = game.phase === 'play' && game.turn === 'you', free = {energy:mine && !me.energyAttachedThisTurn, supporter:mine && !me.supporterPlayedThisTurn, retreat:mine && !me.retreatedThisTurn};
     for (const lamp of lamps.children) { const on = String(!!free[lamp.dataset.lamp]); if (lamp.dataset.on !== on) { lamp.dataset.on = on; lamp.setAttribute('aria-label', lamp.textContent + (on === 'true' ? ' still available' : ' not available')); } }
-    for (const side of ['you','codex']) { drawUsed(side); marks[side].toggleAttribute('data-turn', game.phase === 'play' && game.turn === side); }
+    markHand();
     centre.dataset.turn = game.phase === 'play' ? game.turn : '';
     askBowl();
   });
@@ -395,7 +440,9 @@
   const timers = new Map(), calm = () => !playmatEffectsEnabled || prefersReducedPlaymatMotion();
   const play = (node, name, ms) => { if (calm()) return; clearTimeout(timers.get(node)); delete node.dataset[name]; void node.offsetWidth; node.dataset[name] = ''; timers.set(node, setTimeout(() => delete node.dataset[name], ms)); };
   wrap('cheerArenaCrowd', finalCheer => play(stadium, 'cheer', finalCheer ? 3600 : 2000));
-  let lastMove;
+  let lastMove, lastTurn;
+  // Both greet the start of a turn, then rest: nothing runs while the mat is still.
+  wrap('render', () => { const turn = game?.phase === 'play' ? game.turnNumber + game.turn : ''; if (turn === lastTurn) return; lastTurn = turn; if (turn) { play(marks[game.turn], 'act', 1500); play(stadium, 'cheer', 1000); } });
   wrap('showNextPlaymatEffect', () => {
     const effect = activePlaymatEffect; if (!effect || effect === lastMove) return; lastMove = effect;
     if (!['attack','ability'].includes(effect.kind) || !marks[effect.side]) return;
