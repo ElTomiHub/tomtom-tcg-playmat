@@ -343,13 +343,14 @@
   const matPanel = el('playmatPanel'), field = el('matchField'), centre = el('battleCenter');
   const stadium = make('div', {id:'matStadium'}); stadium.setAttribute('aria-hidden', 'true'); for (const side of ['codex','you']) { const bar = make('i', {className:'turn-bar'}); bar.dataset.side = side; stadium.append(bar); } matPanel.prepend(stadium);
   const plate = make('div', {id:'yamiPlate'}); plate.innerHTML = '<i class="face yami"></i><span><strong>Yami</strong><small></small></span>'; menuButton.after(plate);
-  const score = make('div', {id:'prizeScreen'}); score.setAttribute('role', 'status');
-  score.innerHTML = '<small>Yami</small><b data-side="codex"></b><small>Prizes left</small><b data-side="you"></b><small>Toma</small>';
+  // Right of the pitch: Yami's Prizes, End turn, Toma's Prizes.
+  const pitchSide = make('div', {id:'pitchSide'}), scores = {};
+  for (const [side, name] of [['codex','Yami'], ['you','Toma']]) { const box = scores[side] = make('div', {className:'prize-score'}); box.innerHTML = `<small>${name} prizes</small><b></b>`; box.dataset.side = side; box.setAttribute('role', 'status'); }
   const pitchAction = make('div', {id:'pitchAction'}), lamps = make('div', {id:'turnLamps'}); lamps.setAttribute('role', 'status');
   lamps.innerHTML = [['energy','Energy'], ['supporter','Supporter'], ['retreat','Retreat']].map(([key, label]) => `<span data-lamp="${key}"><i></i>${label}</span>`).join('');
   const landmark = side => { const node = make('div', {className:'landmark'}); node.dataset.side = side; node.setAttribute('aria-hidden', 'true'); node.innerHTML = '<svg class="sculpture" viewBox="0 0 24 24"><use/></svg><span></span>'; return node; };
   const marks = {you:landmark('you'), codex:landmark('codex')};
-  field.append(score, pitchAction, marks.codex, marks.you);
+  pitchSide.append(scores.codex, pitchAction, scores.you); field.append(pitchSide, marks.codex, marks.you);
   /* A Trainer stays on the mat while its effect resolves, then goes to the discard pile. It only shows what the engine does. */
   const stages = {you:null, codex:null}, stageHome = {};
   for (const side of ['codex','you']) { stageHome[side] = make('div', {className:'played-spot'}); stageHome[side].dataset.side = side; centre.append(stageHome[side]); }
@@ -375,9 +376,13 @@
   };
   const waiting = id => [activePlaymatEffect, ...playmatEffectQueue, ...playmatEffectBatches.flat()].some(effect => effect?.cardId === id && effect.fromZone === 'last-played');
   const settleStage = side => { const stage = stages[side]; if (!stage || waiting(stage.card.id)) return; leaveStage(side, cardMovementPoint(side, player(side)?.discard.some(card => card.id === stage.card.id) ? 'discard' : 'hand')); };
-  // One spot for both players, left of the Active Pokémon: the panel for choosing cards opens on the right.
-  const movementPoint = window.cardMovementPoint;
-  window.cardMovementPoint = function (side, zone, ...rest) { return movementPoint.call(this, zone === 'last-played' ? 'codex' : side, zone, ...rest); };
+  // Yami's card is left of the Active Pokémon, Toma's is right. While his card is there, the panel for choosing cards opens on the left.
+  const placeChoice = window.positionPlaymatChoice;
+  window.positionPlaymatChoice = function (panel, ...rest) {
+    const result = placeChoice.call(this, panel, ...rest), pitch = centre.getBoundingClientRect();
+    panel.style.left = stages.you && roomy.matches && panel.classList.contains('card-choice-panel') ? Math.round(pitch.left + 8) + 'px' : '';
+    return result;
+  };
   const playedWrap = window.recordPlayedCard;
   window.recordPlayedCard = function (side, card, action, ...rest) {
     // Your own card goes to the mat at once, because its effect may ask you to choose first.
@@ -414,7 +419,7 @@
     if (layout.classList.contains('app-hidden')) return;
     const outer = stadium.getBoundingClientRect(), pitch = centre.getBoundingClientRect(), top = el('codexRow').getBoundingClientRect(), w = Math.round(outer.width), h = Math.round(outer.height);
     if (!w || !pitch.width) return;
-    const aside = top.right <= pitch.left + 2, mid = {x:pitch.left - outer.left, y:pitch.top - outer.top, w:pitch.width, h:pitch.height};
+    const aside = top.right <= pitch.left + 2, mid = {x:pitch.left - outer.left, y:pitch.top - outer.top, w:pitch.width, h:pitch.height, under:aside ? 0 : w < 1000 ? 4 : top.height * .8};
     const key = [w, h, ...Object.values(mid).map(Math.round), aside, root.dataset.mood].join(); if (key === tableKey) return; tableKey = key;
     const picture = hubStadium.table(w, h, mid, {phone:w < 1000, aside});
     stadium.style.backgroundImage = picture.base;
@@ -428,7 +433,7 @@
     for (const side of ['you','codex']) {
       const p = player(side), deck = registeredDecks.find(item => item.id === game.deckIds?.[side]), look = deck && window.hubDeckLook?.(deck), color = look?.color || '#64798e', row = el(side + 'Row');
       if (row.style.getPropertyValue('--team') !== color) { row.style.setProperty('--team', color); marks[side].style.setProperty('--team', color); centre.style.setProperty('--team-' + side, color); marks[side].dataset.symbol = look?.symbol || 'colorless'; marks[side].querySelector('use').setAttribute('href', '#lobby-' + marks[side].dataset.symbol); }
-      set(score.querySelector(`[data-side="${side}"]`), (p.prizes || []).filter(Boolean).length);
+      set(scores[side].lastChild, (p.prizes || []).filter(Boolean).length);
     }
     const names = ['you','codex'].map(side => registeredDecks.find(item => item.id === game.deckIds?.[side])?.name).filter(Boolean).join(' vs ').replace(/\[\w\] ?/g, ''); if (el('playmatTurnStatus').dataset.idle !== names) el('playmatTurnStatus').dataset.idle = names;
     const hand = player('codex').hand.length; set(plate.querySelector('small'), hand + (hand === 1 ? ' card in hand' : ' cards in hand'));
