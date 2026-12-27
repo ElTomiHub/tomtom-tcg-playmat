@@ -92,16 +92,19 @@ test('Nemona draws as many cards as are available, including from an empty deck'
   }
 });
 
-test('Youngster shuffles the remaining hand back before drawing and handles an empty deck', async () => {
-  const { runner, game, owner, card } = setupSupporter('Youngster');
-  owner.deck.push(...owner.hand.filter(item => item.id !== card.id));
-  owner.hand = [card];
-  owner.discard.push(...owner.deck.splice(0));
-  game.turn = 'you';
-  await runner.api.playCard('you', card.id);
-  assert.equal(owner.hand.length, 0);
-  assert.ok(owner.discard.some(item => item.id === card.id));
-  assert.equal(owner.supporterPlayedThisTurn, true);
+test('Youngster needs another card in hand or a card in the deck', async () => {
+  for (const [others, playable] of [[0, false], [2, true]]) {
+    const { runner, game, owner, card } = setupSupporter('Youngster');
+    const spare = owner.hand.filter(item => item.id !== card.id);
+    owner.deck.push(...spare.splice(others));
+    owner.hand = [card, ...spare];
+    owner.discard.push(...owner.deck.splice(0));
+    game.turn = 'you';
+    await runner.api.playCard('you', card.id);
+    assert.equal(owner.discard.some(item => item.id === card.id), playable);
+    assert.equal(!!owner.supporterPlayedThisTurn, playable);
+    assert.equal(owner.hand.length, playable ? others : 1);
+  }
 });
 
 for (const name of ['Nemona', 'Youngster']) {

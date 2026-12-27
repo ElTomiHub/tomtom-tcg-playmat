@@ -1,0 +1,67 @@
+/* The page behind a share link. Everything it has in common with the Pokédex comes from pokedex-v3.css. */
+[data-mood] #sharedCollection .sticky-top .heading { display:flex; align-items:center; gap:12px; }
+[data-mood] #sharedCollection .sticky-top .heading img { display:block; }
+[data-mood] #sharedCollection .mood-button { display:grid; place-items:center; width:46px; padding:0; }
+#sharedCollection [hidden] { display:none !important; }
+#shareStatus { display:grid; justify-items:center; gap:16px; padding:22vh 20px; color:var(--ui-soft); font-size:17px; text-align:center; } #shareStatus p { margin:0; max-width:32em; }
+.share-loading { width:63px; height:88px; border-radius:7px; background:linear-gradient(110deg,var(--ui-button) 35%,var(--ui-button-2) 50%,var(--ui-button) 65%) 0 0/250% 100%; animation:share-wait 1.3s linear infinite; }
+@keyframes share-wait { from { background-position:120% 0; } to { background-position:-120% 0; } }
+.photo-waiting { background:var(--ui-button); }
+#gallery[data-view="showcase"] > .toolbar { position:absolute; width:1px; height:1px; min-height:0; overflow:hidden; clip-path:inset(50%); }
+#gallery[data-view="binder"] .special-grid { grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:14px; }
+
+/* Showcase */
+.showcase-intro { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:30px; padding:clamp(22px,4vw,46px); border-radius:22px; background:linear-gradient(120deg,var(--ui-panel) 30%,var(--ui-button)); box-shadow:0 0 0 1px var(--ui-edge); overflow:hidden; }
+.showcase-lead { display:grid; margin:0 0 18px; } .showcase-lead strong { font-size:clamp(64px,8.5vw,120px); font-weight:800; font-stretch:122%; line-height:.95; letter-spacing:-.03em; font-variant-numeric:tabular-nums; } .showcase-lead span { margin-top:10px; font-size:clamp(18px,1.9vw,24px); font-weight:600; }
+.showcase-intro progress { display:block; width:100%; max-width:460px; height:10px; border:0; border-radius:5px; overflow:hidden; appearance:none; background:var(--ui-track); }
+.showcase-intro progress::-webkit-progress-bar { background:var(--ui-track); } .showcase-intro progress::-webkit-progress-value { background:var(--ui-gold); } .showcase-intro progress::-moz-progress-bar { background:var(--ui-gold); }
+.showcase-numbers { display:flex; flex-wrap:wrap; gap:14px 34px; margin-top:26px; } .showcase-numbers p { display:grid; margin:0; } .showcase-numbers strong { font-size:25px; font-weight:750; font-stretch:112%; font-variant-numeric:tabular-nums; } .showcase-numbers span { color:var(--ui-soft); font-size:14.5px; }
+.showcase-fan { position:relative; justify-self:center; width:min(100%,420px); aspect-ratio:1.24; }
+[data-mood] .showcase-fan button { position:absolute; top:9%; left:50%; width:45%; min-height:0; aspect-ratio:63/88; padding:0; border:0; border-radius:4.5% / 3.2%; overflow:hidden; background:var(--ui-button); box-shadow:0 14px 34px rgb(5 10 26 / .45); translate:-50% 0; transition:translate .2s ease; }
+[data-mood] .showcase-fan button:nth-child(1) { z-index:3; } [data-mood] .showcase-fan button:nth-child(2) { left:23%; rotate:-9deg; top:15%; } [data-mood] .showcase-fan button:nth-child(3) { left:77%; rotate:9deg; top:15%; }
+[data-mood] .showcase-fan button:hover { translate:-50% -8px; } .showcase-fan :is(img,.fallback) { display:grid; place-items:center; width:100%; height:100%; object-fit:cover; }
+.showcase-shelf,.showcase-regions { margin-top:34px; } .shelf-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; } .shelf-head h3,.showcase-regions h3 { margin:0; font-size:20px; } .showcase-regions h3 { margin-bottom:12px; }
+.shelf-cards { display:flex; gap:14px; margin:0 calc(-1*var(--side)); padding:4px var(--side) 12px; overflow-x:auto; scroll-snap-type:x proximity; scroll-padding:var(--side); scrollbar-width:thin; scrollbar-color:var(--ui-track) transparent; }
+[data-mood] .shelf-cards button { flex:none; display:grid; gap:8px; width:clamp(124px,12vw,168px); min-height:0; padding:0; border:0; border-radius:8px; background:none; box-shadow:none; color:var(--ui-text); font-size:14px; font-weight:600; text-align:left; scroll-snap-align:start; }
+[data-mood] .shelf-cards button:hover { background:none; } .shelf-cards :is(img,.fallback) { box-sizing:border-box; display:grid; place-items:center; width:100%; aspect-ratio:63/88; object-fit:cover; border-radius:8px; background:var(--ui-button); transition:translate .2s ease; } .shelf-cards button:hover :is(img,.fallback) { translate:0 -4px; } .shelf-cards button > span:last-child:not(.fallback) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.showcase-regions > div { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; }
+[data-mood] .showcase-regions button { display:grid; gap:3px; justify-items:start; padding:12px 14px 14px; border-radius:14px; background:var(--ui-panel); text-align:left; } .showcase-regions strong { font-size:16px; } .showcase-regions small { color:var(--ui-soft); font-size:14px; font-variant-numeric:tabular-nums; }
+.showcase-regions i { width:100%; height:5px; margin-top:5px; border-radius:3px; background:linear-gradient(var(--ui-gold),var(--ui-gold)) 0 0/var(--done) 100% no-repeat var(--ui-track); }
+
+/* One Pokémon: the picture is a button that opens the large view */
+[data-mood] .print-open { display:block; width:100%; min-height:0; padding:0; border:0; border-radius:8px; background:none; box-shadow:none; cursor:zoom-in; } [data-mood] .print-open:hover { background:none; }
+.print-open :is(img,.fallback) { box-sizing:border-box; display:grid; place-items:center; width:100%; aspect-ratio:63/88; object-fit:contain; border-radius:8px; }
+#sharedCollection .alternate-print { align-content:start; }
+#sharedCollection .species-card .species-open { cursor:pointer; } #gallery:is([data-view="binder"],[data-view="wanted"]) .species-open { cursor:zoom-in; }
+
+/* Large card */
+[data-mood] #cardViewer { box-sizing:border-box; width:100vw; max-width:none; height:100dvh; max-height:none; margin:0; padding:20px; border-radius:0; background:rgb(6 11 24 / .93); color:#eef3ff; box-shadow:none; }
+#cardViewer[open] { display:grid; grid-template-columns:60px minmax(0,1fr) 60px; align-items:center; }
+#cardViewer figure { grid-column:2; grid-row:1; display:grid; justify-items:center; align-content:center; gap:18px; height:100%; margin:0; perspective:1100px; }
+.viewer-art { position:relative; height:min(74dvh,660px,calc((100vw - 180px)*1.396)); aspect-ratio:63/88; border-radius:4.6% / 3.3%; overflow:hidden; box-shadow:0 26px 70px rgb(0 0 0 / .6); transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); transition:transform .18s ease-out; }
+.viewer-art :is(img,.fallback) { display:grid; place-items:center; width:100%; height:100%; object-fit:cover; background:#1a2745; }
+.viewer-art[data-foil]::after { content:""; position:absolute; inset:0; pointer-events:none; mix-blend-mode:color-dodge; opacity:.34; background:radial-gradient(circle at var(--lx,28%) var(--ly,18%),#fff9 0,#fff0 42%),linear-gradient(115deg,#ff6fae55,#ffe27a55 24%,#7dffc555 46%,#79b8ff55 68%,#c98bff55); }
+#cardViewer figcaption { display:grid; justify-items:center; gap:7px; text-align:center; } #cardViewer figcaption strong { font-size:20px; } #viewerPrint { color:#b9c6e2; font-size:15px; } #viewerVariant .variant-badge { background:#22335c; color:#eef3ff; } #viewerVariant .variant-badge [aria-hidden] { color:#ffd36b; }
+[data-mood] #cardViewer > button { display:grid; place-items:center; width:52px; height:52px; padding:0 0 3px; border-radius:50%; background:#22335c; color:#eef3ff; font-size:27px; line-height:1; } [data-mood] #cardViewer > button[hidden] { display:none; } [data-mood] #cardViewer > .viewer-close { position:fixed; z-index:2; top:16px; right:16px; }
+.viewer-turn[data-turn="-1"] { grid-column:1; grid-row:1; } .viewer-turn[data-turn="1"] { grid-column:3; grid-row:1; }
+
+@media (max-width:710px) {
+  .showcase-intro { grid-template-columns:minmax(0,1fr); gap:20px; padding:22px 20px 26px; border-radius:18px; } .showcase-fan { order:-1; width:min(100%,310px); aspect-ratio:1.3; } .showcase-numbers { justify-content:space-between; gap:12px; margin-top:20px; } .showcase-numbers strong { font-size:22px; }
+  .showcase-regions > div { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  [data-mood] #sharedCollection .sticky-top .heading img { width:38px; height:38px; } [data-mood] #sharedCollection .sticky-top h1 { font-size:21px; }
+  #cardViewer[open] { grid-template-columns:1fr 1fr; align-content:center; gap:16px; } #cardViewer figure { grid-column:1/-1; height:auto; } .viewer-art { height:min(66dvh,calc((100vw - 44px)*1.396)); }
+  #cardViewer .viewer-turn { grid-row:2; } #cardViewer .viewer-turn[data-turn="-1"] { justify-self:end; } #cardViewer .viewer-turn[data-turn="1"] { grid-column:2; }
+}
+@media (orientation:landscape) and (max-height:570px) { #cardViewer figure { grid-template-columns:auto auto; justify-content:center; align-items:center; gap:26px; } .viewer-art { height:calc(100dvh - 44px); } }
+@media (prefers-reduced-motion:reduce) { .share-loading { animation:none; } .viewer-art { transform:none; transition:none; } }
+
+/* Bigger cards than in the owner's list: here they are meant to be looked at */
+[data-mood] #sharedCollection #results > .special-grid:has(> .species-card) { grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:16px; }
+[data-mood] #sharedCollection .species-detail .featured-print { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:none; justify-items:center; align-content:start; gap:10px; min-height:0; }
+#sharedCollection .species-detail .featured-print > * { grid-column:1; grid-row:auto; margin:0; } #sharedCollection .species-detail .featured-print > .print-open { width:min(300px,100%); }
+#sharedCollection #speciesPane .featured-print > .print-open { width:min(236px,100%); }
+@media (max-width:710px) {
+  [data-mood] #sharedCollection #results > .special-grid:has(> .species-card) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+}
+[data-mood] body[data-dex-view="wanted"] #sharedCollection #results > .special-grid:has(> .species-card) { grid-template-columns:minmax(0,1fr); gap:0; }
+#sharedCollection .species-detail .featured-print > .variant-badge { justify-self:center; }

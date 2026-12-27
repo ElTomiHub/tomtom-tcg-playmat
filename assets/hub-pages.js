@@ -140,8 +140,9 @@
       <button type="button" class="play-tile" id="hubCardsTile"><strong>Cards</strong><small id="hubCardCount"></small><span class="tile-art" id="hubCardsArt"></span></button>
       <button type="button" class="play-tile" id="hubStatsTile"><strong>Stats</strong><small id="hubStatsNote"></small><b class="tile-figure" id="hubStatsRate"></b><span class="tile-foot" id="hubStatsForm"></span></button>
     </div>
-    <p class="hub-account">Playing on another device? <a href="online-duel.html?account=create">Create an account</a></p>`;
+    <p class="hub-account" id="hubSyncHint" hidden>Playing on another device? <button type="button">Sync your decks and results</button></p>`;
   el('resumeCard').after(play);
+  el('hubSyncHint').querySelector('button').addEventListener('click', () => el('backupToolsBtn').click());
   let rematch = null, shownDeck = store.get('tomtomHub.playDeck', '');
   const allMatches = () => { const seen = new Set(); return Object.values(deckStats).flatMap(stats => Array.isArray(stats?.history) ? stats.history : []).filter(match => validSavedMatchSummary(match) && !seen.has(match.id.replace(/:(you|codex)$/, '')) && seen.add(match.id.replace(/:(you|codex)$/, ''))).sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt)); };
   const latestMatch = () => allMatches()[0];
@@ -170,6 +171,8 @@
     el('hubLastMatch').textContent = last ? (you?.name || last.decks.you.name) + ' vs ' + (yami?.name || last.decks.codex.name) : 'Yami is waiting';
     el('hubLastResult').textContent = last ? (last.winner === 'you' ? 'You won' : last.winner ? 'Yami won' : 'Draw') : '';
     el('hubRematch').hidden = !rematch;
+    // Same saved sign-in as assets/library-sync.js.
+    el('hubSyncHint').hidden = !!localStorage.getItem('codexPokemonPlaymat.syncSession.v1.' + new URL(playmatSyncConfig.projectUrl).hostname);
     el('hubNewMatch').classList.toggle('gold', el('resumeCard').hidden);
     const run = loadCampaign(), wins = run ? run.results.filter(result => result === 'win').length : 0, open = run && !run.cancelled && run.results.length < 5, next = open && run.rounds[run.results.length];
     el('hubCampaignStatus').textContent = open ? `${deckById(run.deckId)?.name || 'Your deck'}, round ${run.results.length + 1} of 5` : 'Five rounds, one deck';

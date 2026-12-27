@@ -259,8 +259,8 @@
   const variantOptionLabel = value => (variantIcons[value] || '◇') + ' ' + displayVariant(value);
 
   if (document.getElementById('sharedCollection')) {
-    await mountSharedCollection({catalog,catalogEntry,entryName:entry=>[entry.label,globalThis.POKEDEX_SPECIES_NAMES[entry.id-1]?.[0]].filter(Boolean).join(' '),
-      featuredCard,preferredPrintId,safeImage,normalizeSearch,regions,regionIcons,entryInRegion,variants,variantOptionLabel,normalizeVariant,normalizeSpecialTags,specialTagKey});
+    await mountSharedCollection({catalog,national,formEntries,collectedSpecies,evolutionFamily,pokemonGroups,variantIcons,displayVariant,catalogEntry,entryName:entry=>[entry.label,globalThis.POKEDEX_SPECIES_NAMES[entry.id-1]?.[0]].filter(Boolean).join(' '),
+      featuredCard,preferredPrintId,safeImage,normalizeSearch,regions,entryInRegion,variants,variantOptionLabel,normalizeVariant});
     return;
   }
 
@@ -1212,8 +1212,13 @@
     priceUI.reset();
     if (split() && speciesFilter) { paneEntry = speciesFilter; speciesFilter = null; }
     document.body.dataset.dexView = view;
-    for (const button of document.querySelectorAll('[data-view]'))
-      button.setAttribute('aria-pressed',String(button.dataset.view === view));
+    for (const button of document.querySelectorAll('[data-view]')) {
+      const chosen = button.dataset.view === view, strip = button.parentElement;
+      button.setAttribute('aria-pressed',String(chosen));
+      // On phones the views scroll sideways: keep the chosen one in sight.
+      if (chosen && strip.scrollWidth > strip.clientWidth)
+        strip.scrollLeft = button.offsetLeft-strip.offsetLeft-(strip.clientWidth-button.offsetWidth)/2;
+    }
     const owned = ownedSpecies();
     const completion = (owned.size*100/totalSpecies).toFixed(1);
     const remaining = totalSpecies-owned.size;
@@ -1285,8 +1290,12 @@
     const filtered = Boolean(search || filtersActive);
     el('toggleCollectionFilters').textContent = filtersActive ? 'Filters on' : 'Filters';
     el('resetFilters').disabled = !filtered;
-    const matches = (...values) => !search || values.some(value => normalizeSearch(value).includes(search));
-    const matchesSpecies = entry => matches(entry.id,'#'+String(entry.id).padStart(4,'0'),entryName(entry),...(names[entry.id-1] || []));
+    // Every word has to be found, but each one may be in the name, the set or the number.
+    const words = search.split(/\s+/).filter(Boolean);
+    const matches = (...values) => !words.length ||
+      (texts => words.every(word => texts.some(text => text.includes(word))))(values.map(normalizeSearch));
+    const speciesValues = entry => [entry.id,'#'+String(entry.id).padStart(4,'0'),entryName(entry),...(names[entry.id-1] || [])];
+    const matchesSpecies = entry => matches(...speciesValues(entry));
     let rows, tile;
     const copiesByEntry = new Map();
     for (const card of data.cards) {
@@ -1304,8 +1313,8 @@
     }
 
     const matchesCard = card => (!variant || card.variant === variant) &&
-      (matches(title(card),card.set,card.number,card.japaneseName,card.frenchName,card.cardType) ||
-        (!wanted || validSpecies(Number(card.pokemonId))) && matchesSpecies(catalogEntry(card)));
+      matches(title(card),card.set,card.number,card.japaneseName,card.frenchName,card.cardType,
+        ...(!wanted || validSpecies(Number(card.pokemonId)) ? speciesValues(catalogEntry(card)) : []));
     if (wanted) {
       rows = data.preferences.filter(card=>card.id.startsWith('wanted:') && !card.removed &&
         (!wantedCategory || card.category===wantedCategory) && matchesCard(card));

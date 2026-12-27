@@ -24,12 +24,12 @@
     return {set,number:num,variant:variant(card.variant)};
   }
   function quote(card, preferences) {
-    const saved = preferences.find(row=>row.id===key(card));
+    const id = key(card), saved = preferences.find(row=>row.id===id);
     if (saved && Object.hasOwn(saved,'value')) return validAmount(saved.value) && saved.currency==='JPY' ? saved : null;
     // Retain old Lovable values, clearly distinguished from refreshed quotes.
     if (Number(card.value)>0 && Number.isFinite(Number(card.value)) && card.currency==='JPY')
       return {value:Number(card.value),currency:'JPY',source:'Imported value',checkedAt:card.value_updated_at || '',sourceUrl:''};
-    return imported.get(key(card)) || null;
+    return imported.get(id) || null;
   }
   function totals(cards, preferences) {
     let value=0,priced=0;
@@ -38,11 +38,12 @@
   }
   function valueRows(collection,options={}) {
     const normalize=value=>clean(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-    const search=normalize(options.search),groups=new Map();
+    const words=normalize(options.search).split(/\s+/).filter(Boolean),groups=new Map();
     for(const destination of ['cards','binder']) {
       if(options.destination && options.destination!==destination) continue;
       for(const card of collection[destination]) {
-        if(search && !normalize([card.name,card.set,card.number].join(' ')).includes(search)) continue;
+        const text=words.length ? normalize([card.name,card.set,card.number].join(' ')) : '';
+        if(!words.every(word=>text.includes(word))) continue;
         const value=quote(card,collection.preferences);
         if(options.availability==='missing' && value || options.availability==='priced' && !value) continue;
         // Imported per-copy values can differ, so preserve separate rows for those values.

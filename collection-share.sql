@@ -75,4 +75,25 @@ revoke all on function public.playmat_collection_share_link() from public, anon,
 grant execute on function public.playmat_collection_share_link() to authenticated;
 revoke all on function public.playmat_collection_view(uuid) from public, anon, authenticated;
 grant execute on function public.playmat_collection_view(uuid) to anon, authenticated;
+-- The shared page shows the collection first and the owner's embedded photos afterwards.
+-- Same link keys and same public fields as playmat_collection_view.
+create or replace function public.playmat_collection_gallery(link_key uuid, photos boolean default false)
+returns jsonb language sql stable set search_path to ''
+begin atomic
+  select case
+    when v.c is null then null
+    when photos then (
+      select coalesce(jsonb_object_agg(x.item->>'id', x.item->'image'),'{}'::jsonb)
+      from (select jsonb_array_elements(v.c->'cards') as item union all select jsonb_array_elements(v.c->'binder')) x
+      where x.item->>'image' like 'data:%')
+    else v.c || jsonb_build_object(
+      'cards',(select coalesce(jsonb_agg(case when i->>'image' like 'data:%' then i || '{"image":"photo"}'::jsonb else i end order by n),'[]'::jsonb)
+        from jsonb_array_elements(v.c->'cards') with ordinality a(i,n)),
+      'binder',(select coalesce(jsonb_agg(case when i->>'image' like 'data:%' then i || '{"image":"photo"}'::jsonb else i end order by n),'[]'::jsonb)
+        from jsonb_array_elements(v.c->'binder') with ordinality b(i,n)))
+    end
+  from (select playmat_private.collection_view(link_key) as c) v;
+end;
+revoke all on function public.playmat_collection_gallery(uuid, boolean) from public;
+grant execute on function public.playmat_collection_gallery(uuid, boolean) to anon, authenticated;
 commit;

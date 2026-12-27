@@ -542,3 +542,50 @@ html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .btn.primary:not(:d
 @media (orientation:landscape) and (max-height:570px) { html[data-hub-ui] #matchLayout #playmatPanel .arena-header { padding:0 14px; } html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status { position:static; width:100%; height:44px; clip-path:none; } html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes { padding-inline:1px; gap:3px; } }
 html[data-hub-ui] #matchLayout #playmatPanel .action-buttons .end-turn-group .btn.primary:not(:disabled) { background:var(--mat-end); color:var(--mat-end-ink); }
 @media (min-width:1010px) { html[data-hub-ui] #matchLayout #playmatPanel .hand-head-actions { position:relative; z-index:13; } }
+
+/* ---------- Corrections, version 3.1 ---------- */
+/* A Tool on the Active Pokémon hangs outside its card, as on the Bench, so nothing beside it moves. */
+html[data-hub-ui] #matchLayout #playmatPanel .battle-active > .pokemon-card-stack { flex:none; width:var(--active-card-width); height:var(--active-card-height); }
+html[data-hub-ui] #matchLayout #playmatPanel .battle-active > .pokemon-card-stack > .slot-card { left:0; width:100%; }
+html[data-hub-ui] #matchLayout #playmatPanel .battle-active > .pokemon-card-stack > .attached-tool-tab { translate:var(--tool-peek) 0; }
+html[data-hub-ui] #matchLayout #playmatPanel .battle-active > .pokemon-card-stack.tool-peek-left > .attached-tool-tab { translate:calc(var(--tool-peek)*-1) 0; }
+@media (min-width:860px) and (min-height:571px) {
+  /* Campaign: the result of the last run beside the chosen deck */
+  html[data-hub-campaign="choose"] .campaign-record > div { flex:1 1 0; width:auto; }
+  html[data-hub-campaign="choose"] .campaign-score { margin:0; }
+}
+@media (min-width:860px) and (max-width:1279px) and (min-height:571px) {
+  /* Play: the last match keeps clear of the settings button */
+  html[data-hub-ui] .play-screen { justify-self:start; width:min(520px,calc(100% - 66px)); }
+}
+@media (min-width:860px) and (max-width:1199px) and (min-height:571px) {
+  html[data-hub-ui] .tile-art { right:14px; } html[data-hub-ui] .tile-art .hub-cover { --cover:50px; }
+  html[data-hub-ui] .hub-pips { gap:4px; } html[data-hub-ui] .hub-pips i { width:11px; height:11px; }
+  html[data-hub-ui] .hub-form { gap:3px; } html[data-hub-ui] .hub-form i { width:9px; } html[data-hub-ui] .tile-figure { font-size:28px; }
+  /* New match: name under the cover, so both sides fit */
+  html[data-hub-ui] #setupModal .matchup-grid { grid-template-columns:minmax(0,1fr) 250px minmax(0,1fr); gap:22px; }
+  html[data-hub-ui] #setupModal .hub-side,html[data-hub-ui] #setupModal .toma-player .hub-side { --cover:clamp(110px,20dvh,150px); flex-direction:column; align-items:flex-start; gap:14px; }
+  html[data-hub-ui] #setupModal .toma-player .hub-side { align-items:flex-end; }
+  html[data-hub-ui] #setupModal .hub-side strong { min-height:1.12em; }
+}
+@media (min-width:1200px) and (max-width:1599px) and (min-height:571px) {
+  /* Yami's hand stays in the middle but stops before the screen, also when it is revealed */
+  html[data-hub-ui] #matchLayout #playmatPanel #codexRow .opponent-hand-display,html[data-hub-ui] #matchLayout #playmatPanel #codexRow .opponent-hand-display.revealed-hand { width:236px; }
+  html[data-hub-ui] #matchLayout #playmatPanel #codexRow .hidden-hand-back { margin-left:-28px; }
+}
+@media (min-width:1010px) {
+  html[data-hub-ui] #matchLayout #playmatPanel .revealed-hand-card { flex:0 1 46px; min-width:18px; overflow:hidden; }
+  html[data-hub-ui] #matchLayout #playmatPanel .revealed-hand-card img { width:46px; max-width:none; height:100%; object-fit:cover; }
+}
+@media (orientation:landscape) and (max-height:570px) {
+  /* Room for two digits beside the label */
+  html[data-hub-ui] #matchLayout #playmatPanel .pile-zone:has(.discard-pile-card) .zone-title { font-size:0; }
+  html[data-hub-ui] #matchLayout #playmatPanel .pile-zone:has(.discard-pile-card) .zone-title::after { content:"Disc."; font-size:11.5px; }
+  html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes { gap:2px; } html[data-hub-ui] #matchLayout #playmatPanel .side-prizes .zone-title { font-size:11px; }
+}
+html[data-hub-ui]:not([data-hub-view="match"]) .hub-account button { min-height:44px; padding:0 2px; border:0; background:none; box-shadow:none; color:var(--ui-text); font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+@media (min-width:1010px) {
+  /* After the match the action lights mean nothing: the result uses their place, inside the same screen */
+  html[data-hub-ui] #matchLayout #playmatPanel:has(.prizes-revealed,.revealed-hand) #turnLamps { visibility:hidden; width:0; min-width:0; padding:0; overflow:hidden; }
+}
+html[data-hub-ui] #matchLayout #logCount { display:inline-block; min-width:74px; }

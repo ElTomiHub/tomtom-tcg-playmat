@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
   <link rel="stylesheet" href="assets/hub-redesign.css?v=6">
   <link rel="stylesheet" href="assets/hub-pages.css?v=6">
-  <link rel="stylesheet" href="assets/hub-v3.css?v=9">
+  <link rel="stylesheet" href="assets/hub-v3.css?v=10">
   <script id="hubUiMode">if(!/[?&]duel=/.test(location.search))document.documentElement.setAttribute('data-hub-ui','2')</script>
   <script src="assets/hub-mood.js?v=6"></script>
 </head>
@@ -9300,7 +9300,7 @@
       const pathRows = Object.entries(campaignPaths).map(([id,[name]])=>{
         const record = campaignPathRecord(stats,id);
         return '<li'+(id===activePath?' aria-current="true"':'')+'><strong>'+name+'</strong><small>'+
-          (record?.completed ? record.completed+' runs · '+record.cleared+' victories · Best '+(record.bestWins ?? 0)+'/5' : 'No completed runs')+'</small><div class="campaign-tier-track">'+[3,4,5].map(wins=>campaignPathBadge(id,wins,(record?.bestWins || 0)>=wins)).join('')+'</div></li>';
+          (record?.completed ? record.completed+(record.completed===1?' run · ':' runs · ')+record.cleared+(record.cleared===1?' victory':' victories')+' · Best '+(record.bestWins ?? 0)+'/5' : 'No completed runs')+'</small><div class="campaign-tier-track">'+[3,4,5].map(wins=>campaignPathBadge(id,wins,(record?.bestWins || 0)>=wins)).join('')+'</div></li>';
       }).join('');
       panel.innerHTML = `<div class="matchup-deck-hero"><div class="matchup-deck-cover">${image ?
         `<img src="${escapeHtml(image)}" alt="">` : escapeHtml(deck.name.slice(0,2))}</div><div>
@@ -9383,7 +9383,7 @@
           .filter(entry=>entry.stats?.completed);
         const leaders=records.slice().sort((a,b)=>b.stats.cleared-a.stats.cleared || b.stats.completed-a.stats.completed).slice(0,2);
         const best=records.slice().sort((a,b)=>(b.stats.bestWins || 0)-(a.stats.bestWins || 0) || b.stats.cleared-a.stats.cleared)[0];
-        const leadersText=leaders.map(({deck,stats})=>escapeHtml(deckDisplayName(deck))+' · '+stats.completed+' runs · '+stats.cleared+' victories').join('<br>');
+        const leadersText=leaders.map(({deck,stats})=>escapeHtml(deckDisplayName(deck))+' · '+stats.completed+(stats.completed===1?' run · ':' runs · ')+stats.cleared+(stats.cleared===1?' victory':' victories')).join('<br>');
         const bestText=best ? escapeHtml(deckDisplayName(best.deck))+' · '+(best.stats.bestWins || 0)+'/5 wins' : '';
         const summary=best ? 'Leading decks<br>'+leadersText+'<br>Best run · '+bestText : 'No completed runs';
         return '<button type="button" class="btn campaign-path" data-path="'+id+'" aria-pressed="'+(path===id)+'" '+(choosingDeck?'':'disabled')+
@@ -9695,7 +9695,7 @@
       select.disabled = !registeredDecks.length;
       renderMatchupStatistics();
       setView("statistics");
-      $("statisticsTitle").focus();
+      $("statisticsTitle").focus({preventScroll:true});
     }
     function yamiOutcomeWeights(options, history) {
       return options.map(option => {
@@ -15129,6 +15129,8 @@
         const effect = supporterEffectRuleFor(card)?.effect;
         if(typeof newDeckTrainerCanPlay==='function'){const result=newDeckTrainerCanPlay(card,side,effect);if(result!==null)return result;}
         if (effect?.type==='draw_cards' || effect?.type==='search_deck_groups') return !!p.deck.length;
+        // Youngster and similar cards need something to shuffle or draw besides themselves.
+        if (effect?.type==='shuffle_draw') return p.deck.length>0 || p.hand.some(item=>item.id!==card.id);
         if (effect?.type==='evolve_from_deck_no_ability') return !!p.deck.length && !!(p.active || p.bench.length);
         if (effect?.type==='heal_typed_pokemon') return [p.active,...p.bench].some(item=>item?.damage>0 && pokemonHasType(item,effect.pokemonType));
         if (effect?.type==='rocket_search') return p.deck.length>0;
@@ -26245,6 +26247,6 @@
   <script src="assets/hub-nav.js?v=6"></script>
   <script src="assets/hub-stadium.js?v=8"></script>
   <script src="assets/hub-redesign.js?v=9"></script>
-  <script src="assets/hub-pages.js?v=7"></script>
+  <script src="assets/hub-pages.js?v=8"></script>
 </body>
 </html>

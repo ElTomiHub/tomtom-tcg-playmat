@@ -2,53 +2,78 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Shared collection · Tomtom TCG Hub</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#121c33">
+  <title>Tomtom’s Pokémon card collection</title>
+  <meta name="description" content="Browse the Pokédex, the Special Collection and the favourite cards.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Tomtom’s Pokémon card collection">
+  <meta property="og:description" content="Browse the Pokédex, the Special Collection and the favourite cards.">
+  <meta property="og:image" content="https://eltomihub.github.io/tomtom-tcg-playmat/assets/shared-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/hub-badge.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
+  <script src="assets/hub-mood.js?v=6"></script>
   <link rel="stylesheet" href="assets/pokedex.css?v=31">
+  <link rel="stylesheet" href="assets/hub-theme.css?v=7">
+  <link rel="stylesheet" href="assets/pokedex-v3.css?v=3">
+  <link rel="stylesheet" href="assets/shared-collection.css?v=1">
   <script defer src="assets/library-sync.js?v=13"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
-  <script defer src="assets/shared-collection.js?v=4"></script>
-  <script defer src="assets/pokedex.js?v=41"></script>
-  <style>
-    #shareStatus { margin: .8rem 0; color: #c5d5e6; font-size: .9rem; }
-    #galleryFilters { margin-bottom: 1rem; }
-    #galleryMore { margin-top: 1rem; }
-    #sharedPrints { max-height: 88vh; overflow: auto; }
-    #sharedPrints form { display: flex; justify-content: flex-end; }
-    #sharedPrints img { height: clamp(160px, 38vh, 320px); }
-  </style>
+  <script defer src="assets/pokedex-evolutions.js?v=1"></script>
+  <script defer src="assets/pokedex-groups.js?v=1"></script>
+  <script defer src="assets/shared-collection.js?v=5"></script>
+  <script defer src="assets/pokedex.js?v=44"></script>
 </head>
-<body><main id="sharedCollection">
-  <header class="hero"><div class="heading"><img src="logo.png" width="48" height="48" alt=""><div><p>Tomtom TCG Hub</p><h1>Shared collection</h1></div></div></header>
-  <p role="status" id="shareStatus">Loading collection…</p>
-  <section id="gallery" hidden>
-    <nav aria-label="Shared collection">
-      <button id="dexTab" aria-pressed="true">Pokédex</button>
-      <button id="specialTab" aria-pressed="false">Special Collection</button>
-      <button id="wantedTab" aria-pressed="false" hidden>Wanted List</button>
+<body data-dex-view="showcase"><main id="sharedCollection">
+  <div class="sticky-top">
+    <header class="hero"><div class="heading"><img src="assets/hub-badge.svg" width="46" height="46" alt=""><h1>Tomtom’s collection</h1></div></header>
+    <nav aria-label="Collection views" id="sharedViews" hidden>
+      <button type="button" data-view="showcase" aria-pressed="true">Showcase</button>
+      <button type="button" data-view="cards" aria-pressed="false">Pokédex</button>
+      <button type="button" data-view="binder" aria-pressed="false">Special Collection</button>
+      <button type="button" data-view="wanted" aria-pressed="false" hidden>Wanted List</button>
     </nav>
-    <div id="galleryFilters">
-      <div class="inputs filter-fields">
-        <label>Search <input id="gallerySearch" type="search" placeholder="Name (EN, FR, JP), set or number"></label>
-        <label id="galleryRegionField">Region <select id="galleryRegion"><option value="">All regions</option></select></label>
-        <label id="galleryVariantField">Variant <select id="galleryVariant"><option value="">All variants</option></select></label>
-        <label id="galleryTagField" hidden>Tag <select id="galleryTag"></select></label>
-        <label id="galleryCategoryField" hidden>Wanted for <select id="galleryCategory"><option value="">All categories</option><option>Pokédex</option><option>Special Collection</option><option>Deck</option></select></label>
+    <div class="pokedex-tools"><button type="button" class="mood-button" data-mood-switch></button></div>
+    <div id="filters" hidden>
+      <div class="filter-search">
+        <input id="search" type="search" aria-label="Search cards" enterkeyhint="search" placeholder="Name, set or number">
+        <button id="toggleCollectionFilters" type="button" aria-expanded="false" aria-controls="collectionFilterOptions">Filters</button>
       </div>
-      <div class="filter-actions">
-        <div id="collectionFilter" role="group" aria-label="Collection status">
-          <button data-status="all" aria-pressed="true">All</button>
-          <button data-status="collected" aria-pressed="false">Collected</button>
-          <button data-status="missing" aria-pressed="false">Missing</button>
+      <div id="collectionFilterOptions">
+        <div class="inputs filter-fields">
+          <label id="variantField">Variant <select id="variantFilter" aria-label="Variant"><option value="">All variants</option></select></label>
+          <label id="wantedCategoryField" hidden>Category <select id="wantedCategoryFilter" aria-label="Wanted for"><option value="">All categories</option><option>Pokédex</option><option>Special Collection</option><option>Deck</option></select></label>
         </div>
-        <button id="galleryReset">Reset filters</button>
+        <div class="filter-actions">
+          <div id="collectionFilter" role="group" aria-label="Collection status">
+            <button type="button" data-collection="all" aria-pressed="true">All</button>
+            <button type="button" data-collection="collected" aria-pressed="false">Collected</button>
+            <button type="button" data-collection="missing" aria-pressed="false">Missing</button>
+          </div>
+          <button type="button" id="resetFilters">Reset filters</button>
+        </div>
       </div>
-      <small id="galleryCount" role="status"></small>
+      <div id="regionChips" role="group" aria-label="Regions" hidden></div>
     </div>
-    <div id="galleryResults" class="grid"></div><button id="galleryMore" hidden>Show more</button>
+  </div>
+  <div id="shareStatus" role="status"><span class="share-loading" aria-hidden="true"></span><p>Opening the collection…</p></div>
+  <section id="gallery" aria-labelledby="viewHeading" hidden>
+    <div class="toolbar"><h2 id="viewHeading" tabindex="-1">Showcase</h2></div>
+    <p id="resultCount" aria-live="polite"></p>
+    <div id="results"></div>
+    <button type="button" id="more" hidden>Show more</button>
   </section>
-  <dialog id="sharedPrints"><form method="dialog"><button autofocus>Close</button></form><h2></h2><div class="grid"></div></dialog>
-</main></body></html>
+  <aside id="speciesPane" aria-label="Selected Pokémon" hidden></aside>
+</main>
+<dialog id="cardViewer" aria-labelledby="viewerTitle">
+  <button type="button" class="viewer-close" aria-label="Close">×</button>
+  <button type="button" class="viewer-turn" data-turn="-1" aria-label="Previous card">‹</button>
+  <figure><div class="viewer-art"></div><figcaption><strong id="viewerTitle"></strong><span id="viewerPrint"></span><span id="viewerVariant"></span></figcaption></figure>
+  <button type="button" class="viewer-turn" data-turn="1" aria-label="Next card">›</button>
+</dialog>
+</body></html>
