@@ -18,6 +18,7 @@ On the playmat, no part of the interface may change place or size because of an 
 - `assets/hub-redesign.*`: the playmat layout, the expanding cards and the LED board.
 - `assets/hub-theme.css`: every colour of version 3, for Night and Day, plus the font. Never write a fixed colour elsewhere: use the `--ui-*` and `--mat-*` names, and look at the result in both moods.
 - `assets/hub-mood.js`: the Night/Day switch (`html[data-mood]`, saved as `tomtomHub.mood`). Any button with `data-mood-switch` works.
+- `assets/pokedex-groups.js`: Pokémon linked without evolving into each other (genies, Regis, starters...). One line per group; `tests/pokedex-import.test.cjs` checks them.
 - `assets/hub-stadium.js`: draws the stadium behind the menus (`stands`) and the playmat table (`table`): Yami's half in soft rose, Toma's in soft blue, the pitch between them, and the bar that lights up on the side that plays. Keep these colours pastel. There is no crowd. `assets/hub-v3.css`: the version 3 look of the pages and the playmat, loaded last.
 - `pokedex.html`, `assets/pokedex.js`, `assets/pokedex.css`, `assets/pokedex-v3.css`: the Pokédex. Ease of use comes before looks, and no existing feature may be lost. From 1180px wide the chosen Pokémon opens in `#speciesPane` beside the list; below that it replaces the list. `shared-collection.html` uses the first two files too, without the version 3 styles.
 - `assets/hub-pages.*`: Play, New match, the deck picker, Decks, Cards, Stats and Campaign.

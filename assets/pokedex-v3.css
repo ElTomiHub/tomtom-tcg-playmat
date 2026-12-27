@@ -102,10 +102,17 @@ html[data-mood="day"] { --dx-gold-2:#7a4c00; --dx-deep:var(--ui-panel-2); }
 
 /* The chosen Pokémon */
 #speciesPane { display:none; }
-[data-mood] .species-actions { display:flex; gap:10px; }
-[data-mood] .species-actions button { flex:1; min-height:50px; font-size:15.5px; font-weight:700; }
-[data-mood] .species-actions .add-main { flex:1.5; }
-[data-mood] .species-detail > .species-actions { grid-column:1/-1; }
+[data-mood] .want-species { min-height:40px; padding:0 16px; font-size:14.5px; font-weight:650; }
+/* Evolution line and linked Pokémon: always first, so going from one to the next needs no scrolling */
+[data-mood] .species-relations { order:-5; grid-column:1/-1; display:flex; flex-wrap:wrap; gap:12px 26px; margin:0; padding:0; border:0; min-width:0; }
+.species-relations > section { min-width:0; max-width:100%; }
+[data-mood] .species-relations h3 { margin:0 0 6px; color:var(--ui-soft); font-size:13px; font-weight:600; font-stretch:100%; }
+[data-mood] .edit-print { flex:none !important; display:grid; place-items:center; width:44px; min-height:44px; padding:0; border-radius:12px; }
+[data-mood] .species-detail .featured-print { position:relative; }
+.featured-print .print-actions { position:absolute; top:0; right:0; }
+[data-mood] .alternate-print { position:relative; } [data-mood] .alternate-print .edit-print { position:absolute; top:6px; right:6px; width:40px; min-height:40px; }
+[data-mood] .featured-print > h3 { padding-right:48px; }
+[data-mood] .species-info-top > .price-summary { width:auto; }
 [data-mood] .species-detail .featured-print { background:none; border-color:var(--ui-edge); }
 [data-mood] .featured-label { background:none; padding:0; color:var(--dx-gold-2); font-size:14px; }
 [data-mood] :is(.species-info h3,.species-prints > h3) { color:var(--ui-text); font-size:16px; }
@@ -113,7 +120,7 @@ html[data-mood="day"] { --dx-gold-2:#7a4c00; --dx-deep:var(--ui-panel-2); }
 [data-mood] .price-summary strong { color:var(--ui-text); font-stretch:112%; }
 [data-mood] .species-relation-link { background:var(--ui-panel-2); border:0; border-radius:10px; box-shadow:none; }
 [data-mood] .species-relation-link[aria-current="page"] { box-shadow:inset 0 0 0 2px var(--ui-gold); background:var(--ui-panel-2); }
-[data-mood] .species-relation-link { width:86px; min-height:82px; padding:6px 2px; }
+[data-mood] .species-relation-link { width:76px; min-height:72px; padding:5px 2px; gap:1px; }
 [data-mood] .species-relation-link span { font-size:12px; overflow-wrap:break-word; }
 @media (min-width:1180px) {
   [data-mood] body[data-split="true"] main { max-width:none; margin:0; padding-right:calc(var(--pane) + var(--side)); }
@@ -131,11 +138,8 @@ html[data-mood="day"] { --dx-gold-2:#7a4c00; --dx-deep:var(--ui-panel-2); }
   #speciesPane .species-info-top { order:-3; }
   #speciesPane .variant-counts { order:-2; margin:0; }
   #speciesPane .species-info > small { order:-1; }
-  #speciesPane .species-relations { order:5; margin:0; }
-  #speciesPane .add-species-print { display:none; }
   #speciesPane .species-prints:not(:has(.alternate-print)) { display:none; }
   #speciesPane .species-info-top { gap:10px; }
-  #speciesPane .species-actions { order:6; position:sticky; bottom:0; margin:auto -24px 0; padding:14px 24px 18px; background:var(--ui-panel); }
   #speciesPane .featured-print { display:grid; grid-template-columns:150px minmax(0,1fr); gap:4px 18px; align-content:start; }
   #speciesPane .featured-print > :is(img,.fallback) { grid-column:1; grid-row:1/span 12; width:150px; height:210px; margin:0; align-self:start; }
   #speciesPane .featured-print > :not(img,.fallback) { grid-column:2; }
@@ -144,7 +148,7 @@ html[data-mood="day"] { --dx-gold-2:#7a4c00; --dx-deep:var(--ui-panel-2); }
   [data-mood] #speciesPane .species-missing { display:grid; justify-items:center; padding:6px 0; border:0; background:none; }
   #speciesPane .species-missing :is(button,h3) { display:none; }
   #speciesPane .species-missing img { height:170px; }
-  #speciesPane .evolution-branch { flex-wrap:nowrap; overflow-x:auto; }
+  #speciesPane .evolution-branch { flex-wrap:nowrap; }
 }
 
 /* Progress, value and history */
@@ -224,10 +228,7 @@ html[data-mood="day"] { --dx-gold-2:#7a4c00; --dx-deep:var(--ui-panel-2); }
   [data-mood] .species-detail { gap:18px; padding-bottom:0; }
   [data-mood] .species-detail .species-info { display:contents; }
   .species-info-top { order:-3; } .species-info .variant-counts { order:-2; margin:0; } .species-info > small { order:-1; }
-  .species-info .species-relations { order:5; margin:0; } .species-detail > .species-actions { order:6; }
-  .species-detail > .species-actions { position:sticky; bottom:var(--hub-nav-h,0px); margin:0 -16px; padding:12px 16px; background:var(--ui-ground); border-top:1px solid var(--ui-line); }
-  .species-detail .add-species-print, .species-prints:not(:has(.alternate-print)) { display:none; }
-  main:has(.species-actions) { padding-bottom:0 !important; }
+  .species-prints:not(:has(.alternate-print)) { display:none; }
   .species-prints:not(:has(.alternate-print)) > h3 { display:none; }
   [data-mood] .species-detail .featured-print { display:grid; grid-template-columns:42% minmax(0,1fr); gap:4px 14px; align-content:start; padding:0; border:0; }
   .featured-print > :is(img,.fallback) { grid-column:1; grid-row:1/span 12; align-self:start; margin:0 !important; height:auto !important; width:100%; aspect-ratio:63/88; }
@@ -331,3 +332,26 @@ html[data-mood="day"] { --dx-gold-2:#7a4c00; --dx-deep:var(--ui-panel-2); }
   [data-mood] #editor footer { bottom:-22px; margin:16px -18px -22px; padding:12px 18px 16px; border-radius:0; } [data-mood] #editor footer button { padding:0 10px; font-size:15.5px; }
 }
 @media (max-height:570px) and (min-width:711px) { [data-mood] :is(#scanner,#editor) { max-height:calc(100dvh - 12px); } }
+
+/* The cards already registered for the Pokémon that is being added */
+.owned-strip:empty { display:none; }
+.owned-strip { min-width:0; } [data-mood] .owned-strip h3 { margin:0 0 8px; font-size:16px; }
+.owned-strip ul { display:flex; gap:12px; margin:0; padding:3px 3px 8px; overflow-x:auto; overscroll-behavior-x:contain; list-style:none; scrollbar-width:thin; }
+.owned-strip li { flex:0 0 92px; display:grid; justify-items:center; align-content:start; gap:4px; text-align:center; }
+.owned-strip li > :is(img,.fallback) { width:78px; height:109px; object-fit:contain; border-radius:5px; } .owned-strip li > .fallback { display:grid; place-items:center; background:var(--ui-panel-2); font-size:12px; color:var(--ui-soft); }
+.owned-strip li[data-same] > :is(img,.fallback) { box-shadow:0 0 0 3px var(--ui-gold); }
+.owned-strip strong { font-size:12.5px; font-weight:600; line-height:1.2; overflow-wrap:anywhere; } .owned-strip small { font-size:12px; color:var(--ui-soft); }
+#editorCurrentFeatured > .owned-strip { flex:1 1 0; }
+[data-mood] .scan-info { min-width:0; }
+@media (max-width:710px) {
+  /* One line each, moved with the finger */
+  .species-relations > section { flex:0 0 100%; }
+  [data-mood] :is(.evolution-branch,.regional-form-links,.evolution-leaves) { flex-wrap:nowrap; }
+  .species-relations > section > :is(.evolution-branch,.regional-form-links) { overflow-x:auto; margin:0 -16px; padding:2px 16px 4px; scrollbar-width:none; }
+  [data-mood] .species-relation-link { width:72px; }
+  .evolution-children { flex:none; }
+  .owned-strip li { flex-basis:74px; } .owned-strip li > :is(img,.fallback) { width:56px; height:78px; } .owned-strip .variant-badge { font-size:11px; padding:2px 5px; }
+  .owned-strip ul { gap:8px; padding-bottom:2px; } .owned-strip strong { font-size:11.5px; }
+  [data-mood] #scanner[data-step="review"] .scan-gallery > .note { display:none; } [data-mood] .scan-info > h3 { font-size:20px; }
+  [data-mood] .scan-gallery > .scan-artwork img { max-height:112px; } [data-mood] .scan-gallery > .scan-artwork { max-width:80px; } [data-mood] .scan-gallery { grid-template-columns:80px minmax(0,1fr); }
+}

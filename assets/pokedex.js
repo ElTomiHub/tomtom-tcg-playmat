@@ -137,6 +137,12 @@
     const branch = key => ({entry:entriesByKey.get(key),children:(children.get(key) || []).map(branch)});
     return branch(root);
   }
+  function pokemonGroups(key, groups = globalThis.POKEDEX_GROUPS || []) {
+    if (!entriesByKey.has(key)) return [];
+    const direct = groups.filter(([,members])=>members.includes(key));
+    const found = direct.length ? direct : groups.filter(([,members])=>members.includes(String(entriesByKey.get(key).id)));
+    return found.map(([name,members])=>({name,entries:members.map(member=>entriesByKey.get(member)).filter(Boolean)}));
+  }
   function featuredCard(copies, preferredId) {
     return copies.find(card => card.id === preferredId) ||
       copies.find(card => /^(true|t)$/i.test(card.featured)) ||
@@ -238,7 +244,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {inRegion,normalizeSavedVariants,binderNumber,catalogEntry,entryInRegion,tomaPokemonNames,normalizeSearch,featuredCard,chooseFeaturedCard,collectedSpecies,hasOwnedPrint,evolutionFamily,preferredPrintId,specialCategories};
+    module.exports = {inRegion,normalizeSavedVariants,binderNumber,catalogEntry,entryInRegion,tomaPokemonNames,normalizeSearch,featuredCard,chooseFeaturedCard,collectedSpecies,hasOwnedPrint,evolutionFamily,pokemonGroups,preferredPrintId,specialCategories};
     return;
   }
 
@@ -571,12 +577,35 @@
       feature.setAttribute('aria-label','Set ' + [title(card),card.set,card.number,displayVariant(card.variant)].filter(Boolean).join(' · ') + ' as featured');
       actions.append(feature);
     }
-    actions.append(button('Edit card', () => openEditor(card)));
-    if (style === 'featured-print' || style === 'alternate-print') {
-      actions.append(button('Add variant',() => openCardCapture({entry:catalogEntry(card),print:card})));
-    }
+    const edit = button(null, () => openEditor(card));
+    edit.className = 'edit-print';
+    edit.title = 'Edit card';
+    edit.setAttribute('aria-label',['Edit',title(card),card.set,card.number].filter(Boolean).join(' '));
+    edit.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 19.5l1-4.3L16.2 4.5a1.9 1.9 0 0 1 2.7 0l.6.6a1.9 1.9 0 0 1 0 2.7L8.8 18.5z"/><path d="M14.2 6.5l3.3 3.3"/></svg>';
+    actions.append(edit);
     article.append(actions);
     return article;
+  }
+
+  // The cards already registered for a Pokémon, shown while another one is added.
+  function ownedStrip(copies, exact = () => false) {
+    const box = node('section',null,'owned-strip');
+    if (!copies.length) return box;
+    const entry = catalogEntry(copies[0]);
+    const featured = featuredCard(copies,preferredPrintId(new Map(data.preferences.filter(row=>row.cardId).map(row=>[row.id,row.cardId])),entry.key,copies));
+    box.append(node('h3','Your '+entryName(entry)+' cards ('+copies.length+')'));
+    const list = node('ul');
+    list.tabIndex = 0; list.setAttribute('aria-label','Your '+entryName(entry)+' cards');
+    const ranked = [...copies].sort((a,b)=>Number(exact(b))-Number(exact(a)) || Number(b===featured)-Number(a===featured));
+    for (const card of ranked) {
+      const item = node('li'), same = exact(card);
+      item.toggleAttribute('data-same',same);
+      item.append(photo(card.image,'No image'),node('strong',[card.set,card.number].filter(Boolean).join(' · ') || title(card)),variantBadge(card.variant));
+      if (same || card===featured) item.append(node('small',same ? 'Same print' : 'Featured'));
+      list.append(item);
+    }
+    box.append(list);
+    return box;
   }
 
   function showSpecies(entry, historyCardId = null) {
@@ -682,7 +711,6 @@
     info.append(counts);
     if (data.preferences.some(preference => preference.normalOnly && catalogEntry(preference).key === entry.key))
       info.append(node('small','Normal only'));
-    info.append(renderSpeciesRelations(entry));
 
     const shelf = node('section',null,'species-prints');
     shelf.append(node('h3','Other prints'));
@@ -698,27 +726,28 @@
         } catch (error) { el('notice').textContent = 'Could not update the featured card. ' + error.message; }
       }}));
     }
-    const add = button('＋ Add card',() => openCardCapture({entry}));
-    add.className = 'add-species-print';
-    grid.append(add);
     shelf.append(grid);
     if (featured) layout.append(cardTile(featured,{style:'featured-print',featured:true}));
     else {
       const missing = node('section',null,'card species-missing');
       missing.append(photo(pokemonSprites+entry.sprite+'.png',''),node('h3',name),
-        node('p','Missing from your collection.','note'),button('＋ Add card',()=>openCardCapture({entry})));
+        node('p','Missing from your collection.','note'));
       layout.append(missing);
     }
     const side = node('div',null,'species-sidebar');
     side.append(info,shelf);
     layout.append(side);
-    if (globalThis.document?.documentElement.dataset.mood) {
-      const wish = wishFor(entry), want = button(wish ? 'On your Wanted List' : 'Want it',()=>void wantSpecies(entry));
-      want.className = 'want-species'; want.disabled = Boolean(wish);
-      const addMain = button('＋ Add card',() => openCardCapture({entry})); addMain.className = 'primary add-main';
-      const bar = node('div',null,'species-actions'); bar.append(want,addMain); layout.append(bar);
-    }
+    const wish = wishFor(entry), want = button(wish ? '✓ On your Wanted List' : 'Want it',()=>void wantSpecies(entry));
+    want.className = 'want-species'; want.disabled = Boolean(wish);
+    overviewTop.append(want);
+    const relations = renderSpeciesRelations(entry);
+    if (relations.childElementCount) layout.prepend(relations);
     container.append(layout);
+    // Rows are swiped on phones: keep the current Pokémon in sight.
+    for (const current of relations.querySelectorAll('[aria-current="page"]')) {
+      const row = current.closest('section').lastElementChild;
+      if (row.scrollWidth > row.clientWidth) row.scrollLeft += current.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth-current.offsetWidth)/2;
+    }
   }
 
   function renderSpeciesRelations(selectedEntry) {
@@ -748,10 +777,9 @@
       return branch;
     }
     const family = evolutionFamily(selectedEntry.key);
-    if (family) {
+    if (family?.children.length) {
       const evolution = node('section',null,'species-evolutions');
       evolution.append(node('h3','Evolution line'),tree(family));
-      if (!family.children.length) evolution.append(node('small','No evolutions.','note'));
       section.append(evolution);
     }
     const regional = formEntries.filter(entry=>entry.id===Number(selectedEntry.id) && entry.region);
@@ -762,6 +790,13 @@
       list.append(...[national[Number(selectedEntry.id)-1],...regional].map(link));
       forms.append(list);
       section.append(forms);
+    }
+    for (const group of pokemonGroups(selectedEntry.key)) {
+      const box = node('section',null,'species-group');
+      const list = node('div',null,'regional-form-links');
+      list.append(...group.entries.map(link));
+      box.append(node('h3',group.name),list);
+      section.append(box);
     }
     return section;
   }
@@ -1199,7 +1234,7 @@
     el('manualWanted').hidden = !wanted || showingDetails;
     el('addCard').textContent = wanted ? '＋ Add wanted card' : '＋ Add card';
     el('collectionProgress').hidden = showingDetails || view !== 'cards';
-    el('addCard').hidden = showingDetails;
+    el('addCard').hidden = false;
     el('filters').hidden = ['progress','value','recent'].includes(view) || showingDetails;
     const showCollection = view === 'cards' && !showingDetails;
     el('copyMissing').hidden = !showCollection;
@@ -1386,17 +1421,8 @@
     currentPreview.replaceChildren();
     if (offer) {
       const copies = data.cards.filter(card=>catalogEntry(card).key === form.key);
-      const preferences = new Map(data.preferences.map(preference=>[preference.id,preference.cardId]));
-      const preferred = preferredPrintId(preferences,form.key,copies);
-      const current = featuredCard(copies,preferred);
-      el('editorFeaturedMessage').textContent = 'You already have '+copies.length+' '+
-        (copies.length===1?'card':'cards')+' for '+entryName(form)+'. Would you like to feature the new card?';
-      const details = node('div',null,'current-featured-copy');
-      details.append(node('strong','Current featured card'),
-        node('span',current.name || entryName(form)),
-        node('small',[current.set,current.number].filter(Boolean).join(' · ') || 'Print reference not recorded'),
-        variantBadge(current.variant));
-      currentPreview.append(photo(current.image,'Artwork unavailable'),details);
+      el('editorFeaturedMessage').textContent = 'Would you like to feature the new card?';
+      currentPreview.append(ownedStrip(copies));
     }
     if (!form) return;
     sprite.replaceChildren(photo(pokemonSprites+form.sprite+'.png',''));
@@ -1646,7 +1672,7 @@
   el('cancelEdit').addEventListener('click', () => { if (!editorSave.disabled) el('editor').close(); });
   el('editor').addEventListener('cancel',event => { if (editorSave.disabled) event.preventDefault(); });
   el('addCard').addEventListener('click', () => {
-    openCardCapture({destination:['binder','wanted'].includes(view) ? view : 'cards'});
+    openCardCapture({destination:['binder','wanted'].includes(view) ? view : 'cards',...(view === 'cards' && speciesFilter ? {entry:speciesFilter} : {})});
   });
   el('manualWanted').addEventListener('click',()=>openEditor(null,null,{destination:'wanted'}));
   const filterToggle = el('toggleCollectionFilters');
@@ -1864,7 +1890,7 @@
     cards:()=>data.cards,
     savedPrints:()=>[...(globalThis.PLAYMAT_STARTER_LIBRARY?.cards || []),...readLocalList('codexPokemonPlaymat.cards.v1')],
     speciesNames:names,catalogEntry,displayVariant,variantOptionLabel,variantBadge,variants,safeImage,
-    mountNumberField,mountNameSuggestions,mountReferenceNavigation,
+    mountNumberField,mountNameSuggestions,mountReferenceNavigation,ownedStrip,
     openAdd:draft=>{
       openEditor(null,null,draft);
       // Saved straight from the result. Anything incomplete leaves the edit window open instead.

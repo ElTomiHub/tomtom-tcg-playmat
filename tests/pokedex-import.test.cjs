@@ -155,3 +155,15 @@ test('a literal Untagged tag stays separate from cards with no tags',()=>{
   assert.deepEqual(groups.map(g=>g.key),['tag:untagged','untagged']);
   assert.notEqual(groups[0].label,groups[1].label);
 });
+
+test('linked groups join Pokémon that do not evolve into each other',()=>{
+  require('../assets/pokedex-groups.js');
+  const {pokemonGroups}=require('../assets/pokedex.js');
+  const ids=key=>pokemonGroups(key).map(group=>group.entries.map(entry=>entry.key));
+  assert.deepEqual(ids('645'),[['641','642','645','905']]);
+  assert.deepEqual(ids('377'),[['377','378','379','486','894','895']]);
+  assert.deepEqual(ids('144-galarian'),[['144-galarian','145-galarian','146-galarian']]);
+  assert.deepEqual(ids('nothing'),[]);
+  for (const [name,members] of globalThis.POKEDEX_GROUPS) for (const key of members)
+    assert.ok(pokemonGroups(key).some(group=>group.name===name && group.entries.length===members.length),name+' '+key);
+});

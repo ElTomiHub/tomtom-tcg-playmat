@@ -622,7 +622,7 @@
   }
 
   function mountPokedexScanner({cards, savedPrints, speciesNames, catalogEntry, displayVariant, variantOptionLabel, variantBadge, variants, openAdd, safeImage,
-    mountNumberField,mountNameSuggestions,mountReferenceNavigation}) {
+    mountNumberField,mountNameSuggestions,mountReferenceNavigation,ownedStrip}) {
     const el = id => document.getElementById(id);
     const dialog = el('scanner');
     const form = el('scannerLookup');
@@ -1257,6 +1257,7 @@
           'Variant suggested from the scan. You can correct it above.' : '','note');
       const collection = element('div',null,'scan-ownership');
       collection.setAttribute('aria-live','polite');
+      const shelf = element('section',null,'owned-strip');
       const draft = quick => ({name:name.textContent,language,set:code,
         number:identity.printedNumber,variant:variant.value,cardType,pokemonId:identity.speciesId,
         pokemonKey:identity.pokemonKey,destination:destination.value,...(quick ? {quick,featured:feature.checked && !featureChoice.hidden} : {})});
@@ -1281,8 +1282,12 @@
           found.samePrint.length ? 'You own this print in another finish.' :
           found.sameSpecies.length ? 'You own a different print of this Pokémon.' : 'This Pokémon is missing from your Pokédex.';
         collection.replaceChildren(element('p',ownership));
+        if (ownedStrip && quickSave && !shelf.childElementCount && identity.pokemonKey)
+          shelf.replaceChildren(...ownedStrip(cards().filter(owned=>catalogEntry(owned)?.key===identity.pokemonKey),owned=>samePrint.includes(owned)).childNodes);
+        // The cards themselves already say it.
+        if (shelf.childElementCount && ownership.startsWith('You own a different print')) collection.hidden = true;
         const counts = ownedVariantCounts(found.samePrint);
-        if (counts.length) {
+        if (counts.length && !quickSave) {
           const list = element('div',null,'owned-variants');
           list.append(element('small','Owned variants'));
           for (const [key,count] of counts) {
@@ -1312,7 +1317,7 @@
       const translation = element('section',null,'scan-translation');
       variantStatus.hidden = !variantStatus.textContent;
       showFinishes();
-      content.append(name,metadata,listed,variantStatus,collection,...(quickSave ? [featureChoice,saving,details] : [add]),translation);
+      content.append(name,metadata,...(quickSave ? [collection,shelf,listed,variantStatus,featureChoice,saving,details] : [listed,variantStatus,collection,add]),translation);
       if (link) {
         const source = element('a',language==='ja'?'English card text on Limitless':'View print on Limitless');
         source.href = link;
