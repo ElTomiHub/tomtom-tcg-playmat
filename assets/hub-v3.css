@@ -589,3 +589,14 @@ html[data-hub-ui]:not([data-hub-view="match"]) .hub-account button { min-height:
   html[data-hub-ui] #matchLayout #playmatPanel:has(.prizes-revealed,.revealed-hand) #turnLamps { visibility:hidden; width:0; min-width:0; padding:0; overflow:hidden; }
 }
 html[data-hub-ui] #matchLayout #logCount { display:inline-block; min-width:74px; }
+
+/* Phones: Toma's hand count, first of the four counters, in the same order as Yami's */
+html:not([data-hub-ui]) .own-hand { display:none !important; }
+@media (max-width:1009px) {
+html[data-hub-ui] #matchLayout #playmatPanel #youRow .own-hand { grid-area:1/1/2/4; } html[data-hub-ui] #matchLayout #playmatPanel #youRow .pile-zone:first-child { grid-area:1/4/2/7; } html[data-hub-ui] #matchLayout #playmatPanel #youRow .pile-zone:last-child { grid-area:1/7/2/10; }
+html[data-hub-ui] #matchLayout #playmatPanel #youRow .side-prizes,html[data-hub-ui] #matchLayout #playmatPanel #youRow .side-prizes.prizes-revealed { grid-area:1/10/2/13; }
+}
+@media (orientation:landscape) and (max-height:570px) and (pointer:coarse) {
+html[data-hub-ui] #matchLayout #playmatPanel #youRow .own-hand { grid-area:3/1/4/2; } html[data-hub-ui] #matchLayout #playmatPanel #youRow .pile-zone:first-child { grid-area:3/2/4/3; } html[data-hub-ui] #matchLayout #playmatPanel #youRow .pile-zone:last-child { grid-area:4/1/5/2; }
+html[data-hub-ui] #matchLayout #playmatPanel #youRow .side-prizes,html[data-hub-ui] #matchLayout #playmatPanel #youRow .side-prizes.prizes-revealed { grid-area:4/2/5/3; }
+}

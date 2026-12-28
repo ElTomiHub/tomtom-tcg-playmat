@@ -292,7 +292,7 @@
   const revealList = (title, cards) => `<h2>${escapeHtml(title)}</h2><div class="reveal-cards">${cards.map(card => { const source = imageFor(card); return `<button type="button" data-reveal="${escapeHtml(card.id)}" aria-label="See ${escapeHtml(card.name)}">${source ? `<img src="${escapeHtml(source)}" alt="">` : escapeHtml(card.name)}</button>`; }).join('') || '<p>None left.</p>'}</div>`;
   let revealed = [];
   el('matchField').addEventListener('click', event => {
-    const counter = tapLayout() && event.target.closest('.side-prizes,.mobile-yami-hand');
+    const counter = tapLayout() && event.target.closest('.side-prizes,.mobile-yami-hand:not(.own-hand)');
     if (!counter || onlineDuelRoom || game?.phase !== 'finished' || game.matchCancelled || matchFinishPresentationBusy()) return;
     event.stopPropagation();
     const side = counter.closest('[data-board-side],#codexRow,#youRow')?.id === 'youRow' ? 'you' : 'codex', hand = side === 'codex' ? player(side).hand : [];

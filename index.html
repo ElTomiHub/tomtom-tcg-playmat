@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
   <link rel="stylesheet" href="assets/hub-redesign.css?v=6">
   <link rel="stylesheet" href="assets/hub-pages.css?v=6">
-  <link rel="stylesheet" href="assets/hub-v3.css?v=10">
+  <link rel="stylesheet" href="assets/hub-v3.css?v=11">
   <script id="hubUiMode">if(!/[?&]duel=/.test(location.search))document.documentElement.setAttribute('data-hub-ui','2')</script>
   <script src="assets/hub-mood.js?v=6"></script>
 </head>
@@ -23998,7 +23998,7 @@
       }).join('');
       const handCount = handForPresentation(side).length;
       return `${opponent ? opponentHandMarkup(handCount) : ''}
-        <div class="row-head">${opponent ? `<span class="mobile-yami-hand"><strong>${handCount}</strong> in hand</span>` : ''}<div class="row-stats"><span class="row-deck-name" title="${escapeHtml(deckLabel(game.deckIds?.[side],p.deckName))}">${escapeHtml(deckLabel(game.deckIds?.[side],p.deckName))}</span></div></div>
+        <div class="row-head">${opponent ? `<span class="mobile-yami-hand"><strong>${handCount}</strong> in hand</span>` : `<span class="mobile-yami-hand own-hand"><strong>${handCount}</strong> in hand</span>`}<div class="row-stats"><span class="row-deck-name" title="${escapeHtml(deckLabel(game.deckIds?.[side],p.deckName))}">${escapeHtml(deckLabel(game.deckIds?.[side],p.deckName))}</span></div></div>
         <div class="mat-layout">
           <div class="side-piles">
             <div class="pile-zone"><div class="zone-title">Deck</div><div class="pile-card deck-pile-card${p.deck.length ? '' : ' empty-deck'}" role="img" aria-label="${escapeHtml(p.name)}’s deck, ${p.deck.length} cards, face down"><span class="deck-pile-back" aria-hidden="true"></span><span class="pile-count">${p.deck.length}</span></div></div>
@@ -26427,7 +26427,7 @@
   <script src="assets/hub-collection.js?v=1"></script>
   <script src="assets/hub-nav.js?v=6"></script>
   <script src="assets/hub-stadium.js?v=8"></script>
-  <script src="assets/hub-redesign.js?v=9"></script>
+  <script src="assets/hub-redesign.js?v=10"></script>
   <script src="assets/hub-pages.js?v=8"></script>
 </body>
 </html>
