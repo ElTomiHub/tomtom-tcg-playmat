@@ -661,3 +661,6 @@ html[data-hub-ui] #matchLayout #matchResult :is(.summary-card-heading,.summary-m
 #resultScore span { gap:6px; padding:8px 4px; font-size:13.5px; } #resultScore b { font-size:27px; }
 html[data-hub-ui] #matchLayout #matchResult :is(#revengeMatchBtn,#matchCampaignBtn) { flex-basis:100%; } html[data-hub-ui] #matchLayout #matchResult .summary-card-actions .btn:not(.main) { flex:1 1 28%; padding:0 4px; font-size:13px; line-height:1.2; }
 }
+
+/* The moves scroll inside the log on every screen: the title and the settings stay in place */
+html[data-hub-ui] #matchLayout #matchActivityPanel .log-list { flex:1 1 0; min-height:0; max-height:none; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
