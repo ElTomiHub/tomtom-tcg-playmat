@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
   <link rel="stylesheet" href="assets/hub-redesign.css?v=7">
   <link rel="stylesheet" href="assets/hub-pages.css?v=6">
-  <link rel="stylesheet" href="assets/hub-v3.css?v=15">
+  <link rel="stylesheet" href="assets/hub-v3.css?v=16">
   <script id="hubUiMode">if(!/[?&]duel=/.test(location.search))document.documentElement.setAttribute('data-hub-ui','2')</script>
   <script src="assets/hub-mood.js?v=6"></script>
 </head>
@@ -9263,7 +9263,7 @@
       $('statisticsPage').classList.toggle('app-hidden', view !== 'statistics');
       $('mainMenu').classList.toggle('app-hidden', view !== 'menu');
       $('matchLayout').classList.toggle('app-hidden', view !== 'match');
-      void syncYamiWakeLock();
+      void syncScreenWakeLock();
       if(view==='match')applyPanelLayout();
       if(view==='menu')updateMenuCounts();
     }
@@ -24897,27 +24897,27 @@
         (playmatEffectsEnabled && !prefersReducedPlaymatMotion() && !!$('arenaMessage').animate);
       if (newKnockout || changed || motionChanged || (!arenaTimer && !$('arenaMessage').getAnimations?.().length)) showArenaMessage();
     }
-    let yamiWakeLock, wakeLockPending = false, wakeLockAttemptedTurn;
-    function shouldKeepYamiTurnAwake() {
+    // Phones keep their screen on from the start of a match to its end.
+    let screenWakeLock, wakeLockPending = false, wakeLockAttemptedTurn;
+    function shouldKeepScreenOn() {
       return !document.hidden && window.matchMedia('(pointer: coarse)').matches &&
-        !$('matchLayout').classList.contains('app-hidden') && localAiEnabled &&
-        game?.phase === 'play' && game.turn === 'codex';
+        !$('matchLayout').classList.contains('app-hidden') && !!game && game.phase !== 'finished';
     }
-    async function syncYamiWakeLock() {
+    async function syncScreenWakeLock() {
       if (!navigator.wakeLock) return;
-      if (!shouldKeepYamiTurnAwake()) {
+      if (!shouldKeepScreenOn()) {
         wakeLockAttemptedTurn = undefined;
-        const lock = yamiWakeLock;
-        yamiWakeLock = undefined;
+        const lock = screenWakeLock;
+        screenWakeLock = undefined;
         await lock?.release().catch(() => {});
         return;
       }
-      if (wakeLockPending || yamiWakeLock && !yamiWakeLock.released || wakeLockAttemptedTurn === game.turnNumber) return;
+      if (wakeLockPending || screenWakeLock && !screenWakeLock.released || wakeLockAttemptedTurn === game.turnNumber+game.turn) return;
       wakeLockPending = true;
-      wakeLockAttemptedTurn = game.turnNumber;
+      wakeLockAttemptedTurn = game.turnNumber+game.turn;
       try {
         const lock = await navigator.wakeLock.request('screen');
-        if (shouldKeepYamiTurnAwake()) yamiWakeLock = lock;
+        if (shouldKeepScreenOn()) screenWakeLock = lock;
         else await lock.release();
       } catch { /* The browser or device can decline a wake lock. */ }
       finally { wakeLockPending = false; }
@@ -24945,7 +24945,7 @@
         window.renderOnlineDuel?.();
         return;
       }
-      void syncYamiWakeLock();
+      void syncScreenWakeLock();
       renderArenaRibbon();
       const active = !!game, side = viewedSide(), visualBusy = visualTransitionBusy();
       const turnReady = renderMatchBoard(side);
@@ -25732,7 +25732,7 @@
     $('downloadReplayBtn').addEventListener('click',()=>{ if (replayRecord) downloadMatchRecording(replayRecord); });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) clearPlaymatEffects();
-      void syncYamiWakeLock();
+      void syncScreenWakeLock();
     });
     window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', () => { clearPlaymatEffects(); updatePlaymatEffectsControl(); });
     updatePlaymatEffectsControl();
@@ -26487,6 +26487,6 @@
   <script src="assets/hub-stadium.js?v=8"></script>
   <script src="assets/battle-fx.js?v=1"></script>
   <script src="assets/hub-redesign.js?v=12"></script>
-  <script src="assets/hub-pages.js?v=8"></script>
+  <script src="assets/hub-pages.js?v=9"></script>
 </body>
 </html>

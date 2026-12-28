@@ -143,14 +143,35 @@
     <p class="hub-account" id="hubSyncHint" hidden>Playing on another device? <button type="button">Sync your decks and results</button></p>`;
   el('resumeCard').after(play);
   el('hubSyncHint').querySelector('button').addEventListener('click', () => el('backupToolsBtn').click());
-  let rematch = null, shownDeck = store.get('tomtomHub.playDeck', '');
+  // A deck is proposed for each player, so a match can start without choosing. Rarely played decks and decks that win little come
+  // more often; for Yami, decks with their own strategy too. Another one is proposed after each match.
+  const lastProposed = {};
+  const proposeDeck = (side, avoid = '') => {
+    let pool = registeredDecks.filter(deck => deck.id !== avoid && deckReadiness(deck).canStart);
+    if (side === 'you') { const own = pool.filter(deck => category(deck)[0] === 'Toma'); if (own.length) pool = own; }
+    if (pool.length > 1) pool = pool.filter(deck => deck.id !== lastProposed[side]);
+    if (!pool.length) return '';
+    const played = pool.map(deck => { const {w, l, d} = record(deck, side); return {w, games:w + l + d}; }), usual = Math.max(1, played.reduce((sum, item) => sum + item.games, 0) / played.length);
+    const weights = pool.map((deck, i) => {
+      const {w, games} = played[i], rare = usual / (usual + games), weak = 1 - (w + 2) / (games + 4);
+      const parsed = side === 'codex' && parseDeck(deck.decklist, {allocateIds:false}), plan = parsed ? deckStrategyStatus(deck, parsed) ? 3 : 1 : 1;
+      return (.1 + rare * rare * 2 + weak * weak * 2) * plan;
+    });
+    let roll = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
+    const deck = pool[weights.findIndex(weight => (roll -= weight) < 0)] || pool.at(-1);
+    return lastProposed[side] = deck.id;
+  };
+  let rematch = null, shownDeck = '', shownAfter;
   const allMatches = () => { const seen = new Set(); return Object.values(deckStats).flatMap(stats => Array.isArray(stats?.history) ? stats.history : []).filter(match => validSavedMatchSummary(match) && !seen.has(match.id.replace(/:(you|codex)$/, '')) && seen.add(match.id.replace(/:(you|codex)$/, ''))).sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt)); };
   const latestMatch = () => allMatches()[0];
   const myDecks = () => { const ready = decksInManagerDisplayOrder().filter(deck => deckLook(deck).ready), mine = ready.filter(deck => deck.category === 'Toma'); return mine.length ? mine : ready; };
   const formTicks = matches => matches.length ? `<span class="hub-form" role="img" aria-label="Last ${matches.length} matches, newest last: ${matches.map(match => match.winner === 'you' ? 'won' : match.winner ? 'lost' : 'draw').join(', ')}">${matches.map(match => `<i data-result="${match.winner === 'you' ? 'win' : match.winner ? 'loss' : 'draw'}"></i>`).join('')}</span>` : '';
   const totals = () => registeredDecks.reduce((sum, deck) => { const {w, l, d} = record(deck, 'you'); return {w:sum.w + w, l:sum.l + l, d:sum.d + d}; }, {w:0, l:0, d:0});
   const fan = decks => decks.map(deck => cover(deckLook(deck))).join('');
+  // The proposed deck stays until a new match has been played, or until Toma turns to another one.
+  const freshDeck = () => { const match = game?.matchHistory?.id || ''; if (shownAfter === match && myDecks().some(deck => deck.id === shownDeck)) return; const id = proposeDeck('you'); if (id) { shownDeck = id; shownAfter = match; } };
   const renderDeckHero = () => {
+    freshDeck();
     const decks = myDecks(), deck = decks.find(item => item.id === shownDeck) || decks[0];
     shownDeck = deck?.id || '';
     el('hubDeckName').textContent = deck?.name || 'No deck yet';
@@ -161,7 +182,7 @@
     el('hubDeckCards').style.setProperty('--deck', look.color);
     el('hubDeckCards').innerHTML = `<span class="plinth"></span>${beside.map((image, i) => `<span class="hub-cover beside ${i ? 'right' : 'left'}"><img src="${esc(image)}" alt=""></span>`).join('')}${cover(look, ' main')}`;
   };
-  const turnDeck = step => { const decks = myDecks(); if (!decks.length) return; const at = decks.findIndex(deck => deck.id === shownDeck); shownDeck = decks[(at + step + decks.length) % decks.length].id; store.set('tomtomHub.playDeck', shownDeck); renderDeckHero(); };
+  const turnDeck = step => { const decks = myDecks(); if (!decks.length) return; const at = decks.findIndex(deck => deck.id === shownDeck); shownDeck = decks[(at + step + decks.length) % decks.length].id; renderDeckHero(); };
   const renderPlay = () => {
     const matches = allMatches(), last = matches[0];
     const you = last && deckById(last.decks.you.id), yami = last && deckById(last.decks.codex.id);
@@ -328,7 +349,17 @@
   bindSegment(styles, el('yamiStyleSelect'), () => segment(styles, el('yamiStyleSelect')));
   let setupQueued = false;
   wrap('renderSetupDeckRecords', () => { if (setupQueued || currentPage() !== 'setup') return; setupQueued = true; queueMicrotask(() => { setupQueued = false; if (currentPage() === 'setup') renderSetup(); }); });
-  wrap('openStartGame', syncPage);
+  const proposeMatch = () => {
+    if (currentPage() !== 'setup' || campaignSetup) return;
+    // Both selects are set first, then the page is drawn once.
+    const choose = (key, id) => { const select = el(contexts[key].select), deck = deckById(id); if (deck && [...select.options].some(option => option.value === id && !option.disabled)) { select.value = id; deckInputs[key].value = deck.decklist; } };
+    freshDeck(); choose('you', shownDeck);
+    // A deck opened from its own page is selected just after this: Yami then gets another one.
+    queueMicrotask(() => { if (currentPage() !== 'setup' || campaignSetup) return; choose('codex', proposeDeck('codex', el('youRegisteredDeck').value)); applyDeckChoice('codex'); });
+  };
+  wrap('openStartGame', (_, [options]) => { syncPage(); if (!options?.rematch && !options?.suggestedMatchup) proposeMatch(); });
+  // These two buttons call the engine's own function, not the wrapped one.
+  for (const id of ['menuStartGame','startGameBtn']) el(id).addEventListener('click', proposeMatch);
   wide.addEventListener('change', () => { if (currentPage() === 'setup') renderSetup(); else placePicker(); });
   el('matchupYamiSettings').querySelector('summary').firstChild.textContent = 'More match settings ';
 

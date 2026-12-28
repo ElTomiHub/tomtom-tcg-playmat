@@ -664,3 +664,6 @@ html[data-hub-ui] #matchLayout #matchResult :is(#revengeMatchBtn,#matchCampaignB
 
 /* The moves scroll inside the log on every screen: the title and the settings stay in place */
 html[data-hub-ui] #matchLayout #matchActivityPanel .log-list { flex:1 1 0; min-height:0; max-height:none; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+
+/* No name on a card that shows its picture (Toma, 29 December 2026). Without a picture the name stays. */
+html[data-hub-ui] #matchLayout #playmatPanel :is(.slot-card,.hand-card):has(.card-art) .card-label { display:none; }
