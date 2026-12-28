@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=future-princess-svhm"></script>
+  <script src="assets/hub-build.js?v=sv8a194-sv9a83"></script>
   <link rel="stylesheet" href="playmat.css?v=hub42">
   <link rel="stylesheet" href="assets/hub-theme.css?v=7">
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
@@ -6370,6 +6370,20 @@
       ]
     });
     registerExactPrint({
+      name:"Amarys",set:"SV8a",number:194,counterpart:"PRE 132",
+      printed:["自分の山札を4枚引く。このカードを使った番の終わりに、自分の手札が5枚以上あるなら、自分の手札をすべてトラッシュする。",
+        "サポートは、自分の番に1枚しか使えない。"],
+      supporter:{text:"Draw 4 cards. At the end of this turn, if you have 5 or more cards in your hand, discard your hand.",
+        effect:{type:"draw_cards",count:4,discardHandAtEndIfAtLeast:5}}
+    });
+    registerExactPrint({
+      name:"Judge",set:"SV9a",number:83,counterpart:"DRI 222",
+      printed:["おたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、それぞれ山札を4枚引く。",
+        "サポートは、自分の番に1枚しか使えない。"],
+      supporter:{text:"Each player shuffles their hand into their deck and draws 4 cards.",
+        effect:{type:"both_shuffle_draw",count:4}}
+    });
+    registerExactPrint({
       name:"Lacey",set:"SV7",number:131,counterpart:"SCR 172",
       printed:["自分の手札をすべて山札にもどして切る。その後、山札を4枚引く。相手のサイドの残り枚数が3枚以下なら、引く枚数は8枚になる。"],
       supporter:{text:"Shuffle your hand into your deck. Then, draw 4 cards. If your opponent has 3 or fewer Prize cards remaining, draw 8 cards instead.",effect:{type:"shuffle_draw_opponent_prizes",count:4,threshold:3,instead:8}}
@@ -7961,6 +7975,13 @@
             JSON.stringify({...item.meta,image:undefined})===JSON.stringify({...card.meta,image:undefined}));
           if (card.meta.category==='Energy' && isBasicEnergy(card.name)) { if (normalizedEnergyType(card.meta.energyType || card.name)!==normalizedEnergyType(card.name)) fail(); }
           else if (!saved?.meta || String(saved.language || saved.meta.language || 'en')!==String(card.language || card.meta.language || 'en')) fail();
+        }
+        if (p.endTurnHandCheck !== undefined) {
+          const check=p.endTurnHandCheck, source=physical.get(check?.sourceId);
+          const effect=source && supporterEffectRuleFor(source)?.effect;
+          if (state.phase!=='play' || state.turn!==side || !p.supporterPlayedThisTurn ||
+              !effect?.discardHandAtEndIfAtLeast || check.turn!==state.turnNumber ||
+              check.source!==source.name || check.threshold!==effect.discardHandAtEndIfAtLeast) fail();
         }
         if (p.bonusOpeningIds !== undefined && (!Array.isArray(p.bonusOpeningIds) ||
             new Set(p.bonusOpeningIds).size !== p.bonusOpeningIds.length ||
@@ -12222,7 +12243,9 @@
     }
     function supporterEffectRuleFor(card) {
       const rule=matchEffectRule(CARD_EFFECT_REGISTRY.supporters, card, card?.meta?.effect || '');
-      return rule?.strictText && !exactPrintTextMatches(card,exactPrintFor(card)) ? null : rule;
+      if (rule?.strictText && (card.name.trim().toLowerCase()!==rule.cardName.toLowerCase() ||
+          !exactPrintTextMatches(card,exactPrintFor(card)))) return null;
+      return rule;
     }
     function itemEffectRuleFor(card) {
       const rule=matchEffectRule(CARD_EFFECT_REGISTRY.items, card, card?.meta?.effect || '');
@@ -13612,7 +13635,13 @@
       if (['look_top_type_to_bench_bottom','reveal_hand_draw_per_supporter','return_opponent_energy_attach','search_attach_dark_energy','search_energy_and_pokemon_type'].includes(effect.type)) return resolveDarknessSupporter(card,side,effect);
       if (['search_basic_without_rulebox_to_bench','search_basic_pokemon_or_energy','search_pokemon_ex','search_item_and_tool','search_pokemon_and_item','opponent_energy_to_top'].includes(effect.type)) return await resolveAdditionalSupporter(card,side,effect) === true && cardEffectIsSafelyImplemented(card);
       if (effect.type === 'draw_cards') {
-        drawCards(side, effect.count); logEvent(`Resolved ${card.name}: draw ${effect.count} cards.`); return true;
+        const drawn=drawCards(side,effect.count);
+        const threshold=effect.discardHandAtEndIfAtLeast;
+        if (threshold) {
+          p.endTurnHandCheck={turn:game.turnNumber,sourceId:card.id,source:card.name,threshold};
+          logEvent(`${card.name} drew ${drawn}. At the end of this turn, ${p.name} discards their hand if it contains ${threshold} or more cards.`);
+        } else logEvent(`Resolved ${card.name}: draw ${drawn} cards.`);
+        return true;
       }
       if (effect.type === 'discard_hand_draw') {
         const discarded = p.hand.splice(0);
@@ -13635,9 +13664,11 @@
         logEvent(`Resolved ${card.name}: shuffle and draw ${count}.`); return true;
       }
       if (effect.type === 'both_shuffle_draw') {
-        for (const targetSide of ['you', 'codex']) shuffleHandIntoDeck(targetSide);
-        for (const targetSide of ['you', 'codex']) drawCards(targetSide, effect.count);
-        logEvent(`Resolved ${card.name} for both players.`); return true;
+        const sides=['you','codex'];
+        const returned=sides.map(s=>shuffleHandIntoDeck(s));
+        const drawn=sides.map(s=>drawCards(s,effect.count));
+        logEvent(card.name+' — '+sides.map((s,i)=>player(s).name+' shuffled in '+returned[i]+' and drew '+drawn[i]).join(', ')+'.');
+        return true;
       }
       if (effect.type === 'bottom_hand_draw_prizes') {
         const returned = ['you', 'codex'].map(targetSide => shuffleHandIntoDeck(targetSide, true));
@@ -15154,12 +15185,17 @@
         return canAttach;
       }
       if (type === 'supporter') {
+        if (game.pendingPromotion || game.pendingCheckup || game.pendingAttackTurn || p.attackedThisTurn) return false;
         if (p?.supporterPlayedThisTurn || side === game.firstPlayer && p.turnsTaken === 0 && !supporterEffectRuleFor(card)?.effect?.firstTurn) return false;
         const effect = supporterEffectRuleFor(card)?.effect;
         if(typeof newDeckTrainerCanPlay==='function'){const result=newDeckTrainerCanPlay(card,side,effect);if(result!==null)return result;}
         if (effect?.type==='draw_cards' || effect?.type==='search_deck_groups') return !!p.deck.length;
         // Youngster and similar cards need something to shuffle or draw besides themselves.
         if (effect?.type==='shuffle_draw') return p.deck.length>0 || p.hand.some(item=>item.id!==card.id);
+        if (effect?.type==='both_shuffle_draw') {
+          const foe=player(oppositeSide(side));
+          return p.deck.length>0 || p.hand.some(item=>item.id!==card.id) || foe.deck.length>0 || foe.hand.length>0;
+        }
         if (effect?.type==='evolve_from_deck_no_ability') return !!p.deck.length && !!(p.active || p.bench.length);
         if (effect?.type==='heal_typed_pokemon') return [p.active,...p.bench].some(item=>item?.damage>0 && pokemonHasType(item,effect.pokemonType));
         if (effect?.type==='rocket_search') return p.deck.length>0;
@@ -21036,6 +21072,11 @@
     function aiSupporterScore(card) {
       const p=player('codex'), foe=player('you'), effect=supporterEffectRuleFor(card)?.effect, left=p.hand.filter(item=>item!==card), count=left.length;
       if (!effect) return -1;
+      if (effect.discardHandAtEndIfAtLeast) {
+        // Prefer drawing into an empty hand and avoid losing a large hand or decking out.
+        const excess=Math.max(0,count+effect.count-effect.discardHandAtEndIfAtLeast+1);
+        return p.deck.length>effect.count ? effect.count*14-excess*18 : -1;
+      }
       if(game.yamiDifficulty==='casual' && !aiCasualSearchAvailable(effect,p))return -1;
       if (effect.type==='switch_then_draw') {
         const target = aiSwitchDrawTarget(p.bench);
@@ -22737,6 +22778,8 @@
     }
     function yamiEffectGoal(effect) {
       const type = effect?.operation || effect?.type || '';
+      if (effect?.discardHandAtEndIfAtLeast)
+        return `I can draw ${effect.count} cards now. I need to finish with fewer than ${effect.discardHandAtEndIfAtLeast} to keep my hand.`;
       switch (type) {
         case 'evolve': return 'Rare Candy lets me go straight from a Basic to a Stage 2.';
         case 'draw_when_damaged': return 'If my Active takes attack damage, I can draw more cards.';
@@ -23674,6 +23717,21 @@
       game.pendingCheckup.promotions = promotionOrder.filter(side => !player(side).active && player(side).bench.length > 0);
       return advanceCheckupPromotions();
     }
+    function resolveEndTurnHandCheck(side) {
+      const p=player(side), check=p.endTurnHandCheck;
+      if (!check) return;
+      delete p.endTurnHandCheck;
+      if (check.turn!==game.turnNumber) return;
+      const count=p.hand.length;
+      if (count<check.threshold) {
+        logEvent(`${check.source} — ${p.name} kept their hand at turn end (${count} of ${check.threshold} cards).`);
+        return;
+      }
+      const discarded=p.hand.splice(0);
+      p.discard.push(...discarded);
+      for (const card of discarded) queueCardMovement(side,card,'discard',null,'hand',check.source);
+      logEvent(`${check.source} — ${p.name} discarded all ${count} cards from hand at turn end.`);
+    }
     async function endTurn(reason = null) {
       if (typeof coinPresentationPending !== 'undefined' && coinPresentationPending) return;
       if (!game || game.phase !== 'play' || controlSide !== game.turn) return;
@@ -23692,6 +23750,8 @@
         return;
       }
       const endingSide = game.turn;
+      // Attack Prizes are already in hand. Checkup Knock Outs happen after this check.
+      if (player(endingSide).endTurnHandCheck) resolveEndTurnHandCheck(endingSide);
       const endingActive = player(endingSide).active;
       if (endingActive) for (const tool of endingActive.tools || []) {
         const effect = toolEffectRuleFor(tool)?.effect;
