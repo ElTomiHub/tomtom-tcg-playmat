@@ -30,7 +30,7 @@ html[data-hub-page="menu"] #hubTitle b { font-weight:680; }
 html[data-hub-ui] .hub-cover { position:relative; flex:none; display:grid; place-items:center; width:var(--cover,120px); aspect-ratio:63/88; box-sizing:border-box; overflow:hidden; border-radius:calc(var(--cover,120px)*.052); background:linear-gradient(170deg,color-mix(in srgb,var(--deck) 60%,#000),var(--deck)); box-shadow:0 .5px 0 1px rgb(255 255 255 / .16),0 calc(var(--cover,120px)*.05) calc(var(--cover,120px)*.12) rgb(6 12 30 / .42); }
 html[data-hub-ui] .hub-cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 html[data-hub-ui] .hub-cover .hub-symbol { position:static; width:52%; height:52%; color:rgb(255 255 255 / .85); }
-html[data-hub-ui] .hub-cover.back { border:1px solid #e9c76a; background:url("card-back.svg") center/cover; }
+html[data-hub-ui] .hub-cover.back { border:1px solid #e9c76a; background:url("card-back.svg?v=2") center/cover; }
 
 /* ---------- Play ---------- */
 html[data-hub-ui] #hubPlay { display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
@@ -332,7 +332,7 @@ html[data-hub-ui] #matchLayout #playmatPanel .empty-slot { border:1.5px dashed v
 html[data-hub-ui] #matchLayout #playmatPanel .battle-center { background:none; box-shadow:none; }
 html[data-hub-ui] #matchLayout #playmatPanel .battle-center::before,html[data-hub-ui] #matchLayout #playmatPanel .battle-center::after { content:none; }
 /* Real card backs */
-html[data-hub-ui] #matchLayout #playmatPanel .player-row .deck-pile-back,html[data-hub-ui] #matchLayout #playmatPanel .hidden-hand-back,html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-slot:not(.taken,.revealed-prize),html[data-hub-ui] #matchLayout #playmatPanel .face-down-card { background:url("card-back.svg") center/100% 100% no-repeat !important; border:0 !important; }
+html[data-hub-ui] #matchLayout #playmatPanel .player-row .deck-pile-back,html[data-hub-ui] #matchLayout #playmatPanel .hidden-hand-back,html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-slot:not(.taken,.revealed-prize),html[data-hub-ui] #matchLayout #playmatPanel .face-down-card { background:url("card-back.svg?v=2") center/100% 100% no-repeat !important; border:0 !important; }
 html[data-hub-ui] #matchLayout #playmatPanel .player-row .deck-pile-back::before,html[data-hub-ui] #matchLayout #playmatPanel .player-row .deck-pile-back::after,html[data-hub-ui] #matchLayout #playmatPanel .hidden-hand-back::before,html[data-hub-ui] #matchLayout #playmatPanel .hidden-hand-back::after,html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-slot:not(.taken,.revealed-prize)::before,html[data-hub-ui] #matchLayout #playmatPanel .player-row .prize-slot:not(.taken,.revealed-prize)::after,html[data-hub-ui] #matchLayout #playmatPanel .face-down-card::before,html[data-hub-ui] #matchLayout #playmatPanel .face-down-card::after { content:none !important; }
 html[data-hub-ui] #matchLayout #playmatPanel .face-down-card > * { display:none; }
 /* Turn, and what is still free this turn */

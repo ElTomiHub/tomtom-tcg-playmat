@@ -13,11 +13,12 @@
   <link rel="manifest" href="manifest.webmanifest?v=2">
   <script src="assets/hub-build.js?v=sv11b126-spd8-sp36-s10a46-mc760"></script>
   <link rel="stylesheet" href="playmat.css?v=hub43">
+  <link rel="stylesheet" href="assets/battle-fx.css?v=1">
   <link rel="stylesheet" href="assets/hub-theme.css?v=7">
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
   <link rel="stylesheet" href="assets/hub-redesign.css?v=7">
   <link rel="stylesheet" href="assets/hub-pages.css?v=6">
-  <link rel="stylesheet" href="assets/hub-v3.css?v=13">
+  <link rel="stylesheet" href="assets/hub-v3.css?v=14">
   <script id="hubUiMode">if(!/[?&]duel=/.test(location.search))document.documentElement.setAttribute('data-hub-ui','2')</script>
   <script src="assets/hub-mood.js?v=6"></script>
 </head>
@@ -15409,7 +15410,7 @@
       try {
         if (!playmatEffectsEnabled || document.hidden) return;
         const batch = playmatEffectBatches.at(-1);
-        const isBattleEffect = item => stagedHandArrivals.has(item) || ['attack','ability','damage','attack-feedback','knockout','prize','promotion','victory'].includes(item.kind);
+        const isBattleEffect = item => stagedHandArrivals.has(item) || ['attack','ability','damage','condition','attack-feedback','knockout','prize','promotion','victory'].includes(item.kind);
         if (batch) { if (batch.length < 40 || isBattleEffect(effect)) batch.push(effect); return; }
         if (playmatEffectQueue.length >= 20) {
           const index = playmatEffectQueue.findIndex(item => !isBattleEffect(item));
@@ -15767,10 +15768,23 @@
       queuePlaymatEffect({kind:'attack-feedback',side,cardId:pokemon?.id,
         point:playmatPointFor(side,pokemon),label,detail});
     }
-    function queueAttackVisualEffect(side, pokemon, attack, target, noImpact = false) {
+    function queueAttackVisualEffect(side, pokemon, attack, target, noImpact = false, info = null) {
       try {
         const element = normalizedEnergyType(pokemon.meta?.types?.[0] || 'Colorless');
-        queuePlaymatEffect({ kind: 'attack', side, name: pokemon.name, attack: attack.name, element, cardId:pokemon.id, targetId:noImpact ? null : target?.id, from: playmatPointFor(side, pokemon), point: noImpact ? null : playmatPointFor(oppositeSide(side), target) });
+        const aim = playmatPointFor(oppositeSide(side), target);
+        // Without damage there is nothing to hit: battle-fx.js then shows what the attack does.
+        const strikes = !noImpact && !(info && !(info.damage > 0));
+        const against = list => (list || []).some(item => normalizedEnergyType(item.type) === element);
+        queuePlaymatEffect({ kind: 'attack', side, name: pokemon.name, attack: attack.name, element, cardId:pokemon.id, targetId:strikes ? target?.id : null,
+          from: playmatPointFor(side, pokemon), point: strikes ? aim : null, aim, image: imageFor(pokemon), missed: noImpact, text: attack.effect,
+          effectType: info?.type, damage: info?.damage, weak: against(target?.meta?.weaknesses), resists: against(target?.meta?.resistances) });
+      } catch { /* Optional decoration. */ }
+    }
+    function queueConditionVisualEffect(pokemon, condition) {
+      try {
+        // Only for a Pokémon on the real board, during a move: never for a simulated one.
+        const side = playmatEffectBatches.length ? ['you','codex'].find(side => player(side)?.active === pokemon) : null;
+        if (side) queuePlaymatEffect({kind:'condition', side, cardId:pokemon.id, name:pokemon.name, condition, point:playmatPointFor(side,pokemon)});
       } catch { /* Optional decoration. */ }
     }
     function playmatEffectTheme(element) {
@@ -15945,7 +15959,7 @@
     }
     // Standard and Fast durations. Reduced motion has its own short text-only beats.
     const playmatEffectTiming = {
-      coin:[1350,650], attack:[1500,490], damage:[500,220], ability:[1300,270], 'attack-feedback':[1250,250],
+      coin:[1350,650], attack:[1500,490], damage:[500,220], ability:[1300,270], 'attack-feedback':[1250,250], condition:[950,260], heal:[850,260],
       'card-move':[440,235], 'zone-move':[425,225], promotion:[650,250], shuffle:[350,175],
       revealed:[1350,320], played:[1500,360], prize:[750,290], knockout:[1400,500], victory:[1700,800]
     };
@@ -16137,6 +16151,7 @@
       const exclusive = ['asleep','paralyzed','confused'];
       pokemon.conditions = [...(pokemon.conditions || []).filter(item => item.type !== condition.type &&
         !(exclusive.includes(condition.type) && exclusive.includes(item.type))), condition];
+      if (typeof queueConditionVisualEffect === 'function') queueConditionVisualEffect(pokemon, condition.type);
       return true;
     }
     function clearGrowlForPokemon(pokemonId) {
@@ -18118,7 +18133,7 @@
         if (typeof recordMatchActivity === 'function') recordMatchActivity('attack', side, attacker);
         const missed = !option.manual && damage === 0 &&
           ['assault_gate','lunatone_cosmo_beam','coin_damage','coin_until_tails_damage'].includes(effect?.type);
-        if (typeof queueAttackVisualEffect === 'function') queueAttackVisualEffect(side, attacker, option.attack, manualTarget || choices.target || target, missed);
+        if (typeof queueAttackVisualEffect === 'function') queueAttackVisualEffect(side, attacker, option.attack, manualTarget || choices.target || target, missed, {damage, type:effect?.type});
         if (missed && typeof queueAttackFeedback === 'function') {
           const prerequisite = effect.type === 'assault_gate' || effect.type === 'lunatone_cosmo_beam';
           queueAttackFeedback(side,attacker,prerequisite ? 'No effect' : 'No damage',
@@ -26470,6 +26485,7 @@
   <script src="assets/hub-collection.js?v=1"></script>
   <script src="assets/hub-nav.js?v=6"></script>
   <script src="assets/hub-stadium.js?v=8"></script>
+  <script src="assets/battle-fx.js?v=1"></script>
   <script src="assets/hub-redesign.js?v=12"></script>
   <script src="assets/hub-pages.js?v=8"></script>
 </body>

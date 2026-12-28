@@ -1,0 +1,49 @@
+/* Attacks on the playmat (battle-fx.js). Only transform and opacity move, and only while an effect plays. */
+.bfx { --t:var(--fx-duration,1500ms); }
+.bfx-lane { position:absolute; overflow:hidden; }
+.bfx-banner { --from:-70%; position:absolute; left:-4%; top:66%; box-sizing:border-box; display:flex; align-items:stretch; width:108%; height:112px; margin-top:-56px; padding:0 6%; rotate:-2.5deg; color:#fff;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--fx-color) 58%,#18233f),#18233f 42%,#18233f); border-block:3px solid var(--fx-color); box-shadow:0 12px 30px rgb(8 14 34 / .45); animation:bfx-banner var(--t) both; }
+.bfx-banner[data-side="you"] { --from:70%; flex-direction:row-reverse; background:linear-gradient(270deg,color-mix(in srgb,var(--fx-color) 58%,#18233f),#18233f 42%,#18233f); }
+.bfx-art { flex:none; display:grid; place-items:center; width:210px; overflow:hidden; clip-path:polygon(0 0,100% 0,86% 100%,0 100%); background:var(--fx-color); color:#18233f; } .bfx-banner[data-side="you"] .bfx-art { clip-path:polygon(14% 0,100% 0,100% 100%,0 100%); }
+.bfx-art img { width:100%; height:100%; object-fit:cover; object-position:50% 21%; animation:bfx-art var(--t) ease-out both; } .bfx-art .bfx-symbol { width:64px; height:64px; }
+.bfx-name { flex:1; min-width:0; display:grid; align-content:center; gap:3px; padding:0 26px; } .bfx-banner[data-side="you"] .bfx-name { justify-items:end; text-align:right; }
+.bfx-name small { display:flex; align-items:center; gap:7px; max-width:100%; font-size:15px; font-weight:600; color:color-mix(in srgb,var(--fx-color) 72%,#fff); white-space:nowrap; }
+.bfx-name strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(24px,3vw,42px); font-weight:780; font-stretch:114%; line-height:1.12; }
+.bfx-symbol { flex:none; width:19px; height:19px; fill:currentColor; }
+.bfx-sign { fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.bfx-out { flex:none; display:grid; align-content:center; justify-items:center; min-width:150px; line-height:1; animation:bfx-pop var(--t) both; }
+.bfx-out b { font-size:58px; font-weight:800; font-stretch:112%; font-variant-numeric:tabular-nums; } .bfx-out small { margin-top:4px; padding:3px 10px; border-radius:9px; font-size:13.5px; font-weight:650; white-space:nowrap; color:color-mix(in srgb,var(--fx-color) 60%,#fff); }
+.bfx-out[data-strong] small { background:var(--fx-color); color:#18233f; }
+.bfx-out.does { gap:5px; color:var(--fx-color); animation-name:bfx-does; } .bfx-out > svg { width:38px; height:38px; }
+
+.bfx-beam { position:absolute; width:var(--bolt-length); height:18px; margin-top:-9px; transform:rotate(var(--bolt-angle)); transform-origin:left center; }
+.bfx-beam b { display:block; height:100%; border-radius:9px; background:linear-gradient(90deg,transparent,var(--fx-color) 55%,#fff); transform-origin:left center; animation:bfx-beam calc(var(--t) * .3) calc(var(--t) * .4) ease-in both; }
+.bfx-ring,.bfx-wave { position:absolute; width:130px; height:130px; margin:-65px; box-sizing:border-box; border:4px solid var(--fx-color); border-radius:50%; background:radial-gradient(circle,color-mix(in srgb,var(--fx-color) 45%,transparent),transparent 68%); animation:bfx-ring calc(var(--t) * .42) calc(var(--t) * .24) ease-out both; } .bfx-ring.late { animation-delay:calc(var(--t) * .56); }
+.bfx-wave { background:none; animation:bfx-wave calc(var(--t) * .4) calc(var(--t) * (.26 + var(--i) * .13)) ease-in both; } .bfx-wave.out { animation:bfx-ring calc(var(--t) * .55) calc(var(--t) * var(--i) * .18) ease-out both; }
+.bfx-cards { position:absolute; } .bfx-cards i { position:absolute; width:56px; height:78px; margin:-39px -28px; border-radius:5px; animation:bfx-card calc(var(--t) * .62) calc(var(--t) * (.24 + var(--i) * .02)) both; }
+.bfx-token { position:absolute; display:grid; place-items:center; width:58px; height:58px; margin:-29px; border-radius:50%; background:var(--fx-color); color:#18233f; animation:bfx-token calc(var(--t) * .56) calc(var(--t) * .34) both; } .bfx-token .bfx-sign { width:34px; height:34px; } .bfx-token.fade { background:#56617f; color:#fff; }
+.bfx-orb { position:absolute; display:grid; place-items:center; width:40px; height:40px; margin:-20px; border-radius:50%; background:var(--fx-color); color:#18233f; animation:bfx-orb calc(var(--t) * .36) calc(var(--t) * (.26 + var(--i) * .09)) ease-in-out both; } .bfx-orb .bfx-symbol { width:24px; height:24px; }
+.bfx-rise { position:absolute; width:26px; height:26px; margin:-13px; color:var(--fx-color); animation:bfx-rise calc(var(--t) * .5) calc(var(--t) * (.34 + var(--i) * var(--i) * .03)) ease-out both; } .bfx-rise .bfx-sign { width:100%; height:100%; stroke-width:3; }
+.bfx-chip { position:absolute; display:flex; align-items:center; gap:8px; translate:-50% -50%; padding:8px 16px 8px 12px; border-radius:20px; background:var(--fx-color); color:#18233f; font-size:20px; font-weight:760; line-height:1.1; white-space:nowrap; box-shadow:0 6px 18px rgb(8 14 34 / .4); animation:bfx-chip var(--t) both; } .bfx-chip .bfx-sign { width:24px; height:24px; }
+
+@keyframes bfx-banner { 0% { transform:translateX(var(--from)); opacity:0; } 15% { transform:none; opacity:1; } 88% { transform:none; opacity:1; } 100% { transform:none; opacity:0; } }
+@keyframes bfx-art { from { transform:scale(1.18); } to { transform:scale(1.02); } }
+@keyframes bfx-pop { 0%,60% { transform:scale(1.7); opacity:0; } 69%,100% { transform:none; opacity:1; } }
+@keyframes bfx-does { 0%,18% { transform:translateY(10px); opacity:0; } 32%,100% { transform:none; opacity:1; } }
+@keyframes bfx-beam { 0% { transform:scaleX(0); opacity:1; } 62% { transform:scaleX(1); opacity:1; } 100% { transform:scaleX(1); opacity:0; } }
+@keyframes bfx-ring { from { transform:scale(.35); opacity:.95; } to { transform:scale(1.5); opacity:0; } }
+@keyframes bfx-wave { 0% { transform:scale(1.7); opacity:0; } 35% { opacity:.95; } 100% { transform:scale(.45); opacity:0; } }
+@keyframes bfx-card { 0% { transform:none; opacity:0; } 35%,75% { transform:translate(calc(var(--i) * 34px),calc(-26px + var(--i) * var(--i) * 5px)) rotate(calc(var(--i) * 11deg)); opacity:1; } 100% { transform:translateY(-8px); opacity:0; } }
+@keyframes bfx-token { 0% { transform:scale(.4); opacity:0; } 25%,75% { transform:none; opacity:1; } 100% { transform:scale(1.1); opacity:0; } }
+@keyframes bfx-orb { 0% { transform:scale(.4); opacity:0; } 25% { transform:translateY(-22px); opacity:1; } 88% { transform:translate(var(--travel-x),var(--travel-y)); opacity:1; } 100% { transform:translate(var(--travel-x),var(--travel-y)) scale(.4); opacity:0; } }
+@keyframes bfx-rise { 0% { transform:translate(calc(var(--i) * 24px),44px) scale(.6); opacity:0; } 30%,65% { opacity:1; } 100% { transform:translate(calc(var(--i) * 24px),-62px); opacity:0; } }
+@keyframes bfx-chip { 0% { transform:scale(.6); opacity:0; } 18%,78% { transform:none; opacity:1; } 100% { transform:translateY(-14px); opacity:0; } }
+
+@media (max-width:1009px) {
+  .bfx-banner { height:82px; margin-top:-41px; } .bfx-art { width:92px; } .bfx-name { padding:0 8px; } .bfx-name small { font-size:12.5px; } .bfx-name strong { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; font-size:20px; font-stretch:104%; line-height:1.08; }
+  .bfx-out { min-width:74px; } .bfx-out b { font-size:38px; } .bfx-out small { max-width:92px; padding:2px 6px; font-size:12px; white-space:normal; text-align:center; } .bfx-out > svg { width:28px; height:28px; }
+  .bfx-ring,.bfx-wave { width:92px; height:92px; margin:-46px; } .bfx-cards i { width:38px; height:53px; margin:-26px -19px; } .bfx-token { width:44px; height:44px; margin:-22px; } .bfx-token .bfx-sign { width:26px; height:26px; } .bfx-chip { font-size:16px; }
+}
+
+/* The same card back as the piles */
+html[data-hub-ui] #playmatEffects .face-down-card { border:0; background:url("card-back.svg?v=2") center/100% 100% no-repeat; } html[data-hub-ui] #playmatEffects .face-down-card::before { content:none; }
