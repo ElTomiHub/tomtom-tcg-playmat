@@ -291,18 +291,47 @@
     notify:() => collectionChannel?.postMessage('changed')});
   let collectionRaw, collectionSync;
 
+  // The message after an action. It leaves by itself (later when it offers Undo, never for an error), waits while it is
+  // pointed at, and can be closed. It floats in the free space of the header, or at the bottom of the screen.
+  let noticeTimer, noticeStay = 0;
+  const noticeWait = () => { clearTimeout(noticeTimer); if (noticeStay) noticeTimer = setTimeout(()=>say(''),noticeStay); };
+  function placeNotice() {
+    const box = el('notice'), tabs = document.querySelector('nav [data-view]')?.closest('nav')?.getBoundingClientRect();
+    const share = el('shareLibrary').getBoundingClientRect(), add = el('addCard').getBoundingClientRect(), page = document.documentElement.clientWidth;
+    const room = tabs && share.width && Math.abs(share.top-tabs.top) < 40 ? share.left-tabs.right-28 : 0, floating = getComputedStyle(el('addCard').parentElement).position === 'fixed';
+    box.dataset.place = room >= 280 ? 'top' : 'bottom';
+    box.style.right = room >= 280 ? Math.round(page-share.left+14)+'px' : '';
+    box.style.maxWidth = room >= 280 ? Math.round(room)+'px' : '';
+    box.style.bottom = room < 280 && floating && add.height ? Math.round(innerHeight-add.top+12)+'px' : '';
+  }
+  function say(text, {undo = null, error = false} = {}) {
+    const box = el('notice');
+    clearTimeout(noticeTimer);
+    noticeStay = !text || error ? 0 : undo ? 8000 : 4000;
+    if (!text) { box.replaceChildren(); return; }
+    const close = button('×',()=>say(''));
+    close.className = 'close-notice'; close.setAttribute('aria-label','Close this message');
+    box.replaceChildren(node('span',text),...(undo ? [button('Undo',undo)] : []),close);
+    box.toggleAttribute('data-error',error);
+    placeNotice();
+    noticeWait();
+  }
+  for (const type of ['pointerenter','focusin']) el('notice')?.addEventListener(type,()=>clearTimeout(noticeTimer));
+  for (const type of ['pointerleave','focusout']) el('notice')?.addEventListener(type,noticeWait);
+  globalThis.addEventListener?.('resize',()=>{ if (el('notice')?.childElementCount) placeNotice(); });
+
   async function refreshCollection() {
     try {
       const current = await collectionStore.read();
       if (current.raw === collectionRaw) return false;
       collectionRaw = current.raw;
       data = normalizeSavedVariants(current.collection);
-      if (damagedStorage) el('notice').textContent = '';
+      if (damagedStorage) say('');
       damagedStorage = false;
       return true;
     } catch {
       damagedStorage = true;
-      el('notice').textContent = 'Saved collection could not be read. This page is in read-only mode.';
+      say('Saved collection could not be read. This page is in read-only mode.',{error:true});
       return false;
     }
   }
@@ -652,8 +681,8 @@
       await save({...data,preferences:[...data.preferences,{id:'wanted:'+crypto.randomUUID(),pokemonId:entry.id,pokemonKey:entry.key,name:entryName(entry),set:'',number:'',
         variant:'any-variant',image:'',cardType:'Pokémon',category:'Pokédex',quantity:1,createdAt:new Date().toISOString()}]});
       if (split()) renderPane(); else render();
-      el('notice').textContent = entryName(entry)+' added to your Wanted List.';
-    } catch (error) { el('notice').textContent = 'Could not update the Wanted List. '+error.message; }
+      say(entryName(entry)+' added to your Wanted List.');
+    } catch (error) { say('Could not update the Wanted List. '+error.message,{error:true}); }
   }
 
   function renderSpeciesDetails(entry, copies, preferredId, container = el('results')) {
@@ -722,8 +751,8 @@
           await save({...data,preferences:chooseFeaturedCard(data.preferences,entry.key,card.id)});
           render();
           (split() ? el('speciesPane') : el('results')).querySelector('.featured-print button')?.focus({preventScroll:true});
-          el('notice').textContent = 'Featured card updated.';
-        } catch (error) { el('notice').textContent = 'Could not update the featured card. ' + error.message; }
+          say('Featured card updated.');
+        } catch (error) { say('Could not update the featured card. ' + error.message,{error:true}); }
       }}));
     }
     shelf.append(grid);
@@ -1075,7 +1104,7 @@
       categoryDialog.close();
       groupedSpecial = true;
       render();
-      el('notice').textContent = 'Category order saved.';
+      say('Category order saved.');
     } catch (error) {
       el('categoryStatus').textContent = 'Could not save category order. '+error.message;
     } finally { categoryForm.inert = false; }
@@ -1129,7 +1158,7 @@
       await save({...data,preferences:[...data.preferences.filter(row=>row.id!==specialOrderId),{id:specialOrderId,order}]});
       render();
       [...el('results').querySelectorAll('.special-card')].find(card=>card.dataset.cardId===id)?.querySelector('button')?.focus({preventScroll:true});
-    } catch (error) { el('notice').textContent = error.message; }
+    } catch (error) { say(error.message,{error:true}); }
   }
 
   // A wanted card that was found moves into the collection. Without a full print, the editor opens first.
@@ -1148,13 +1177,12 @@
     try {
       await save({...data,...(forDeck ? {} : {[destination]:[...data[destination],card]}),preferences:withoutWish(wish.id)});
       render();
-      const notice = el('notice'); notice.textContent = forDeck ? wish.name+' ticked off your Wanted List. ' : wish.name+' moved to your '+(destination==='cards' ? 'Pokédex. ' : 'Special Collection. ');
-      notice.append(button('Undo',async ()=>{
+      say(forDeck ? wish.name+' ticked off your Wanted List.' : wish.name+' moved to your '+(destination==='cards' ? 'Pokédex.' : 'Special Collection.'),{undo:async ()=>{
         const current = forDeck ? data : deletePokedexCard(data,destination,card.id), original = before.preferences.find(item=>item.id===wish.id);
-        try { await save({...current,preferences:current.preferences.map(item=>item.id===wish.id ? original : item)}); render(); notice.textContent = wish.name+' is back on your Wanted List.'; }
-        catch (error) { notice.textContent = 'Could not undo. '+error.message; }
-      }));
-    } catch (error) { el('notice').textContent = 'Could not move the card. '+error.message; }
+        try { await save({...current,preferences:current.preferences.map(item=>item.id===wish.id ? original : item)}); render(); say(wish.name+' is back on your Wanted List.'); }
+        catch (error) { say('Could not undo. '+error.message,{error:true}); }
+      }});
+    } catch (error) { say('Could not move the card. '+error.message,{error:true}); }
   }
   // One copy found at a time: the entry leaves the list with the last copy.
   const withoutWish = (id,rows = data.preferences) => rows.map(item=>item.id!==id ? item : item.quantity>1 ? {...item,quantity:item.quantity-1} : {id,removed:true});
@@ -1639,7 +1667,7 @@
       const kept = !wanted && wishId ? withoutWish(wishId,preferences) : preferences;
       await save(wanted ? {...data,preferences:updated} : {...data,[type]:updated,preferences:kept});
       el('editor').close();
-      el('notice').textContent = wanted ? 'Wanted List updated.' : makeFeatured ? 'Card saved and set as featured.' : 'Card saved in this browser.';
+      say(wanted ? 'Wanted List updated.' : makeFeatured ? 'Card saved and set as featured.' : 'Card saved in this browser.');
       render();
       if (another) {
         const saved = title(updated[updated.length-1]);
@@ -1673,7 +1701,7 @@
       if (next !== data) await save(next);
       el('editor').close();
       render();
-      el('notice').textContent = '';
+      say('');
     } catch (error) {
       el('editorStatus').textContent = 'Could not delete the card. ' + error.message;
     } finally { confirm.disabled = false; }
@@ -1728,7 +1756,7 @@
   async function copyCollectionText(text,heading,confirmation) {
     try {
       await navigator.clipboard.writeText(text);
-      el('notice').textContent=confirmation;
+      say(confirmation);
     } catch {
       el('copyHeading').textContent=heading;
       el('copyText').value=text;
@@ -1739,7 +1767,7 @@
   el('copyMissing').addEventListener('click',()=>{
     const collected=new Set(data.cards.map(card=>catalogEntry(card).key));
     const missing=catalog.filter(entry=>!collected.has(entry.key));
-    if (!missing.length) { el('notice').textContent='Every Pokémon and regional form is collected.'; return; }
+    if (!missing.length) { say('Every Pokémon and regional form is collected.'); return; }
     void copyCollectionText(missing.map(entry=>dexLabel(entry.id)+' '+entryName(entry)).join('\n'),
       'Missing Pokémon','Copied '+missing.length+' missing Pokémon and forms.');
   });
