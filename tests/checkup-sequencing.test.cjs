@@ -115,6 +115,7 @@ function makeEngine({ endingSide = 'you', youActive, codexActive, youBench = [],
     engineFunction('checkupWinner'),
     engineFunction('advanceCheckupPromotions'),
     engineFunction('completePendingCheckupTransition'),
+    engineFunction('opposingPoisonBonus'),
     engineFunction('resolveBetweenTurns'),
     engineFunction('endTurn'),
     engineFunction('promoteSelected')
