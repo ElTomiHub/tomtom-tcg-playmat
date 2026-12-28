@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
   <link rel="stylesheet" href="assets/hub-redesign.css?v=6">
   <link rel="stylesheet" href="assets/hub-pages.css?v=6">
-  <link rel="stylesheet" href="assets/hub-v3.css?v=11">
+  <link rel="stylesheet" href="assets/hub-v3.css?v=12">
   <script id="hubUiMode">if(!/[?&]duel=/.test(location.search))document.documentElement.setAttribute('data-hub-ui','2')</script>
   <script src="assets/hub-mood.js?v=6"></script>
 </head>
@@ -24300,7 +24300,7 @@
           (side === turnSide ? 'Took ' : PLAYER_NAMES[side] + ' took ') + count + (count === 1 ? ' Prize' : ' Prizes'));
         if (!results.length && knockouts) results.push(knockouts + (knockouts === 1 ? ' Knock Out' : ' Knock Outs'));
         const open = logTurnOpenChoices.get(key) ?? index === 0;
-        const list = moves.map(item => `<div class="log-item"><span>${escapeHtml(item.message)}${item.reference?.card ? `<br><button type="button" class="btn small log-inspect" data-history-index="${indexes.get(item)}">Inspect ${escapeHtml(item.reference.card.name)}</button>` : ''}</span>${item.reason ? `<details class="yami-why" ${openMoveReasons.has(item) ? 'open' : ''}><summary data-reason-index="${indexes.get(item)}">Why?</summary><p>${escapeHtml(item.reason)}</p></details>` : ''}</div>`).join('');
+        const list = moves.map(item => `<div class="log-item" data-entry="${indexes.get(item)}"><span>${escapeHtml(item.message)}${item.reference?.card ? `<br><button type="button" class="btn small log-inspect" data-history-index="${indexes.get(item)}">Inspect ${escapeHtml(item.reference.card.name)}</button>` : ''}</span>${item.reason ? `<details class="yami-why" ${openMoveReasons.has(item) ? 'open' : ''}><summary data-reason-index="${indexes.get(item)}">Why?</summary><p>${escapeHtml(item.reason)}</p></details>` : ''}</div>`).join('');
         return `<details class="log-turn" data-log-turn-group="${key}"${open ? ' open' : ''}><summary data-log-turn="${key}"><strong>${escapeHtml(title)}${results.length ? ` <span class="log-turn-outcome">· ${escapeHtml(results.join(' · '))}</span>` : ''}</strong><small>${moves.length} ${moves.length === 1 ? 'move' : 'moves'}</small></summary><div class="log-turn-moves">${list}</div></details>`;
       }).join('') : '<div class="empty-log">Moves will be recorded here.</div>';
       const nextAnchor = anchor && [...log.querySelectorAll('[data-log-turn-group]')].find(group => group.dataset.logTurnGroup === anchor.dataset.logTurnGroup);
@@ -26427,7 +26427,7 @@
   <script src="assets/hub-collection.js?v=1"></script>
   <script src="assets/hub-nav.js?v=6"></script>
   <script src="assets/hub-stadium.js?v=8"></script>
-  <script src="assets/hub-redesign.js?v=10"></script>
+  <script src="assets/hub-redesign.js?v=11"></script>
   <script src="assets/hub-pages.js?v=8"></script>
 </body>
 </html>

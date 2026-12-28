@@ -317,7 +317,33 @@
       if (text) { const rest = text.splitText(text.data.indexOf(name)); rest.data = rest.data.slice(name.length); rest.before(link); button.remove(); }
       else button.replaceWith(' ', link);
     }
+    for (const group of document.querySelectorAll('.log-turn:not([data-side])')) dressTurn(group);
   });
+  // Each move gets the picture of its card, or a small sign for what happened. The player is in the title of the turn, so not repeated.
+  const LOG_SIGNS = {ko:'<path d="M12 2.5l2.6 5.6 6-1.2-3 5.4 4 4.6-6.1.5L12 22l-3.5-4.6-6.1-.5 4-4.6-3-5.4 6 1.2z"/>', prize:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4.5 3.5 5M17 6h3c0 3-1 4.5-3.5 5M12 14v4M8 20h8"/>',
+    attack:'<path d="M5 19L19 5M14 5h5v5M5 14l5 5"/>', energy:'<path d="M13 3L6 13h5l-1 8 8-11h-5z"/>', evolve:'<path d="M12 20V5M6 11l6-6 6 6"/>', draw:'<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M12 9v6M9 12h6"/>', switch:'<path d="M4 9h14l-4-4M20 15H6l4 4"/>',
+    heal:'<path d="M12 6v12M6 12h12"/>', coin:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8"/>', end:'<path d="M7 5v14M7 6h10l-2 3.5 2 3.5H7"/>', other:'<circle cx="12" cy="12" r="2.5"/>'};
+  const logKind = (text, outcome) => outcome?.knockout || /Knocked Out/.test(text) ? 'ko' : outcome?.prizes || /took .*Prize/.test(text) ? 'prize' : /evolv/i.test(text) ? 'evolve' : /ended (its|their|the) turn/.test(text) ? 'end' : /\bheal/i.test(text) ? 'heal' : /\bdamage\b/.test(text) ? 'attack'
+    : /\b(heads|tails|flip)/.test(text) ? 'coin' : /Energy attached|attached .*Energy/.test(text) ? 'energy' : /promoted|switched|retreat|Active Spot/i.test(text) ? 'switch' : /\bdr[ae]w/.test(text) ? 'draw' : 'other';
+  function dressTurn(group) {
+    const key = Number(group.dataset.logTurnGroup), side = key > 0 ? key % 2 ? game.firstPlayer : oppositeSide(game.firstPlayer) : 'none', name = player(side)?.name;
+    group.dataset.side = side || 'none';
+    const result = group.querySelector('.log-turn-outcome'); if (result) result.textContent = result.textContent.replace(/^· /, '');
+    for (const item of group.querySelectorAll('.log-item')) {
+      const entry = game.log[Number(item.dataset.entry)], line = item.querySelector(':scope > span'), first = line?.firstChild;
+      if (!entry || !line) continue;
+      const kind = item.dataset.kind = logKind(entry.message, entry.outcome), card = entry.reference?.card, source = card && imageFor(card);
+      let sign;
+      if (source) { sign = make('button', {type:'button', className:'log-sign log-card', tabIndex:-1}); sign.dataset.historyIndex = item.dataset.entry; sign.setAttribute('aria-hidden', 'true'); const art = make('img', {alt:'', loading:'lazy', decoding:'async'}); art.src = source; sign.append(art); }
+      else { sign = make('i', {className:'log-sign'}); sign.setAttribute('aria-hidden', 'true'); sign.innerHTML = `<svg viewBox="0 0 24 24">${LOG_SIGNS[kind]}</svg>`; }
+      item.prepend(sign);
+      if (first?.nodeType !== 3) continue;
+      if (name && first.data.startsWith(name + ' ')) first.data = first.data.slice(name.length).replace(/^ (· )?/, '');
+      const what = /^([^:.]{3,26}): /.exec(first.data);
+      if (what) { first.data = first.data.slice(what[0].length); line.prepend(make('small', {}, what[1])); }
+      else first.data = first.data.replace(/^./, letter => letter.toUpperCase());
+    }
+  }
   el('matchActivityPanel').addEventListener('click', event => { if (event.target.closest('.log-card') && selected?.zone === 'history') readSelected(); });
 
   // The page closes the pop-up on pointerdown, so remember whether a hand card was waiting for a target.
@@ -342,7 +368,14 @@
      Everything here has a fixed place. Drawing happens on resize or a mood change, never during play. */
   const matPanel = el('playmatPanel'), field = el('matchField'), centre = el('battleCenter');
   const stadium = make('div', {id:'matStadium'}); stadium.setAttribute('aria-hidden', 'true'); for (const side of ['codex','you']) { const bar = make('i', {className:'turn-bar'}); bar.dataset.side = side; stadium.append(bar); } matPanel.prepend(stadium);
-  const plate = make('div', {id:'yamiPlate'}); plate.innerHTML = '<i class="face yami"></i><span><strong>Yami</strong><small></small></span>'; menuButton.after(plate);
+  // Yami's hand count, just under his cards. Toma's is just above his own.
+  const yamiCount = make('div', {id:'yamiHandCount'}); yamiCount.innerHTML = 'Yami’s hand <small></small>';
+  /* The log: Yami's words on one line, the moves, then his settings */
+  const activity = el('matchActivityPanel'), keyMoves = make('button', {type:'button', id:'keyMovesBtn', className:'btn small'}, 'Key moves'); keyMoves.setAttribute('aria-pressed', 'false');
+  keyMoves.title = 'Show only attacks, evolutions, Knock Outs and Prizes';
+  keyMoves.addEventListener('click', () => { const on = keyMoves.getAttribute('aria-pressed') !== 'true'; keyMoves.setAttribute('aria-pressed', on); el('moveLog').toggleAttribute('data-key', on); el('moveLog').scrollTop = 0; });
+  activity.querySelector('.side-heading-tools').prepend(keyMoves);
+  el('matchSummaryCard').before(activity.querySelector('.yami-dialogue')); activity.append(activity.querySelector('.chat-card'));
   // Right of the pitch: Yami's Prizes, End turn, Toma's Prizes.
   const pitchSide = make('div', {id:'pitchSide'}), scores = {};
   for (const [side, name] of [['codex','Yami'], ['you','Toma']]) { const box = scores[side] = make('div', {className:'prize-score'}); box.innerHTML = `<small>${name} prizes</small><b></b>`; box.dataset.side = side; box.setAttribute('role', 'status'); }
@@ -350,7 +383,7 @@
   lamps.innerHTML = [['energy','Energy'], ['supporter','Supporter'], ['retreat','Retreat']].map(([key, label]) => `<span data-lamp="${key}"><i></i>${label}</span>`).join('');
   const landmark = side => { const node = make('div', {className:'landmark'}); node.dataset.side = side; node.setAttribute('aria-hidden', 'true'); node.innerHTML = '<svg class="sculpture" viewBox="0 0 24 24"><use/></svg><span></span>'; return node; };
   const marks = {you:landmark('you'), codex:landmark('codex')};
-  pitchSide.append(scores.codex, pitchAction, scores.you); field.append(pitchSide, marks.codex, marks.you);
+  pitchSide.append(scores.codex, pitchAction, scores.you); field.append(yamiCount, pitchSide, marks.codex, marks.you);
   /* A Trainer stays on the mat while its effect resolves, then goes to the discard pile. It only shows what the engine does. */
   const stages = {you:null, codex:null}, stageHome = {};
   for (const side of ['codex','you']) { stageHome[side] = make('div', {className:'played-spot'}); stageHome[side].dataset.side = side; centre.append(stageHome[side]); }
@@ -412,7 +445,7 @@
   // End turn sits beside the pitch, and the turn's free actions beside the turn itself, when there is room.
   const roomy = window.matchMedia('(min-width:1200px) and (min-height:571px)'), buttons = document.querySelector('.action-buttons'), turnControls = [el('openingMulliganBtn'), el('finishSetupBtn'), document.querySelector('.end-turn-group')];
   const wide = window.matchMedia('(min-width:1421px) and (min-height:571px)'), header = document.querySelector('#playmatPanel .arena-header');
-  const placeTurnControls = () => { (roomy.matches ? pitchAction : buttons).append(...turnControls); (wide.matches ? header : matPanel).append(lamps); };
+  const placeTurnControls = () => { (roomy.matches ? pitchAction : buttons).append(...turnControls); (wide.matches ? header : matPanel).append(lamps); if (wide.matches) matPanel.append(el('handTitle')); else document.querySelector('.hand-head').prepend(el('handTitle')); };
   for (const query of [roomy, wide]) query.addEventListener('change', placeTurnControls); placeTurnControls();
   let tableKey = '';
   const drawTable = () => {
@@ -436,7 +469,7 @@
       set(scores[side].lastChild, (p.prizes || []).filter(Boolean).length);
     }
     const names = ['you','codex'].map(side => registeredDecks.find(item => item.id === game.deckIds?.[side])?.name).filter(Boolean).join(' vs ').replace(/\[\w\] ?/g, ''); if (el('playmatTurnStatus').dataset.idle !== names) el('playmatTurnStatus').dataset.idle = names;
-    const hand = player('codex').hand.length; set(plate.querySelector('small'), hand + (hand === 1 ? ' card in hand' : ' cards in hand'));
+    const hand = player('codex').hand.length; set(yamiCount.querySelector('small'), hand + (hand === 1 ? ' card' : ' cards'));
     const me = player('you'), mine = game.phase === 'play' && game.turn === 'you', free = {energy:mine && !me.energyAttachedThisTurn, supporter:mine && !me.supporterPlayedThisTurn, retreat:mine && !me.retreatedThisTurn};
     for (const lamp of lamps.children) { const on = String(!!free[lamp.dataset.lamp]); if (lamp.dataset.on !== on) { lamp.dataset.on = on; lamp.setAttribute('aria-label', lamp.textContent + (on === 'true' ? ' still available' : ' not available')); } }
     markHand();
