@@ -224,8 +224,6 @@ test('Electric Streamer announces its Pokémon and Ability before its Energy mov
   assert.match(r.document.getElementById('playmatEffects').innerHTML,/fx-ability-caption/);
   assert.match(r.document.getElementById('playmatEffects').innerHTML,/Iono&#39;s Bellibolt ex used Electric Streamer!/);
   assert.doesNotMatch(r.document.getElementById('playmatEffects').innerHTML,/fx-impact|fx-spark|fx-trail/);
-  assert.match(r.document.getElementById('yamiSpeech').textContent,/Electric Streamer/);
-  assert.equal(r.document.getElementById('yamiPortrait').dataset.expression,'thinking');
   assert.equal(bell.energy.length,2);
   advance(r,timers);
   assert.equal(r.api.visualState().active.kind,'card-move');
@@ -243,7 +241,6 @@ test('cancelled and unsupported Abilities leave no announcement or reaction in t
     assert.equal(JSON.stringify(r.api.state().players),before);
     assert.equal(r.api.visualState().active,null);
     assert.equal(r.api.visualState().queued.length,0);
-    assert.match(r.document.getElementById('yamiSpeech').textContent,/on pause/);
   }
 });
 
@@ -263,7 +260,6 @@ test('switch announcements show outgoing Bench movement before the new Active an
   assert.deepEqual(JSON.parse(JSON.stringify(effects[outgoingMove].point)),{x:450,y:560});
   while(r.api.visualState().active.cardId!==outgoing.id)advance(r,timers);
   assert.match(r.document.getElementById('playmatEffects').innerHTML,/moved to the Bench!/);
-  assert.match(r.document.getElementById('yamiSpeech').textContent,/Rearranging/);
   advance(r,timers);
   assert.match(r.document.getElementById('playmatEffects').innerHTML,/moved to the Active Spot!/);
 });

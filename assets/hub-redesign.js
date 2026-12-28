@@ -370,12 +370,39 @@
   const stadium = make('div', {id:'matStadium'}); stadium.setAttribute('aria-hidden', 'true'); for (const side of ['codex','you']) { const bar = make('i', {className:'turn-bar'}); bar.dataset.side = side; stadium.append(bar); } matPanel.prepend(stadium);
   // Yami's hand count, just under his cards. Toma's is just above his own.
   const yamiCount = make('div', {id:'yamiHandCount'}); yamiCount.innerHTML = 'Yami’s hand <small></small>';
-  /* The log: Yami's words on one line, the moves, then his settings */
+  /* The log: the moves, then Yami's settings */
   const activity = el('matchActivityPanel'), keyMoves = make('button', {type:'button', id:'keyMovesBtn', className:'btn small'}, 'Key moves'); keyMoves.setAttribute('aria-pressed', 'false');
   keyMoves.title = 'Show only attacks, evolutions, Knock Outs and Prizes';
   keyMoves.addEventListener('click', () => { const on = keyMoves.getAttribute('aria-pressed') !== 'true'; keyMoves.setAttribute('aria-pressed', on); el('moveLog').toggleAttribute('data-key', on); el('moveLog').scrollTop = 0; });
   activity.querySelector('.side-heading-tools').prepend(keyMoves);
-  el('matchSummaryCard').before(activity.querySelector('.yami-dialogue')); activity.append(activity.querySelector('.chat-card'));
+  activity.append(activity.querySelector('.chat-card'));
+
+  /* ---- The end of a match: the result opens on the mat ---- */
+  const result = make('section', {id:'matchResult', hidden:true}), summaryCard = el('matchSummaryCard'), summaryActions = summaryCard.querySelector('.summary-card-actions');
+  result.setAttribute('role', 'dialog'); result.setAttribute('aria-labelledby', 'matchSummaryTitle'); result.append(summaryCard); matPanel.append(result);
+  const finalScore = make('div', {id:'resultScore'}); finalScore.setAttribute('aria-label', 'Prizes taken'); el('matchSummaryMeta').before(finalScore);
+  const seeMat = make('button', {type:'button', id:'seePlaymatBtn', className:'btn main'}, 'See the playmat'), toMenu = make('button', {type:'button', id:'resultMenuBtn', className:'btn main'}, 'Main menu');
+  const showResult = make('button', {type:'button', id:'showResultBtn', className:'btn primary', hidden:true}, 'Show result'); document.querySelector('.end-turn-group').append(showResult);
+  for (const id of ['revengeMatchBtn','matchCampaignBtn']) el(id).classList.add('primary', 'main'); el('viewMatchSummaryBtn').classList.remove('primary'); el('viewMatchSummaryBtn').textContent = 'Full summary';
+  summaryActions.prepend(el('revengeMatchBtn'), el('matchCampaignBtn'), seeMat, toMenu, make('i', {className:'break'}));
+  let resultMatch = null, resultOpen = false;
+  const placeResult = () => { const ready = !summaryCard.hidden; result.hidden = !ready || !resultOpen; showResult.hidden = !ready; };
+  seeMat.addEventListener('click', () => { resultOpen = false; placeResult(); showResult.focus({preventScroll:true}); });
+  showResult.addEventListener('click', () => { resultOpen = true; placeResult(); seeMat.focus({preventScroll:true}); });
+  toMenu.addEventListener('click', () => leave.click());
+  result.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); seeMat.click(); } });
+  wrap('renderMatchSummaryCard', () => {
+    if (game?.phase !== 'finished') resultMatch = null;
+    if (!summaryCard.hidden) {
+      const title = game.matchCancelled ? 'Match cancelled' : game.winner === 'you' ? 'Victory!' : game.winner === 'codex' ? 'Yami wins' : 'Draw', taken = side => Math.max(0, 6 - player(side).prizes.length);
+      const score = [['you','Toma'],['codex','Yami']].map(([side, name]) => `<span data-side="${side}">${name} took <b>${taken(side)}</b> ${taken(side) === 1 ? 'Prize' : 'Prizes'}</span>`).join('');
+      if (el('matchSummaryTitle').textContent !== title) el('matchSummaryTitle').textContent = title;
+      if (finalScore.dataset.score !== score) { finalScore.dataset.score = score; finalScore.innerHTML = score; }
+      const id = game.matchHistory?.id ?? 'match';
+      if (resultMatch !== id) { resultMatch = id; resultOpen = true; closeCardActionMenu(); if (layout.dataset.mobilePanel) setMobileMatchPanel(null); }
+    }
+    placeResult();
+  });
   // Right of the pitch: Yami's Prizes, End turn, Toma's Prizes.
   const pitchSide = make('div', {id:'pitchSide'}), scores = {};
   for (const [side, name] of [['codex','Yami'], ['you','Toma']]) { const box = scores[side] = make('div', {className:'prize-score'}); box.innerHTML = `<small>${name} prizes</small><b></b>`; box.dataset.side = side; box.setAttribute('role', 'status'); }

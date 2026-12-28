@@ -160,11 +160,10 @@ html[data-hub-ui] #matchLayout .ui-hp-track i { display:block; height:100%; widt
 html[data-hub-ui] #matchLayout .ui-hp + * .inspector-vital-row:first-child:has(.damage) { display:none; }
 
 html[data-hub-ui] #matchLayout .chat-card { margin:0; padding:10px 12px; border:0; border-radius:12px; background:var(--ui-panel-2); }
-html[data-hub-ui] #matchLayout .yami-portrait { width:84px; height:auto; }
-html[data-hub-ui] #matchLayout .yami-duelist { gap:12px; align-items:center; }
+
 html[data-hub-ui] #matchLayout .yami-speech { padding:0; border:0; background:none; font-size:14.5px; line-height:1.35; color:var(--ui-text); }
 html[data-hub-ui] #matchLayout .yami-speech::before,html[data-hub-ui] #matchLayout .yami-speech::after { content:none; }
-html[data-hub-ui] #matchLayout .yami-dialogue > strong { font-size:15px; color:var(--ui-text); }
+
 html[data-hub-ui] #matchLayout .local-ai-toggle { display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; min-height:44px; margin:0; padding:0; border:0; background:none; font-size:14.5px; }
 html[data-hub-ui] #matchLayout .local-ai-toggle strong { font-weight:400; font-size:14.5px; }
 html[data-hub-ui] #matchLayout .local-ai-toggle input { width:24px; height:24px; accent-color:var(--ui-gold); }
@@ -645,7 +644,7 @@ html[data-hub-ui] #matchLayout #playmatPanel .playmat-turn-status span { grid-ro
 /* Controls keep their place when Stamp is not offered */
 @media (orientation:portrait) { html[data-hub-ui] #matchLayout #playmatPanel .action-buttons:not(:has(:is(#finishSetupBtn,#openingMulliganBtn):not([hidden]))) #lineStamp[hidden] { display:inline-flex !important; visibility:hidden; } }
 /* Yami's lines have a fixed box, so the log under them stays still */
-html[data-hub-ui] #matchLayout #yamiSpeech { height:80px; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; line-height:20px; }
+
 html[data-hub-ui] #matchLayout :is(.log,#log,#matchLog) { scrollbar-gutter:stable; }
 /* The end of the match reveals cards without resizing the mat */
 @media (min-width:1010px) {
@@ -682,7 +681,7 @@ html[data-hub-ui] #revealSheet .reveal-cards button { padding:0; border:0; borde
 }
 @media (min-width:1010px) and (max-width:1100px) { html[data-hub-ui] #matchLayout:not(.app-hidden) { display:grid !important; padding:0; } html[data-hub-ui] #matchLayout[data-panel-mode="stacked"] #playmatPanel { height:100%; min-height:0; } }
 @media (max-width:1009px) and (orientation:portrait) { html[data-hub-ui] #matchLayout #playmatPanel .player-row.opponent:has(.revealed-hand) { grid-template-rows:auto auto; } }
-html[data-hub-ui] #matchLayout .yami-dialogue { height:104px; overflow:hidden; }
+
 @media (orientation:landscape) and (max-height:570px) { html[data-hub-ui] #matchLayout #playmatPanel .bench-grid { grid-auto-rows:minmax(0,1fr); grid-template-rows:repeat(5,minmax(0,1fr)); } html[data-hub-ui] #matchLayout #playmatPanel .bench-grid > * { flex:1 1 0 !important; min-height:0 !important; } }
 /* Sideways, the counters are close together: each one answers only to its own area. */
 @media (orientation:landscape) and (max-height:570px) { html[data-hub-ui] #matchLayout #playmatPanel button.pile-card::after { inset:0; } html[data-hub-ui] #matchLayout #playmatPanel .mobile-yami-hand:hover,html[data-hub-ui] #matchLayout #playmatPanel .side-prizes:hover { filter:brightness(1.08); } }

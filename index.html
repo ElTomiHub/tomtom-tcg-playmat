@@ -12,12 +12,12 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
   <script src="assets/hub-build.js?v=sv8a194-sv9a83"></script>
-  <link rel="stylesheet" href="playmat.css?v=hub42">
+  <link rel="stylesheet" href="playmat.css?v=hub43">
   <link rel="stylesheet" href="assets/hub-theme.css?v=7">
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
-  <link rel="stylesheet" href="assets/hub-redesign.css?v=6">
+  <link rel="stylesheet" href="assets/hub-redesign.css?v=7">
   <link rel="stylesheet" href="assets/hub-pages.css?v=6">
-  <link rel="stylesheet" href="assets/hub-v3.css?v=12">
+  <link rel="stylesheet" href="assets/hub-v3.css?v=13">
   <script id="hubUiMode">if(!/[?&]duel=/.test(location.search))document.documentElement.setAttribute('data-hub-ui','2')</script>
   <script src="assets/hub-mood.js?v=6"></script>
 </head>
@@ -316,56 +316,6 @@
       <aside id="matchActivityPanel" class="opponent-panel" aria-label="Chat and move history">
         <div class="side-panel-heading"><div><span class="panel-kicker">OPPONENT</span><h2>History &amp; chat</h2></div><button id="hideHistoryPanelBtn" class="btn small" type="button" aria-label="Hide history panel">Hide</button></div>
         <section class="chat-card" aria-label="Yami opponent">
-          <div class="yami-duelist">
-            <svg class="yami-portrait" id="yamiPortrait" data-expression="confident" viewBox="0 0 120 140" role="img" aria-label="Yami looks confident" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="60" cy="65" r="51" fill="#24264d"/>
-              <path d="M16 137q0-36 30-40h28q30 4 30 40" fill="#353768" stroke="#11152d" stroke-width="3"/>
-              <path d="m32 100 13 30 15-14 15 14 13-30-20 8H52Z" fill="#171c38" stroke="#cdb06b" stroke-width="2"/>
-              <path d="M49 88h22v21q-11 9-22 0Z" fill="#efbc92"/>
-              <path d="M27 57q-11-6-10 9t13 13m63-22q11-6 10 9T90 79" fill="#f7cfaa" stroke="#20213e" stroke-width="2"/>
-              <path d="M26 45q0-29 34-29t34 29v29q-3 28-34 31-31-3-34-31Z" fill="#f7cfaa" stroke="#20213e" stroke-width="3"/>
-              <path d="m22 65-9-26 12 2L18 20l23 6L53 5l12 17L91 7l-2 20 16 4-7 23-6 12-7-27-18 16 2-18-21 19 4-20-18 13-5 20Z" fill="#25203f" stroke="#11152d" stroke-width="3" stroke-linejoin="round"/>
-              <path d="m59 17 5 11-11 19 2-20-10 10Z" fill="#e5bd62"/>
-              <path d="m84 24-1 10-11 11 5-15Z" fill="#645399"/>
-              <path d="m59 75-3 5h5" fill="none" stroke="#c58f74" stroke-width="2" stroke-linecap="round"/>
-              <g class="yami-expression yami-confident">
-                <path d="m35 58 15 3m20-1 15-5" stroke="#282039" stroke-width="4" stroke-linecap="round"/>
-                <path d="M35 66q8-4 16 0v5H35Zm34 0q8-4 16-2v7H69Z" fill="#fff9e9"/>
-                <path d="M43 65v8m34-9v8" stroke="#d39222" stroke-width="7"/><path d="M43 66v6m34-7v6" stroke="#27213c" stroke-width="3"/>
-                <path d="M48 88q11 8 26-2" fill="none" stroke="#753b42" stroke-width="3" stroke-linecap="round"/>
-              </g>
-              <g class="yami-expression yami-thinking">
-                <path d="m35 59 16-2m18 5 16-4M35 68h16m18 1h16" fill="none" stroke="#282039" stroke-width="3" stroke-linecap="round"/>
-                <path d="m53 90 16-2" stroke="#753b42" stroke-width="3" stroke-linecap="round"/>
-                <path d="m92 44 3 7 7 2-7 2-3 7-2-7-7-2 7-2Z" fill="#e8c96f"/>
-              </g>
-              <g class="yami-expression yami-challenging">
-                <path d="m34 56 18 8m16 0 18-8" stroke="#282039" stroke-width="4" stroke-linecap="round"/>
-                <path d="m35 68 16 2-16 7Zm34 2 16-2v9Z" fill="#fff9e9"/>
-                <path d="M44 69v7m32-7v7" stroke="#d39222" stroke-width="6"/>
-                <path d="M43 86q17 7 34-2-2 15-17 15-13 0-17-13Z" fill="#753b42"/><path d="m47 87 26-1-5 6H51Z" fill="#fff9e9"/>
-              </g>
-              <g class="yami-expression yami-surprised">
-                <path d="m34 54 17-4m18 0 17 4" stroke="#282039" stroke-width="3" stroke-linecap="round"/>
-                <ellipse cx="43" cy="68" rx="9" ry="11" fill="#fff9e9"/><ellipse cx="77" cy="68" rx="9" ry="11" fill="#fff9e9"/>
-                <path d="M43 63v10m34-10v10" stroke="#d39222" stroke-width="6"/><path d="M43 65v6m34-6v6" stroke="#27213c" stroke-width="3"/>
-                <ellipse cx="60" cy="91" rx="6" ry="8" fill="#753b42"/>
-                <path d="M96 50q-9 11 0 13 8-2 0-13Z" fill="#7bc9ea"/>
-              </g>
-              <g class="yami-expression yami-victorious">
-                <path d="m34 56 17-2m18 0 17 2M35 71q8-14 16 0m18 0q8-14 16 0" fill="none" stroke="#282039" stroke-width="3" stroke-linecap="round"/>
-                <path d="M44 84q16 8 32 0-3 16-16 16T44 84Z" fill="#753b42"/><path d="m48 87 24 0-4 5H52Z" fill="#fff9e9"/>
-                <path d="m17 72 2 7 7 2-7 2-2 7-2-7-7-2 7-2Zm84-49 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="#e8c96f"/>
-              </g>
-              <g class="yami-expression yami-defeated">
-                <path d="m35 57 16-5m18 0 16 5M35 68l16 6m-16 0 16-6m18 0 16 6m-16 0 16-6" fill="none" stroke="#282039" stroke-width="3" stroke-linecap="round"/>
-                <path d="m45 91 6-3 6 5 6-5 6 5 6-4" fill="none" stroke="#753b42" stroke-width="3" stroke-linecap="round"/>
-                <path d="M25 81v10m5-8v9" stroke="#8a80bf" stroke-width="2"/>
-              </g>
-              <path d="m60 115 6 8-6 8-6-8Z" fill="#e8c96f"/>
-            </svg>
-            <div class="yami-dialogue"><strong>Yami</strong><p class="yami-speech" id="yamiSpeech" role="status" aria-live="polite">Ready, Toma? Behold my master plan!</p></div>
-          </div>
           <label class="local-ai-toggle" title="Pause automatic turns to control Yami by hand"><input id="localAiToggle" type="checkbox" checked><span><strong>Automatic Yami turns</strong></span></label>
 
           <details class="yami-extra-controls"><summary>More controls</summary><div class="local-ai-status" id="localAiStatus">Local opponent ready.</div><div class="yami-control-buttons">
@@ -15359,7 +15309,6 @@
       turnAnnouncementDeferred = false;
       playmatEffectQueue = []; playmatEffectBatches = []; activePlaymatEffect = null;
       activeVisualTransitions = [];
-      renderYamiCharacter();
       finishPlaymatEffectWaiters();
       if (typeof clearEnergyDrag === 'function') clearEnergyDrag();
       $('playmatEffects').innerHTML = ''; $('playmatEffects').dataset.kind = '';
@@ -15965,7 +15914,6 @@
         if (!effect) {
           activePlaymatEffect = null;
           $('playmatEffects').innerHTML = ''; $('playmatEffects').dataset.kind = '';
-          renderYamiCharacter();
           finishPlaymatEffectWaiters();
           presentFinishedMatch();
           if (turnAnnouncementDeferred) announceTurnStart();
@@ -15982,7 +15930,6 @@
         if (effect.kind==='knockout') { cheerArenaCrowd(); showArenaKnockout(effect); }
         if (effect.kind==='heal') waveArenaCrowd();
         playPlaymatSound(effect.kind);
-        renderYamiCharacter();
         if (effect.kind === 'promotion') {
           const transition = activeVisualTransitions.find(item => item.id === effect.transitionId);
           if (transition) transition.phase = 'promotion';
@@ -24227,49 +24174,6 @@
       }
       $('cardDetailStatus').textContent=selected.zone==='discard'?'Discarded card':!meta.category?'Unverified card':effectSupportFor(card)==='automatic'?'Ready':'Card details';
     }
-    function yamiCharacterReaction() {
-      const effect = activePlaymatEffect;
-      if (!game || game.phase === 'setup') return ['confident','Choose your Pokémon. My grand entrance awaits!'];
-      if (effect?.kind === 'knockout') return effect.side === 'codex'
-        ? ['surprised','My Pokémon! A temporary setback!'] : ['challenging','All part of my master plan!'];
-      if (effect?.kind === 'attack') return effect.side === 'codex'
-        ? ['challenging','Behold my signature move!'] : ['surprised','An attack?! I was absolutely prepared!'];
-      if (effect?.kind === 'ability') return effect.side === 'codex'
-        ? ['confident','Behold '+effect.name+'’s '+effect.ability+'!']
-        : ['thinking',effect.ability+'? I must revise my master plan!'];
-      const destination = pokemonMoveDestination(effect);
-      if (destination === 'active') return effect.side === 'codex'
-        ? ['challenging',effect.name+', take center stage!']
-        : ['thinking',effect.name+' enters the fray. How dramatic!'];
-      if (destination === 'bench') return effect.side === 'codex'
-        ? ['thinking','A strategic move to the Bench. Obviously.']
-        : ['confident','Rearranging the battlefield, Toma?'];
-      if (effect?.kind === 'prize') return effect.side === 'codex'
-        ? ['victorious','One step closer to my glorious victory!'] : ['surprised','A Prize for you... how inconvenient!'];
-      if (game.phase === 'finished' && (effect?.kind === 'victory' || !effect && !playmatEffectQueue.length && !visualTransitionBusy())) {
-        if (game.matchCancelled) return ['confident','Until our next match, Toma!'];
-        const expression = game.winner === 'codex' ? 'victorious' : game.winner === 'you' ? 'defeated' : 'confident';
-        return [expression, yamiPostMatchComment(game.winner, game.matchHistory?.knockouts || [], game.matchHistory?.coach)];
-      }
-      if (coinPresentationPending) return ['thinking','Fate, do your dramatic thing!'];
-      if (effect?.kind === 'card-move' && effect.side === 'codex') return ['confident','Another piece of my master plan!'];
-      if (effect?.kind === 'heal' && effect.side === 'codex') return ['confident','My comeback begins!'];
-      if (effect || visualTransitionBusy()) return ['thinking','The duel unfolds...'];
-      if (!localAiEnabled) return ['thinking','My plans are on pause. Your command, Toma.'];
-      return game.turn === 'codex' ? ['thinking','My turn! Witness my master plan!'] : ['confident','Your move, Toma. Impress me!'];
-    }
-    function renderYamiCharacter() {
-      try {
-        const portrait = $('yamiPortrait'), speech = $('yamiSpeech');
-        if (!portrait || !speech) return;
-        const [expression,message] = yamiCharacterReaction();
-        if (portrait.dataset.expression !== expression) {
-          portrait.dataset.expression = expression;
-          portrait.setAttribute('aria-label','Yami looks '+expression);
-        }
-        if (speech.textContent !== message) speech.textContent = message;
-      } catch { /* Optional character artwork cannot interrupt a move. */ }
-    }
     function renderLog() {
       const log = $('moveLog'), entries = matchFinishPresentationBusy() ? game.log.filter(item => !item.afterPresentation) : game.log;
       const matchId = game.matchHistory?.id ?? null;
@@ -24976,7 +24880,6 @@
       if (active && game.phase === 'play' && game.turn === 'you') $('localAiStatus').textContent = visualBusy ? 'Finishing the Knockout and Active Pokémon movement.' : 'Your turn is ready.';
       renderActionAvailability(current, selectedPokemon, selectedIsActive, side);
       renderCardActionMenu();
-      renderYamiCharacter();
       if (typeof queueMatchAutosave === 'function') queueMatchAutosave();
     }
     function stateSnapshot() {
@@ -26427,7 +26330,7 @@
   <script src="assets/hub-collection.js?v=1"></script>
   <script src="assets/hub-nav.js?v=6"></script>
   <script src="assets/hub-stadium.js?v=8"></script>
-  <script src="assets/hub-redesign.js?v=11"></script>
+  <script src="assets/hub-redesign.js?v=12"></script>
   <script src="assets/hub-pages.js?v=8"></script>
 </body>
 </html>

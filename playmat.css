@@ -1660,17 +1660,6 @@
     #matchActivityPanel .chat-card { display:flex;flex-direction:column;gap:7px;padding:8px; }
     #matchActivityPanel .chat-avatar,#matchActivityPanel .chat-message { display:none; }
     #matchActivityPanel .local-ai-toggle { margin:0;padding:6px 8px; }
-    .yami-duelist { display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:center; }
-    .yami-portrait { display:block;width:84px;height:98px;flex:none; }
-    .yami-expression { display:none; }
-    .yami-portrait[data-expression="confident"] .yami-confident,
-    .yami-portrait[data-expression="thinking"] .yami-thinking,
-    .yami-portrait[data-expression="challenging"] .yami-challenging,
-    .yami-portrait[data-expression="surprised"] .yami-surprised,
-    .yami-portrait[data-expression="victorious"] .yami-victorious,
-    .yami-portrait[data-expression="defeated"] .yami-defeated { display:inline; }
-    .yami-dialogue { min-width:0; }
-    .yami-dialogue strong { color:#ffe08a;font-size:12px; }
     .yami-speech { margin:5px 0 0;border:1px solid #a39ae85c;border-radius:10px 10px 10px 2px;padding:8px;background:#091b34;color:#e5eaf5;font-size:calc(11px * var(--log-font-scale) * var(--ui-font-scale));line-height:1.4;overflow-wrap:anywhere; }
     .yami-extra-controls { color:#b4c7df;font-size:11px; }
     .yami-extra-controls summary { cursor:pointer;padding:3px 0; }
