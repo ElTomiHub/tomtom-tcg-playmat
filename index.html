@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=hub-2.5-stage-9"></script>
+  <script src="assets/hub-build.js?v=future-princess-svhm"></script>
   <link rel="stylesheet" href="playmat.css?v=hub42">
   <link rel="stylesheet" href="assets/hub-theme.css?v=7">
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
@@ -8973,6 +8973,31 @@
         ["print:SVP:95:moonlight hill",2],
         ["print:WCS23:18:great ball",2]
       ],
+      // Future Princess with single-Prize Iron Valiant and Mystery Garden
+      [
+        ["print:M1L:86:lillie s determination",4],
+        ["print:M1S:82:rare candy",2],
+        ["print:M1S:83:mega signal",1],
+        ["print:M1S:86:mystery garden",2],
+        ["print:M1S:87:mega gardevoir ex",1],
+        ["print:M2A:69:ralts",3],
+        ["print:M3:102:sacred ash",1],
+        ["print:M6A:103:switch",2],
+        ["print:MEE:5:psychic energy",15],
+        ["print:S11A:82:furisode girl",1],
+        ["print:S6K:82:peonia",1],
+        ["print:S8A:29:professor s research",2],
+        ["print:SPD:9:fog crystal",2],
+        ["print:SV4A:353:arven",2],
+        ["print:SV4K:61:ancient booster energy capsule",2],
+        ["print:SV4K:85:professor sada s vitality",2],
+        ["print:SV4M:62:future booster energy capsule",4],
+        ["print:SV7A:83:drayton",2],
+        ["print:SV8:59:flutter mane",2],
+        ["print:SVF:7:kirlia",3],
+        ["print:SVHM:10:iron valiant",4],
+        ["print:WCS23:18:great ball",2]
+      ],
       // Peter Dragonite
       [
         ["print:M1S:82:rare candy",3],
@@ -12821,7 +12846,11 @@
         for (const type of ['Item','Tool']) {
           const candidates = p.deck.filter(card => card.meta?.category === 'Trainer' && (type === 'Tool' ? /tool/i.test(card.meta.trainerType) : String(card.meta.trainerType).toLowerCase() === 'item'));
           const rescue=type==='Item' && aiRescueItem(side,candidates,card);
-          const selected = rescue ? [rescue] : side==='codex' && localAiEnabled && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ?
+          const laser=side==='codex' && localAiEnabled && typeof futureAiUsesLaser==='function' && futureAiUsesLaser();
+          const selected = rescue ? [rescue] : laser ?
+            candidates.filter(c=>futureAiArvenScore(c)>0).sort((a,b)=>futureAiArvenScore(b)-futureAiArvenScore(a))
+              .slice(0,p.deck.length>chosen.length+1 ? 1 : 0) :
+            side==='codex' && localAiEnabled && typeof hasEthanSkeledirgeStrategy==='function' && hasEthanSkeledirgeStrategy() ?
             candidates.slice().sort((a,b)=>ethanAiArvenScore(b)-ethanAiArvenScore(a)).slice(0,p.deck.length>chosen.length+1 ? 1 : 0) :
             await chooseUpToEffectCards(side, `${card.name}: choose up to 1 ${type} card.`, candidates, 1,p.deck);
           if (selected === null) return false; chosen.push(...selected); groups.push(...selected.map(card=>({card,type})));
@@ -16918,8 +16947,9 @@
         if (!owner.bench.length) return true;
         const gen = side === 'codex' && localAiEnabled && typeof genAiProfile === 'function' && genAiProfile();
         const score = target => effect.own ? -genAiOwnBenchDamageCost(pokemon,target,effect.amount) : genAiBenchDamageValue(pokemon,target,effect.amount);
-        const stellar = !effect.own && side==='codex' && localAiEnabled && typeof stageTwoAiProfile==='function' && stageTwoAiProfile()==='stellar_snow';
-        const target = stellar ? stellarAiAttackPlan(pokemon,attack,defendingPokemon,effect).benchTarget : gen && (effect.own || genAiTier() > 0) ? owner.bench.slice().sort((a,b) => score(b)-score(a))[0] :
+        const aimed = !effect.own && side==='codex' && localAiEnabled && typeof stageTwoAiProfile==='function' &&
+          (stageTwoAiProfile()==='stellar_snow' || futureAiUsesLaser());
+        const target = aimed ? stellarAiAttackPlan(pokemon,attack,defendingPokemon,effect).benchTarget : gen && (effect.own || genAiTier() > 0) ? owner.bench.slice().sort((a,b) => score(b)-score(a))[0] :
           await choosePokemonOnBoard(side,attack.name + ': choose a Benched Pokémon.',owner.bench);
         if (!target || !owner.bench.includes(target) || attackEffectRuleFor(pokemon,attack)?.effect!==effect) return false;
         const outcome=await applyDamageToPokemon(side,targetSide,target,'bench',effect.amount,false,attack.name,true,true,true,pokemon);
@@ -18049,6 +18079,7 @@
 
     // Read-only planning: own cards and public Pokémon only. No rolls or hidden opposing cards.
     const stageTwoAiDecks = new WeakMap();
+    const futureLaserDecks = new WeakSet();
     function stageTwoAiProfile(cards = game?.resumeManifest?.codex) {
       if (!cards) return null;
       if (!stageTwoAiDecks.has(cards)) {
@@ -18056,6 +18087,9 @@
           card.meta?.abilities?.some(item=>abilityEffectRuleFor(card,item)?.effect?.type===type));
         const attack = (name,type) => cards.some(card=>cleanCardKey(card.name)===name &&
           card.meta?.attacks?.some(item=>attackEffectRuleFor(card,item)?.effect?.type===type));
+        const laser=cards.some(card=>cleanCardKey(card.name)==='iron valiant' && pokemonHasEraTag(card,'Future') &&
+          ['also_damage_bench','named_attack_lock'].every(type=>
+            card.meta.attacks?.some(move=>attackEffectRuleFor(card,move)?.effect?.type===type)));
         const profile = attack('mega malamar ex','damage_per_opposing_bench') && ability('toxtricity','bad_upper') ? 'mega_malamar' :
           attack('talonflame ex','talon_hunt') && ability('talonflame ex','exciting_dive') ? 'talonflame' :
           attack('togedemaru','coin_no_prizes') && attack('dedenne','combo_paralysis') &&
@@ -18070,7 +18104,8 @@
           ability('lunatone','luna_cycle') ? 'mega_lucario' :
           attack('mega starmie ex','also_damage_bench') && attack('mega froslass ex','damage_per_opponent_hand') ? 'stellar_snow' :
           attack('mega gardevoir ex','search_attach_each_bench') && attack('mega gardevoir ex','damage_per_board_energy') &&
-          ability('iron valiant ex','bench_to_active_counters') ? 'future_princess' :
+          (ability('iron valiant ex','bench_to_active_counters') ||
+            laser && ability('kirlia','discard_hand_draw_cards')) ? 'future_princess' :
           attack('team rocket s honchkrow','rocket_feather') && attack('team rocket s porygon2','rocket_discard_damage') ? 'rocketo_dan' :
           attack('galarian obstagoon','defender_counter_damage') && ability('galarian zigzagoon','counter_on_bench') &&
           ability('munkidori','move_own_counters_to_opponent') ? 'obstagogo' :
@@ -18078,6 +18113,7 @@
           ability('kadabra','draw_on_hand_evolution') ? 'rafa_psy_zoo' :
           attack('hisuian zoroark','doom_curse') && attack('hisuian overqwil','inflict_poison') &&
           attack('hisuian arcanine','bench_damage_bonus') ? 'free_hisui' : null;
+        if (profile==='future_princess' && laser) futureLaserDecks.add(cards);
         stageTwoAiDecks.set(cards,profile);
       }
       return stageTwoAiDecks.get(cards);
@@ -18429,8 +18465,21 @@
       }
       return best;
     }
+    // The SVHM attacker wins Prizes with attacks, not a switch-in Ability.
+    function futureAiUsesLaser() {
+      return game?.yamiDifficulty==='master' && stageTwoAiProfile()==='future_princess' &&
+        futureLaserDecks.has(game.resumeManifest.codex);
+    }
     function futureAiDevelopment(card, board, opening) {
       const name = cleanCardKey(card.name), style = game.yamiStyle || 'balanced';
+      if (futureAiUsesLaser()) {
+        const copies=board.filter(c=>cleanCardKey(c.name)===name).length;
+        if (name==='iron valiant') return opening ? 145 : (style==='aggro' ? 110 : 99)-32*copies;
+        if (name==='ralts') return opening ? 68 : 133-40*copies;
+        if (name==='flutter mane') return (style==='control' ? 108 : 94)-32*copies;
+        if (name==='kirlia') return 102-30*copies;
+        if (name==='mega gardevoir ex') return 119;
+      }
       const priorities = {
         aggro: ['ralts','mega gardevoir ex','iron valiant ex','kirlia','flutter mane'],
         balanced: ['ralts','kirlia','mega gardevoir ex','flutter mane','iron valiant ex'],
@@ -18463,6 +18512,12 @@
       const copies = hand.filter(item=>cleanCardKey(item.name)===name).length;
       const base = aiCardKeepScore(card);
       if (tier==='casual') return base;
+      if (futureAiUsesLaser() && copies===1) {
+        if (name==='mega signal' && !hand.some(c=>cleanCardKey(c.name)==='mega gardevoir ex') &&
+            p.deck.some(c=>cleanCardKey(c.name)==='mega gardevoir ex')) return 95;
+        if (name==='rare candy' && board.some(c=>cleanCardKey(c.name)==='ralts') &&
+            hand.some(c=>cleanCardKey(c.name)==='mega signal')) return 90;
+      }
       if (name==='mega gardevoir ex' && !board.some(item=>cleanCardKey(item.name)===name))
         return copies>1 ? 35 : 110;
       if (name==='kirlia' && board.some(item=>cleanCardKey(item.name)==='ralts') &&
@@ -18503,6 +18558,41 @@
       const need = Number(missingAttacker)+Number(missingBridge)+(style==='control' ? Number(missingSwitch) : 0);
       return need ? (tier==='master' ? 28 : 18)+need*13+
         (style==='aggro' && missingAttacker ? 15 : style==='balanced' && missingBridge ? 10 : 0) : 3;
+    }
+    // Arven can complete either half of a Candy turn or find a usable pivot.
+    function futureAiArvenScore(card) {
+      const p=player('codex'), board=stageTwoAiBoard(), hand=p.hand;
+      const has=name=>hand.some(c=>cleanCardKey(c.name)===name);
+      const inPlay=name=>board.some(c=>cleanCardKey(c.name)===name);
+      const effect=itemEffectRuleFor(card)?.effect, tool=toolEffectRuleFor(card)?.effect;
+      if (has(cleanCardKey(card.name))) return 0;
+      if (tool) {
+        const ready=era=>board.some(c=>pokemonHasEraTag(c,era) && !boosterEffect(c,era) &&
+          (c.tools || []).length<pokemonToolCapacity(c));
+        if (tool.type==='future_booster' && ready('Future')) return pokemonHasEraTag(p.active,'Future') ? 85 : 60;
+        if (tool.type==='ancient_booster' && ready('Ancient')) return 50;
+        return 0;
+      }
+      if (effect?.filter==='basic_psychic_or_energy') {
+        if (!inPlay('ralts') && !inPlay('kirlia') && !inPlay('mega gardevoir ex') && !has('ralts') && p.bench.length<5 &&
+            p.deck.some(c=>cleanCardKey(c.name)==='ralts')) return 110;
+        if (!p.energyAttachedThisTurn && !hand.some(isBasicEnergyCard) && p.deck.some(isBasicEnergyCard)) return 98;
+        return p.bench.length<4 && p.deck.some(c=>basicPokemon(c) && pokemonHasType(c,'psychic')) ? 45 : 0;
+      }
+      if (effect?.operation==='evolve' && inPlay('ralts') && !inPlay('mega gardevoir ex'))
+        return has('mega gardevoir ex') || has('mega signal') ? 145 : 30;
+      if (effect?.filter==='mega_ex' && !has('mega gardevoir ex') && p.deck.some(c=>cleanCardKey(c.name)==='mega gardevoir ex'))
+        return inPlay('kirlia') || (inPlay('ralts') && has('rare candy')) ? 140 : inPlay('ralts') ? 75 : 20;
+      if (effect?.operation==='switchPositions' && !futureAiFreeExit(p.active) &&
+          p.bench.some(c=>aiBestAttackScore(c)>aiBestAttackScore(p.active)+35)) return 95;
+      return 0;
+    }
+    function futureAiGardenReady(placing) {
+      const p=player('codex'), board=stageTwoAiBoard();
+      const count=board.filter(c=>pokemonHasType(c,'psychic')).length;
+      const draw=count-(p.hand.length-Number(placing)-1);
+      const fuel=p.hand.filter(c=>basicEnergyHasType(c,'psychic')).length;
+      return draw>0 && p.deck.length>draw && fuel>Number(!p.energyAttachedThisTurn);
     }
     function futureAiHealingPlan(card,forPlacement=false) {
       const effect = stadiumEffectRuleFor(card)?.effect, p = player('codex'), foe = player('you');
@@ -18577,6 +18667,10 @@
       const retreat = canRetreatPokemon(active,'codex');
       const move = target => retreat && retreatCostForPokemon(active)===0 ? {type:'retreat',target} :
         swap ? {type:'trainer',card:swap,targetId:target.id} : retreat ? {type:'retreat',target} : null;
+      if (futureAiUsesLaser() && cleanCardKey(active.name)==='iron valiant') {
+        // Keep Energy on the board for Mega Symphonia. A Capsule can pivot for free during Zen Blade's lock.
+        return retreat && retreatCostForPokemon(active)===0 && current<1000 && bestAttack>current+25 ? move(best) : null;
+      }
       if (cleanCardKey(active.name)==='iron valiant ex' && bestAttack>current+25 &&
           (bestAttack>=1000 || retreat && retreatCostForPokemon(active)===0)) return move(best);
       if (game.yamiDifficulty==='casual' || current>=1000) return null;
@@ -18634,7 +18728,7 @@
       const risk = tier==='master' && direct>0 && attackRetaliationCounters(target)*10>=hp(pokemon) ? 180 : 0;
       const sleep = effect.type==='inflict_sleep' && !activeKo && !hasCondition(target,'asleep') && !attackEffectProtection('codex',pokemon,target)
         ? game.yamiStyle==='control' ? (tier==='master' ? 44 : 30) : 10 : 0;
-      return {wins: wins && !risk,benchTarget,score:(wins && !risk ? 10000 : 0)+prizes*650+
+      return {wins: wins && !risk,benchTarget,activeKo,benchKo,prizes,direct,score:(wins && !risk ? 10000 : 0)+prizes*650+
         Math.min(direct,hp(target))+(benchTarget ? Math.min(benchHit,hp(benchTarget))*.65 : 0)+sleep-risk};
     }
     function stellarAiSurfTarget() {
@@ -18899,6 +18993,10 @@
           card.energy.some(item=>energyProvidesType(item,card,'psychic')));
         const boardFuel = gardevoir ? (target===p.active ? 22 : 37) - Math.min(target.energy.length,3)*4 : 0;
         if (name==='mega gardevoir ex' && base>0) return base+65;
+        if (name==='iron valiant' && base>0 && futureAiUsesLaser()) {
+          const first=!attached.length, pressure=target===p.active || boosterEffect(target,'Future');
+          return base+boardFuel+(first ? 30 : pressure ? 43 : 10);
+        }
         if (name==='iron valiant ex' && base>0) return base+boardFuel+(style==='aggro' ? 32 : 8);
         if (name==='flutter mane' && base>0) return base+boardFuel+(style==='control' ? 39 : 15);
         return base+boardFuel;
@@ -19083,8 +19181,9 @@
           canPlayTrainerEffect(card,'codex') && cleanCardKey(card.name)!==cleanCardKey(game.stadium?.card?.name));
         if (hill && !game.stadiumPlayedThisTurn && futureAiHealingPlan(hill,true)) return {type:'play_stadium',card:hill};
         const garden = p.hand.find(card=>stadiumEffectRuleFor(card)?.effect?.type==='discard_energy_draw_to_board' && canPlayTrainerEffect(card,'codex'));
-        if (garden && p.deck.length>3 && p.hand.length-1<board.filter(card=>pokemonHasType(card,'psychic')).length &&
-            p.hand.filter(card=>basicEnergyHasType(card,'psychic')).length>1) return {type:'play_stadium',card:garden};
+        if (garden && (futureAiUsesLaser() ? futureAiGardenReady(true) :
+            p.deck.length>3 && p.hand.length-1<board.filter(card=>pokemonHasType(card,'psychic')).length &&
+            p.hand.filter(card=>basicEnergyHasType(card,'psychic')).length>1)) return {type:'play_stadium',card:garden};
         return null;
       }
       if (profile==='rocketo_dan') {
@@ -19970,6 +20069,10 @@
         return skeleridgeAttackScore(pokemon,attack,target,effect);
       }
       if (target && hasDjinnStrategy() && attack === djinnAttack(pokemon)) return djinnAttackScore(pokemon,attack,target,effect);
+      if (effect?.type==='also_damage_bench' && !effect.own && futureAiUsesLaser()) {
+        const plan=stellarAiAttackPlan(pokemon,attack,target,effect);
+        return plan.score+(plan.prizes ? 400 : 0);
+      }
       if (stageTwoAiProfile()==='stellar_snow' && effect && ['also_damage_bench','ignore_defender_effects','damage_per_opponent_hand','inflict_sleep'].includes(effect.type))
         return stellarAiAttackPlan(pokemon,attack,target,effect).score;
       if (stageTwoAiProfile()==='future_princess' && effect && ['damage_per_board_energy','search_attach_each_bench','move_bench_damage_counters','lower_defending_attack','attack_lock_next_turn'].includes(effect.type)) return futureAiAttackScore(pokemon,attack,target,effect);
@@ -21026,6 +21129,10 @@
         const forward = ethanAiBoard().some(card=>cleanCardKey(card.name)==='ethan s typhlosion');
         return (best ? 18 + Math.max(0,ethanAiSearchScore(best)) * .48 : -15) + (forward ? 45 : 18);
       }
+      if (stageTwo==='future_princess' && effect.type==='search_item_and_tool' && futureAiUsesLaser()) {
+        const best=Math.max(0,...p.deck.filter(c=>c.meta.category==='Trainer').map(futureAiArvenScore));
+        return p.deck.length>1 && best>0 ? best*.65 : -1;
+      }
       if (ethan && effect.type==='search_item_and_tool') {
         const priority = Math.max(0,...p.deck.filter(item=>itemEffectRuleFor(item) || toolEffectRuleFor(item)).map(ethanAiArvenScore));
         return priority > 0 ? 15 + priority*.72 : -1;
@@ -21119,6 +21226,8 @@
       if (ethan) deterministic.add('bonus_per_ethans_adventure');
       if (skeleridge) deterministic.add('attach_discard_fire_to_distinct_bench');
       if (djinn) for (const type of ['optional_draw_to_limit','discard_stadium']) deterministic.add(type);
+      const laser=stageTwo==='future_princess' && futureAiUsesLaser();
+      if (laser) deterministic.add('named_attack_lock');
       if (stageTwo==='future_princess') deterministic.add('damage_per_board_energy');
       if (stageTwo==='stellar_snow') deterministic.add('damage_per_opponent_hand');
       if (stageTwo==='obstagogo') deterministic.add('defender_counter_damage');
@@ -21174,6 +21283,17 @@
         const target = foe.active, attacker = p.active;
         for (const { attack, index } of playableAttacks('codex')) {
           const effect = attackEffectRuleFor(attacker, attack).effect;
+          if (laser && effect.type==='also_damage_bench' && !effect.own) {
+            const plan=stellarAiAttackPlan(attacker,attack,target,effect);
+            if (!plan.prizes) continue;
+            const hp=effectivePokemonHp(attacker)-(attacker.damage || 0)-(plan.direct ? attackRetaliationCounters(target)*10 : 0);
+            if (hp<=0 && (!p.bench.length || opposing.prizes.length<=prizeCountFor(attacker))) continue;
+            const exposed=hp<=0 || (plan.activeKo ? replyCanKnockOut(hp) : genAiReplyDamage(attacker,target)>=hp);
+            const score=probability*((plan.wins ? 10000 : 0)+100*plan.prizes+5-(exposed ? 35 : 0))-cost;
+            if (!best || score>best.score) best={score,action:first || {type:'attack',index,name:attack.name,attackerId:attacker.id,
+              discardEnergyIds:[],guaranteedKnockout:probability===1,benchOnly:!plan.activeKo}};
+            continue;
+          }
           if (chien && ['discard_board_energy_damage','discard_energy_multi_damage','bonus_per_opponent_bench','attack_lock_next_turn','none'].includes(effect.type)) {
             const plan = chienPaoAttackPlan(attacker,attack,target);
             if (!plan?.prizes && !plan?.wins) continue;
@@ -21735,6 +21855,7 @@
 
     function aiPrizeEndsMatch(line) {
       if(line?.matchWinning)return true;
+      if(line?.benchOnly)return false;
       const foe=player('you');
       return line?.type==='attack' && line.guaranteedKnockout && foe.active &&
         (!foe.bench.length || player('codex').prizes.length<=prizeCountFor(foe.active));
@@ -22320,7 +22441,7 @@
         if (stadium) return stadium;
       }
       if (canUseActiveStadium('codex') && (stageTwo!=='stellar_snow' || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='switch_matching_type' || stellarAiSurfTarget()) && (stageTwo!=='future_princess' || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='discard_energy_draw_to_board' ||
-          codex.deck.length>board.length && (codex.energyAttachedThisTurn || hand.filter(isBasicEnergyCard).length>1)) && (stageTwo!=='future_princess' || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='heal_board_with_psychic' || futureAiHealingPlan(game.stadium.card)) && (stageTwo!=='rocketo_dan' || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='rocket_factory' || codex.deck.length>2) && (!skeleridge || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='attach_discard_fire_damage') &&
+          (futureAiUsesLaser() ? futureAiGardenReady(false) : codex.deck.length>board.length && (codex.energyAttachedThisTurn || hand.filter(isBasicEnergyCard).length>1))) && (stageTwo!=='future_princess' || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='heal_board_with_psychic' || futureAiHealingPlan(game.stadium.card)) && (stageTwo!=='rocketo_dan' || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='rocket_factory' || codex.deck.length>2) && (!skeleridge || stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='attach_discard_fire_damage') &&
           (!ethan || codex.deck.length>1) && (stadiumEffectRuleFor(game.stadium.card)?.effect?.type!=='discard_basic_energy_draw' || hand.filter(card=>card.meta?.category==='Energy').length>1 || codex.energyAttachedThisTurn)) return { type: 'stadium' };
       const firstTurnSupporterLock = game.firstPlayer === 'codex' && codex.turnsTaken === 0;
       if (game.yamiDifficulty!=='casual' && (ionoFan || peter || gen || chien || djinn || skeleridge) && style === 'control' && !codex.energyAttachedThisTurn && !codex.supporterPlayedThisTurn &&
