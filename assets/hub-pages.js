@@ -315,6 +315,8 @@
     button.addEventListener('click', () => { if (!campaignSetup) showPicker(key); });
   }
   const h2h = make('p', {id:'hubHeadToHead'});
+  // On an upright phone the record of the two decks stands between them, under the coin.
+  const versus = make('p', {id:'hubVersus'}); document.querySelector('#setupModal .matchup-center').append(versus);
   const styles = make('div', {className:'hub-segment', id:'hubStyles'});
   styles.setAttribute('role', 'group'); styles.setAttribute('aria-label', 'Yami’s play style');
   const styleRow = make('div', {className:'hub-style-row'});
@@ -344,6 +346,7 @@
     const seat = you && yami && deckMatchupsFor(you.id)[yami.id]?.bySide?.you;
     const w = seat?.wins || 0, l = seat?.losses || 0, d = seat?.draws || 0;
     h2h.textContent = !you || !yami ? '' : !(w + l + d) ? 'First time these two decks meet.' : `These two decks: ${w === l ? 'tied ' + w + '–' + l : (w > l ? 'you lead ' : 'Yami leads ') + Math.max(w, l) + '–' + Math.min(w, l)}${d ? ', ' + plural(d, 'draw') : ''}.`;
+    versus.innerHTML = !you || !yami ? '' : !(w + l + d) ? '<small>First<br>meeting</small>' : `<b>${w}–${l}</b><small>${w === l ? 'Tied' : w > l ? 'You lead' : 'Yami leads'}</small>${d ? `<small>${plural(d, 'draw')}</small>` : ''}`;
   };
   const renderSetup = () => { renderSides(); renderHeadToHead(); segment(styles, el('yamiStyleSelect')); styleRow.hidden = !!campaignSetup; placePicker(); if (!picker.hidden) renderPicker(); title.textContent = campaignSetup ? el('setupHeading').textContent : 'New match'; };
   bindSegment(styles, el('yamiStyleSelect'), () => segment(styles, el('yamiStyleSelect')));
