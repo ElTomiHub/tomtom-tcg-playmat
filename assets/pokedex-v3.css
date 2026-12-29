@@ -107,7 +107,6 @@ html[data-mood="day"] { --dx-gold-2:#7a4c00; --dx-deep:var(--ui-panel-2); }
 
 /* The chosen Pokémon */
 #speciesPane { display:none; }
-[data-mood] .want-species { min-height:40px; padding:0 16px; font-size:14.5px; font-weight:650; }
 /* Evolution line and linked Pokémon: always first, so going from one to the next needs no scrolling */
 [data-mood] .species-relations { order:-5; grid-column:1/-1; display:flex; flex-wrap:wrap; gap:12px 26px; margin:0; padding:0; border:0; min-width:0; }
 .species-relations > section { min-width:0; max-width:100%; }
@@ -365,9 +364,6 @@ html[data-mood="day"] { --dx-gold-2:#7a4c00; --dx-deep:var(--ui-panel-2); }
 #holoTools:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:0 0 14px; }
 #holoTools[hidden], #holoSuggest[hidden], .holo-hint[hidden], #keptInField[hidden] { display:none; }
 #holoValue { display:flex; } #holoValue .price-summary { margin:0; }
-[data-mood] #holoGroups { display:flex; gap:2px; padding:3px; border-radius:12px; background:var(--ui-button); }
-[data-mood] #holoGroups button { min-height:38px; padding:0 14px; border:0; border-radius:9px; background:none; box-shadow:none; font-weight:650; color:var(--ui-text); }
-[data-mood] #holoGroups button[aria-pressed="true"] { background:var(--ui-text); color:var(--ui-panel); }
 #holoTools label { display:flex; align-items:center; gap:8px; font-size:14px; color:var(--ui-soft); } #holoTools select { width:auto; }
 #holoSuggest { margin-left:auto; }
 #holoDialog { width:min(760px,calc(100vw - 24px)); }
@@ -387,8 +383,24 @@ html[data-mood="day"] { --dx-gold-2:#7a4c00; --dx-deep:var(--ui-panel-2); }
 .species-elsewhere :is(img,.fallback) { width:78px; height:109px; object-fit:contain; border-radius:5px; } .species-elsewhere strong { font-size:13px; line-height:1.2; } .species-elsewhere small { font-size:12px; color:var(--ui-soft); }
 [data-mood] .species-elsewhere .binder-name { color:var(--ui-text); font-weight:650; }
 @media (max-width:640px) {
-  #holoTools:not([hidden]) { gap:10px; } #holoValue, #holoGroups { width:100%; } #holoValue .price-summary { flex:1; } #holoGroups button { flex:1; padding:0 6px !important; } #holoSuggest { margin-left:0; width:100%; }
+  #holoTools:not([hidden]) { gap:10px; } #holoValue { width:100%; } #holoValue .price-summary { flex:1; } #holoSuggest { margin-left:0; width:100%; }
   .holo-filters { grid-template-columns:minmax(0,1fr) auto; } .holo-filters input { grid-column:1/-1; } #holoList { grid-template-columns:minmax(0,1fr); height:50dvh; }
   [data-mood] #scanSegments button { padding:0 4px; font-size:14px; }
 }
 @media (min-width:1000px) { [data-mood] .value-summaries { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+
+/* One bar for every view: the same boxes at the same place. A box without use in a view stays empty. */
+@media (min-width:711px) { html[data-mood] { scrollbar-gutter:stable; } }
+[data-idle] { visibility:hidden; }
+#specialTools { justify-content:flex-end; } .view-groups[hidden], #collectionFilter[hidden] { display:none !important; }
+[data-mood] .view-groups { display:flex; gap:2px; padding:3px; border-radius:12px; background:var(--ui-button); }
+[data-mood] .view-groups button { flex:1; background:none; box-shadow:none; color:var(--ui-text); } [data-mood] .view-groups button[aria-pressed="true"] { background:var(--ui-text); color:var(--ui-panel); }
+@media (min-width:711px) { [data-mood] :is(.view-groups,#collectionFilter) { box-sizing:border-box; width:312px; } [data-mood] #collectionFilter button { flex:1 1 auto; } }
+@media (min-width:1180px) {
+  [data-mood] body[data-wide="true"] main { max-width:none; margin:0; } [data-mood] body[data-wide="true"] .sticky-top { grid-template-columns:auto minmax(0,1fr) auto; } [data-mood] body[data-wide="true"] #filters { margin-right:var(--pane); }
+  [data-mood] body[data-wide="true"]:not([data-split="true"]) :is(section[aria-labelledby="viewHeading"]) { max-width:1500px; }
+}
+@media (min-width:1180px) and (max-width:1330px) { [data-mood] body[data-wide="true"] .sticky-top nav { max-width:calc(100% - var(--pane)); } }
+@media (max-width:710px) { [data-idle] { display:none !important; } [data-mood] .view-groups { flex:1 1 100%; } }
+/* Copies of the same card in ex & Holo */
+[data-mood] .copy-counter { display:grid; grid-template-columns:36px 1fr 36px; align-items:center; margin-top:auto; } .copy-counter b { text-align:center; font-size:16px; font-variant-numeric:tabular-nums; } [data-mood] .copy-counter button { min-height:36px; padding:0; border-radius:9px; font-size:18px; }

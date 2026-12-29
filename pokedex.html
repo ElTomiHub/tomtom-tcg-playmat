@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="assets/pokedex.css?v=31">
   <link rel="stylesheet" href="assets/hub-theme.css?v=7">
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
-  <link rel="stylesheet" href="assets/pokedex-v3.css?v=5">
+  <link rel="stylesheet" href="assets/pokedex-v3.css?v=6">
   <script defer src="assets/starter-library.js"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
   <script defer src="assets/pokedex-evolutions.js?v=1"></script>
@@ -23,8 +23,8 @@
   <script defer src="assets/pokedex-scan.js?v=17"></script>
   <script defer src="assets/pokedex-imported-prices.js?v=1"></script>
   <script defer src="assets/pokedex-prices.js?v=5"></script>
-  <script defer src="assets/pokedex-prices-ui.js?v=4"></script>
-  <script defer src="assets/pokedex.js?v=47"></script>
+  <script defer src="assets/pokedex-prices-ui.js?v=5"></script>
+  <script defer src="assets/pokedex.js?v=48"></script>
   <script src="assets/pokedex-add.js?v=2" defer></script>
   <script defer src="assets/hub-nav.js?v=6"></script>
 </head>
@@ -90,7 +90,15 @@
               <button type="button" data-collection="collected" aria-pressed="false">Collected</button>
               <button type="button" data-collection="missing" aria-pressed="false">Missing</button>
             </div>
-            <button type="button" id="reorderSpecial" aria-pressed="false" hidden>Reorder cards</button>
+            <div id="holoGroups" class="view-groups" hidden role="group" aria-label="ex &amp; Holo layout">
+              <button type="button" data-holo-group="kind" aria-pressed="true">By kind</button>
+              <button type="button" data-holo-group="theme" aria-pressed="false">By theme</button>
+              <button type="button" data-holo-group="all" aria-pressed="false">All cards</button>
+            </div>
+            <div id="specialGroups" class="view-groups" hidden role="group" aria-label="Special Collection layout">
+              <button type="button" id="groupSpecial" aria-pressed="true">By tag</button>
+              <button type="button" id="flatSpecial" aria-pressed="false">All cards</button>
+            </div>
             <button type="button" id="resetFilters">Reset filters</button>
           </div>
         </div>
@@ -111,19 +119,11 @@
         <button type="button" id="toggleCategories" hidden>Collapse all</button>
       </div>
       <div id="specialTools" hidden>
-        <div role="group" aria-label="Special Collection layout">
-          <button type="button" id="groupSpecial" aria-pressed="true">By tag</button>
-          <button type="button" id="flatSpecial" aria-pressed="false">All cards</button>
-        </div>
+        <button type="button" id="reorderSpecial" aria-pressed="false" hidden>Reorder cards</button>
         <button type="button" id="orderCategories" aria-haspopup="dialog">Order categories</button>
       </div>
       <div id="holoTools" hidden>
         <div id="holoValue"></div>
-        <div id="holoGroups" role="group" aria-label="ex &amp; Holo layout">
-          <button type="button" data-holo-group="kind" aria-pressed="true">By kind</button>
-          <button type="button" data-holo-group="theme" aria-pressed="false">By theme</button>
-          <button type="button" data-holo-group="all" aria-pressed="false">All cards</button>
-        </div>
         <label>Sort by <select id="holoSort"><option value="recent">Newest first</option><option value="dex">Pokédex number</option><option value="value">Value</option><option value="set">Set</option></select></label>
         <button type="button" id="holoSuggest" aria-haspopup="dialog" hidden></button>
       </div>

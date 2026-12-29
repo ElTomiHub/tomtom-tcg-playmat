@@ -113,7 +113,11 @@ function createPokedexPricesUI({getData,save,node,button,title,photo,openCard}) 
     } catch(error) {message=[400,404].includes(error.status)?statuses.setup:statuses.unavailable;}
     finally {running=false; if(stopped) message='Price refresh stopped. Saved values are kept.';refresh();}
   }
-  function renderValue(container) {
+  let drawValues=()=>{};
+  // The search box of the page's own bar.
+  function searchValue(text) { filters.search=text; listLimit=60; drawValues(); }
+  function renderValue(container,searchText='') {
+    filters.search=searchText;
     const cards=()=>getData().cards,binder=()=>getData().binder,holo=()=>binder().filter(card=>card.shelf==='holo'),special=()=>binder().filter(card=>card.shelf!=='holo');
     const grid=node('div',null,'value-summaries');
     grid.append(summary(cards,'Pokédex'),summary(holo,'ex & Holo'),summary(special,'Special Collection'),summary(()=>[...cards(),...binder()],'Total collection'));
@@ -130,12 +134,10 @@ function createPokedexPricesUI({getData,save,node,button,title,photo,openCard}) 
     const browser=node('section',null,'panel value-browser');
     browser.append(node('h3','Card values'));
     const fields=node('div',null,'value-filters');
-    const search=node('input');search.type='search';search.placeholder='Name, set or number';search.value=filters.search;
-    const searchLabel=node('label','Search cards');searchLabel.append(search);fields.append(searchLabel);
     const choices=[['destination','Collection',[['','All binders'],['cards','Pokédex'],['holo','ex & Holo'],['binder','Special Collection']]],
       ['availability','Price',[['','All cards'],['missing','Without a price'],['priced','With a price']]],
       ['sort','Sort by',[['high','Value: high to low'],['low','Value: low to high'],['name','Name: A–Z']]]];
-    const inputs={search};
+    const inputs={};
     for(const [key,label,options] of choices) {
       const field=node('label',label),select=node('select');
       select.setAttribute('aria-label',label);
@@ -143,7 +145,7 @@ function createPokedexPricesUI({getData,save,node,button,title,photo,openCard}) 
       select.value=filters[key];inputs[key]=select;field.append(select);fields.append(field);
     }
     const reset=button('Reset filters',()=>{
-      Object.assign(filters,{search:'',destination:'',availability:'',sort:'high'});
+      Object.assign(filters,{destination:'',availability:'',sort:'high'});
       for(const [key,input] of Object.entries(inputs)) input.value=filters[key];
       listLimit=60;draw();
     });
@@ -169,11 +171,12 @@ function createPokedexPricesUI({getData,save,node,button,title,photo,openCard}) 
       if(!rows.length) list.append(node('p','No cards match these filters.','note'));
       more.hidden=rows.length<=listLimit;
     }
-    for(const [key,input] of Object.entries(inputs)) input.addEventListener(key==='search'?'input':'change',()=>{
+    for(const [key,input] of Object.entries(inputs)) input.addEventListener('change',()=>{
       filters[key]=input.value;listLimit=60;draw();
     });
     browser.append(fields,reset,count,list,more);container.append(browser,controls);
+    drawValues=draw;
     bind(browser,draw);
   }
-  return {cardPrice,summary,renderValue,refresh,reset:()=>{bindings=[];}};
+  return {cardPrice,summary,renderValue,searchValue,refresh,reset:()=>{bindings=[];}};
 }

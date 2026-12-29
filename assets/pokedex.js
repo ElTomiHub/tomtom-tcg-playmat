@@ -723,6 +723,7 @@
   function renderPane(fallback) {
     const pane = el('speciesPane'), shown = split() && view === 'cards';
     document.body.dataset.split = String(shown);
+    document.body.dataset.wide = String(split());
     pane.hidden = !shown;
     if (!shown) { pane.replaceChildren(); return; }
     if (!paneEntry) paneEntry = fallback || national[0];
@@ -738,17 +739,6 @@
     }
   }
   wideLayout?.addEventListener('change',()=>render());
-
-  const wishFor = entry => data.preferences.find(row=>row.id.startsWith('wanted:') && !row.removed && Number(row.pokemonId) === entry.id && (row.pokemonKey || String(entry.id)) === entry.key);
-  async function wantSpecies(entry) {
-    if (wishFor(entry)) return;
-    try {
-      await save({...data,preferences:[...data.preferences,{id:'wanted:'+crypto.randomUUID(),pokemonId:entry.id,pokemonKey:entry.key,name:entryName(entry),set:'',number:'',
-        variant:'any-variant',image:'',cardType:'Pokémon',category:'Pokédex',quantity:1,createdAt:new Date().toISOString()}]});
-      if (split()) renderPane(); else render();
-      say(entryName(entry)+' added to your Wanted List.');
-    } catch (error) { say('Could not update the Wanted List. '+error.message,{error:true}); }
-  }
 
   function renderSpeciesDetails(entry, copies, preferredId, container = el('results')) {
     const name = entryName(entry);
@@ -835,18 +825,17 @@
     if (elsewhere.length) {
       const others = node('section',null,'species-elsewhere'), list = node('ul');
       others.append(node('h3','In your other binders'));
-      for (const card of elsewhere) {
+      const seen = new Map();
+      for (const card of elsewhere) { const key = typeOfBinderCard(card)+holoKey(card); seen.set(key,{card,count:(seen.get(key)?.count || 0)+1}); }
+      for (const {card,count} of seen.values()) {
         const open = button(null,()=>openEditor(card,null,{destination:typeOfBinderCard(card)})), item = node('li');
         open.setAttribute('aria-label','Open '+[title(card),card.set,card.number].filter(Boolean).join(' '));
         open.append(photo(card.image,'No image',card),node('strong',title(card)),node('small',[card.set,card.number].filter(Boolean).join(' · ')),
-          node('small',binderNames[typeOfBinderCard(card)],'binder-name'));
+          node('small',binderNames[typeOfBinderCard(card)]+(count > 1 ? ' ×'+count : ''),'binder-name'));
         item.append(open); list.append(item);
       }
       others.append(list); side.append(others);
     }
-    const wish = wishFor(entry), want = button(wish ? '✓ On your Wanted List' : 'Want it',()=>void wantSpecies(entry));
-    want.className = 'want-species'; want.disabled = Boolean(wish);
-    overviewTop.append(want);
     const relations = renderSpeciesRelations(entry);
     if (relations.childElementCount) layout.prepend(relations);
     container.append(layout);
@@ -1054,12 +1043,13 @@
     };
   }
 
-  function renderRecent() {
+  function renderRecent(matchesCard) {
     const rows = [...data.cards.map(card=>({card,destination:'cards'})),
       ...data.binder.map(card=>({card,destination:typeOfBinderCard(card)}))]
       .map(row=>({...row,time:Date.parse(row.card.createdAt)}))
-      .filter(row=>Number.isFinite(row.time)).sort((a,b)=>b.time-a.time);
-    if (!rows.length) { el('results').append(node('p','Dated card additions will appear here.','note')); return; }
+      .filter(row=>Number.isFinite(row.time) && (!matchesCard || matchesCard(row.card))).sort((a,b)=>b.time-a.time);
+    if (matchesCard) el('resultCount').textContent = rows.length+(rows.length===1 ? ' result' : ' results');
+    if (!rows.length) { el('results').append(node('p',matchesCard ? 'No results match these filters.' : 'Dated card additions will appear here.','note')); return; }
     renderPages(node('div',null,'recent-list'),rows,({card,destination,time}) => {
       const entry = validSpecies(Number(card.pokemonId)) ? catalogEntry({...card,pokemonId:Number(card.pokemonId)}) :
         editorNames.get(normalizeSearch(card.name));
@@ -1105,10 +1095,10 @@
   }
 
   function renderCategories(categories) {
-    for (const {key,label,cards} of categories) {
+    for (const {key,label,cards,total = cards.length} of categories) {
       const section = node('details',null,'special-category');
       const summary = node('summary');
-      summary.append(node('span',label),node('small',cards.length+(cards.length===1?' card':' cards')));
+      summary.append(node('span',label),node('small',total+(total===1?' card':' cards')));
       section.append(summary);
       section.open = !closedCategories.has(key);
       section.addEventListener('toggle',()=>{
@@ -1118,6 +1108,7 @@
         updateCollapseControl();
       });
       renderPages(node('div',null,'grid special-grid'),cards,specialTile,{container:section,category:key});
+      sectionCards.set(section,cards);
       el('results').append(section);
     }
     updateCollapseControl();
@@ -1278,6 +1269,7 @@
     const wanted = view==='wanted';
     const tile = node('article',null,'card species-card special-card');
     tile.dataset.cardId = card.id;
+    if (view === 'holo') tile.dataset.stack = holoKey(card);
     const open = button(null,()=>openEditor(card,null,{destination:wanted ? 'wanted' : typeOfBinderCard(card)}));
     open.className = 'species-open';
     open.setAttribute('aria-label','Open '+title(card));
@@ -1295,6 +1287,7 @@
     if (view === 'holo') {
       const tags = normalizeSpecialTags(card.tags);
       if (tags.length) tile.append(node('small',tags.join(' · '),'special-tags'));
+      tile.append(copyCounter(card));
     } else if (!wanted && (!groupedSpecial || reorderingSpecial)) {
       const tags = normalizeSpecialTags(card.tags);
       tile.append(node('small',tags.join(' · ') || 'Untagged','special-tags'));
@@ -1355,16 +1348,21 @@
     if (!special) reorderingSpecial = false;
     el('wantedCategoryField').hidden = !wanted;
     el('manualWanted').hidden = !wanted || showingDetails;
-    el('addCard').textContent = wanted ? '＋ Add wanted card' : '＋ Add card';
     el('collectionProgress').hidden = showingDetails || view !== 'cards';
     el('addCard').hidden = false;
-    el('filters').hidden = ['progress','value','recent'].includes(view) || showingDetails;
+    el('filters').hidden = showingDetails;
     const showCollection = view === 'cards' && !showingDetails;
     el('copyMissing').hidden = !showCollection;
     el('copyMissing').disabled = damagedStorage;
-    el('collectionFilter').hidden = !showCollection;
+    // The bar keeps the same boxes in every view. One that has nothing to offer stays empty instead of moving the others.
+    const idle = (box,off) => { box.toggleAttribute('data-idle',off); box.inert = off; };
+    el('collectionFilter').hidden = special || holo;
+    idle(el('collectionFilter'),!showCollection);
+    el('holoGroups').hidden = !holo;
+    el('specialGroups').hidden = !special;
     for (const button of collectionButtons) button.setAttribute('aria-pressed',String(button.dataset.collection === collection));
     el('variantField').hidden = special || wanted;
+    idle(el('variantField'),['progress','value'].includes(view));
     el('specialTagField').hidden = !special;
     el('reorderSpecial').hidden = !special;
     el('reorderSpecial').textContent = reorderingSpecial ? 'Done' : 'Reorder cards';
@@ -1372,7 +1370,6 @@
     el('toggleCategories').hidden = true;
     el('groupSpecial').setAttribute('aria-pressed',String(groupedSpecial));
     el('flatSpecial').setAttribute('aria-pressed',String(!groupedSpecial));
-    el('search').placeholder = special ? 'Name, set, number or tag' : 'Name, set, or number (EN, FR, JP)';
     el('reorderSpecial').setAttribute('aria-pressed',String(reorderingSpecial));
     el('variantFilter').disabled = showCollection && collection === 'missing';
     el('regionField').hidden = special || wanted || holo || !!speciesFilter;
@@ -1383,9 +1380,8 @@
     el('resultCount').textContent = '';
     el('more').hidden = true;
     el('more').onclick = null;
-    if (view === 'value') { priceUI.renderValue(el('results')); return; }
-    if (view === 'progress') { renderProgress(owned); return; }
-    if (view === 'recent') { renderRecent(); return; }
+    if (view === 'value') { el('resetFilters').disabled = !el('search').value; el('toggleCollectionFilters').textContent = 'Filters'; priceUI.renderValue(el('results'),el('search').value); return; }
+    if (view === 'progress') { el('resetFilters').disabled = true; el('toggleCollectionFilters').textContent = 'Filters'; renderProgress(owned); return; }
 
     const search = reorderingSpecial ? '' : normalizeSearch(el('search').value);
     const variant = special || wanted ? '' : el('variantFilter').value;
@@ -1415,6 +1411,10 @@
       (texts => words.every(word => texts.some(text => text.includes(word))))(values.map(normalizeSearch));
     const speciesValues = entry => [entry.id,'#'+String(entry.id).padStart(4,'0'),entryName(entry),...(names[entry.id-1] || [])];
     const matchesSpecies = entry => matches(...speciesValues(entry));
+    if (view === 'recent') {
+      renderRecent(filtered && (card => (!variant || card.variant === variant) && matches(title(card),card.set,card.number,...(binderEntry(card) ? speciesValues(binderEntry(card)) : []))));
+      return;
+    }
     if (holo) { renderHolo(filtered,(card,entry)=>(!variant || card.variant === variant) &&
       matches(title(card),card.set,card.number,kindOf(card),...normalizeSpecialTags(card.tags),...(entry ? speciesValues(entry) : []))); return; }
     let rows, tile;
@@ -1488,12 +1488,66 @@
     renderPages(grid,rows,tile,{showAll:reorderingSpecial});
   }
 
+  // Identical cards of ex & Holo share one tile. Each copy stays its own card, so values and sync need nothing new.
+  const holoKey = card => JSON.stringify([PokedexPrices.identity(card),normalizeSearch(title(card))]);
+  const holoCopies = card => holoCards().filter(other=>holoKey(other) === holoKey(card));
+  const stacks = cards => [...new Map([...cards].reverse().map(card=>[holoKey(card),card])).values()].reverse();
+  function copyCounter(card) {
+    const box = node('div',null,'copy-counter'), copies = holoCopies(card).length, name = title(card);
+    box.setAttribute('role','group'); box.setAttribute('aria-label','Copies of '+name);
+    const less = button('−',()=>void changeCopies(card,-1)), more = button('+',()=>void changeCopies(card,1));
+    less.setAttribute('aria-label','One copy less of '+name); more.setAttribute('aria-label','One more copy of '+name);
+    less.disabled = damagedStorage || copies < 2; more.disabled = damagedStorage;
+    const count = node('b','×'+copies); count.setAttribute('aria-live','polite');
+    box.append(less,count,more);
+    return box;
+  }
+  let countingCopies = Promise.resolve();
+  function changeCopies(card,step) {
+    // One change after the other, so quick taps are all counted.
+    countingCopies = countingCopies.then(async ()=>{
+      const copies = holoCopies(card);
+      if (!copies.length || step < 0 && copies.length < 2) return;
+      try {
+        if (step > 0) {
+          const {featured:_featured,...copy} = copies[0];
+          await save({...data,binder:[...data.binder,{...copy,id:'manual:'+crypto.randomUUID(),createdAt:new Date().toISOString()}]});
+        } else {
+          const last = copies.reduce((a,b)=>(Date.parse(b.createdAt) || 0) >= (Date.parse(a.createdAt) || 0) ? b : a);
+          await save(deletePokedexCard(data,'binder',last.id));
+        }
+        paintCopies(card);
+      } catch (error) { say('Could not change the number of copies. '+error.message,{error:true}); }
+    });
+    return countingCopies;
+  }
+  // Only the numbers change: the cards on screen stay where they are.
+  function paintCopies(card) {
+    if (view !== 'holo') return;
+    const copies = holoCopies(card).length, key = holoKey(card);
+    for (const tile of el('results').querySelectorAll('.special-card')) {
+      if (tile.dataset.stack !== key) continue;
+      tile.querySelector('.copy-counter b').textContent = '×'+copies;
+      tile.querySelector('.copy-counter button').disabled = copies < 2;
+    }
+    for (const section of el('results').querySelectorAll('.special-category')) {
+      const total = (sectionCards.get(section) || []).reduce((n,item)=>n+holoCopies(item).length,0);
+      section.querySelector('summary small').textContent = total+(total===1 ? ' card' : ' cards');
+    }
+    paintHoloValue();
+  }
+  const sectionCards = new WeakMap();
+  function paintHoloValue() {
+    const cards = holoCards(), different = stacks(cards).length;
+    el('holoValue').replaceChildren(priceUI.summary(holoCards,cards.length+(cards.length===1 ? ' card' : ' cards')+(different < cards.length ? ' · '+different+' different' : '')));
+  }
+
   // ex & Holo: grouped by kind or by theme (the tags), in the chosen order.
   let holoGrouping = 'kind';
   function renderHolo(filtered, matchesCard) {
     const cards = holoCards(), suggestions = holoSuggestions(data);
     for (const item of el('holoGroups').children) item.setAttribute('aria-pressed',String(item.dataset.holoGroup === holoGrouping));
-    el('holoValue').replaceChildren(priceUI.summary(holoCards,cards.length+(cards.length===1 ? ' card' : ' cards')));
+    paintHoloValue();
     el('holoSuggest').hidden = damagedStorage || !suggestions.length;
     el('holoSuggest').textContent = 'Cards to move here? ('+suggestions.length+')';
     if (!cards.length) {
@@ -1505,13 +1559,15 @@
     const order = {recent:(a,b)=>(Date.parse(b.createdAt) || 0)-(Date.parse(a.createdAt) || 0),dex:(a,b)=>dex(a)-dex(b),
       value:(a,b)=>price(b)-price(a),set:(a,b)=>String(a.set || '').localeCompare(String(b.set || ''),undefined,{numeric:true}) ||
         String(a.number || '').localeCompare(String(b.number || ''),undefined,{numeric:true})}[el('holoSort').value];
-    const rows = cards.filter(card=>matchesCard(card,binderEntry(card))).sort((a,b)=>order(a,b) || title(a).localeCompare(title(b)));
-    if (filtered) el('resultCount').textContent = rows.length+(rows.length===1 ? ' result' : ' results');
+    const found = cards.filter(card=>matchesCard(card,binderEntry(card)));
+    const rows = stacks([...found].sort((a,b)=>order(a,b) || title(a).localeCompare(title(b)))).sort((a,b)=>order(a,b) || title(a).localeCompare(title(b)));
+    if (filtered) el('resultCount').textContent = found.length+(found.length===1 ? ' card' : ' cards');
     if (!rows.length) { el('results').append(node('p','No results match these filters.','note')); return; }
     if (holoGrouping === 'all') { renderPages(node('div',null,'grid special-grid'),rows,specialTile); return; }
     const kinds = ['ex & V','Trainer’s Pokémon','Illustration rares','Holo & reverse','Trainers & Energy'];
-    renderCategories(holoGrouping === 'theme' ? specialCategories(rows).map(group=>({...group,key:'holo:'+group.key,label:group.tag ? group.label : 'No theme'})) :
-      kinds.map(kind=>({key:'holo-kind:'+kind,label:kind,cards:rows.filter(card=>kindOf(card) === kind)})).filter(group=>group.cards.length));
+    const counted = groups => groups.map(group=>({...group,total:group.cards.reduce((n,card)=>n+holoCopies(card).length,0)}));
+    renderCategories(counted(holoGrouping === 'theme' ? specialCategories(rows).map(group=>({...group,key:'holo:'+group.key,label:group.tag ? group.label : 'No theme'})) :
+      kinds.map(kind=>({key:'holo-kind:'+kind,label:kind,cards:rows.filter(card=>kindOf(card) === kind)})).filter(group=>group.cards.length)));
   }
   for (const item of el('holoGroups').children) item.addEventListener('click',()=>{ holoGrouping = item.dataset.holoGroup; limit = pageSize; render(); });
   el('holoSort').addEventListener('change',()=>{ limit = pageSize; render(); });
@@ -1794,7 +1850,8 @@
     el('deleteCard').hidden = !card;
     if (el('saveNext')) el('saveNext').hidden = Boolean(card);
     el('deleteCardConfirm').hidden = true;
-    el('editorStatus').textContent = '';
+    const copies = card && type === 'holo' ? holoCopies(card).length : 1;
+    el('editorStatus').textContent = copies > 1 ? 'You have '+copies+' copies. Changes apply to all of them. Moving or deleting takes one.' : '';
     el('editor').showModal();
     el('editorHeading').focus({preventScroll:true});
     editorNameSuggestions.close();
@@ -1866,7 +1923,10 @@
     }
     const base = moving ? deletePokedexCard(data,from,card.id) : data;
     const rows = wanted ? data.preferences : base[store];
-    const updated = card && !moving ? rows.map(item => item.id === card.id ? entry : item) : [...rows,entry];
+    // Copies of the same ex & Holo card are edited together; moving or deleting takes one of them.
+    const twins = new Set(card && type === 'holo' && editing.from === 'holo' ? holoCopies(card).map(item=>item.id) : []);
+    const updated = card && !moving ? rows.map(item => item.id === card.id ? entry : twins.has(item.id) ?
+      {...item,name:entry.name,set:entry.set,number:entry.number,variant:entry.variant,image:entry.image,tags:entry.tags,pokemonId:entry.pokemonId,pokemonKey:entry.pokemonKey} : item) : [...rows,entry];
     const makeFeatured = form.has('makeFeatured') && !card && type === 'cards' &&
       editing.featuredEntryKey === entry.pokemonKey && hasOwnedPrint(data.cards,entry.pokemonKey);
     const preferences = makeFeatured ? chooseFeaturedCard(data.preferences,entry.pokemonKey,entry.id) : base.preferences;
@@ -1935,6 +1995,8 @@
   });
   for (const id of ['search','variantFilter','regionFilter','wantedCategoryFilter']) el(id).addEventListener('input', () => {
     if (['binder','holo'].includes(view)) closedCategories.clear();
+    if (view === 'value' && id === 'search') { el('resetFilters').disabled = !el('search').value; priceUI.searchValue(el('search').value); return; }
+    if (view === 'progress' && el('search').value) view = 'cards';
     limit = pageSize;
     render();
   });
