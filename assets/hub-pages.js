@@ -466,6 +466,58 @@
     balance.setAttribute('aria-label', KINDS.map(([key, label]) => label + ' ' + number[key]).join(', '));
     odds.innerHTML = `<h3>Your first 7 cards</h3><div>${[[basics, 'Basic Pokémon'], [number.Energy, 'Energy'], [supporters, 'Supporter']].map(([hits, label]) => `<span><b>${total >= 7 ? chance(hits, total) : '0%'}</b><small>${label}</small></span>`).join('')}</div>`;
   });
+  /* Wanted List from a deck: one tap marks a card, a second one changes the copies or takes it off */
+  const WANT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg>';
+  const wantLine = make('p', {id:'hubWantLine'}); wantLine.setAttribute('aria-live', 'polite');
+  el('deckBuilderValidation').after(wantLine);
+  const wantDialog = make('dialog', {id:'hubWant'}, '<h2></h2><p>On your Wanted List, for a deck.</p><div class="want-copies"><span>Copies wanted</span><button type="button" class="btn" data-step="-1" aria-label="One less">−</button><b aria-live="polite"></b><button type="button" class="btn" data-step="1" aria-label="One more">+</button></div><footer><button type="button" class="btn" data-want="remove">Remove from list</button><button type="button" class="btn primary" data-want="done">Done</button></footer>');
+  wantDialog.setAttribute('aria-label', 'Wanted card'); document.querySelector('.app-shell').append(wantDialog);
+  const wantCard = card => {
+    const image = imageFor(card), kind = deckCategory(card), type = String(card.meta?.trainerType || '');
+    let url = ''; try { url = image ? new URL(image, location.href).href : ''; } catch { /* no picture */ }
+    return {name:card.name, setCode:card.setCode || '', cardNumber:card.cardNumber || '', image:url.startsWith('https:') ? url : '',
+      cardType:kind === 'Pokemon' ? 'Pokémon' : kind === 'Energy' ? 'Energy' : /supporter/i.test(type) ? 'Supporter' : /tool/i.test(type) ? 'Pokémon Tool' : /stadium/i.test(type) ? 'Stadium' : /item/i.test(type) ? 'Item' : 'Trainer'};
+  };
+  const setWanted = async (card, copies) => {
+    try { await window.hubWanted.set(wantCard(card), copies); }
+    catch { el('deckManagerStatus').textContent = 'The Wanted List could not be saved on this device.'; }
+  };
+  const paintWanted = () => {
+    let marked = 0, copies = 0;
+    for (const row of el('deckBuilderCards').querySelectorAll('.builder-deck-row')) {
+      const card = registeredCards.find(item => item.id === row.querySelector('[data-add-card]').dataset.addCard), wish = card && window.hubWanted?.find(card);
+      let button = row.querySelector('.want-card');
+      if (!button) { button = make('button', {type:'button', className:'want-card'}); button.dataset.wantCard = card?.id || ''; row.append(button); }
+      button.innerHTML = WANT + (wish ? `<span>${Number(wish.quantity) || 1}</span>` : '');
+      button.setAttribute('aria-pressed', String(!!wish)); button.title = wish ? 'On your Wanted List' : 'Add to your Wanted List';
+      button.setAttribute('aria-label', wish ? `${card.name}: ${Number(wish.quantity) || 1} wanted. Change` : `Add ${card?.name} to your Wanted List`);
+      if (wish) { marked++; copies += Number(wish.quantity) || 1; }
+    }
+    wantLine.innerHTML = marked ? `${WANT}<span>${marked} ${marked === 1 ? 'card' : 'cards'} wanted (${copies} ${copies === 1 ? 'copy' : 'copies'})</span> <a href="pokedex.html#wanted">See list</a>` : '';
+  };
+  wrap('renderDeckBuilderContents', paintWanted);
+  window.hubWanted?.addEventListener('change', () => { paintWanted(); if (wantDialog.open) paintWantDialog(); });
+  let wantOpen = null;
+  const paintWantDialog = () => {
+    const wish = wantOpen && window.hubWanted.find(wantOpen);
+    if (!wish) { wantDialog.close(); return; }
+    wantDialog.querySelector('h2').textContent = wantOpen.name;
+    wantDialog.querySelector('p').textContent = `On your Wanted List${wish.category === 'Deck' ? ', for a deck' : wish.category ? ', for ' + wish.category : ''}.`;
+    wantDialog.querySelector('b').textContent = Number(wish.quantity) || 1;
+    wantDialog.querySelector('[data-step="-1"]').disabled = (Number(wish.quantity) || 1) < 2;
+  };
+  el('deckBuilderCards').addEventListener('click', event => {
+    const button = event.target.closest('.want-card'); if (!button || !window.hubWanted) return;
+    const card = registeredCards.find(item => item.id === button.dataset.wantCard); if (!card) return;
+    if (window.hubWanted.find(card)) { wantOpen = card; paintWantDialog(); wantDialog.showModal(); }
+    else { button.disabled = true; setWanted(card, deckBuilderCounts.get(card.id) || 1).finally(() => { button.disabled = false; }); }
+  });
+  wantDialog.addEventListener('click', async event => {
+    if (event.target === wantDialog || event.target.closest('[data-want="done"]')) { wantDialog.close(); return; }
+    const step = Number(event.target.closest('[data-step]')?.dataset.step), wish = wantOpen && window.hubWanted.find(wantOpen); if (!wish) return;
+    if (step) await setWanted(wantOpen, Math.max(1, (Number(wish.quantity) || 1) + step));
+    else if (event.target.closest('[data-want="remove"]')) { await setWanted(wantOpen, 0); wantDialog.close(); }
+  });
   wrap('renderDeckBuilder', () => { el('deckBuilderCount').innerHTML = `<b>${[...deckBuilderCounts.values()].reduce((a, b) => a + b, 0)}</b> of 60 cards`; });
   wrap('renderDeckCoverControl', () => {
     const chosen = registeredCards.find(card => card.id === deckCoverCardId) || automaticDeckCoverCard(), image = deckCoverImage || imageFor(chosen), [color, icon] = TYPE[chosen?.meta?.types?.[0]] || TYPE.Colorless;

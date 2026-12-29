@@ -346,7 +346,7 @@
   const names = globalThis.POKEDEX_SPECIES_NAMES || [];
   const collectionButtons = [...document.querySelectorAll('[data-collection]')];
   let collection = 'all';
-  let data = empty(), view = 'cards', speciesFilter = null, speciesReturn, limit = pageSize, editing, damagedStorage = false;
+  let data = empty(), view = globalThis.location?.hash === '#wanted' ? 'wanted' : 'cards', speciesFilter = null, speciesReturn, limit = pageSize, editing, damagedStorage = false;
   // On a wide window the chosen Pokémon stays beside the list instead of replacing it.
   const wideLayout = typeof matchMedia === 'function' && document.documentElement.dataset.mood ? matchMedia('(min-width:1180px)') : null;
   const split = () => Boolean(wideLayout?.matches);
