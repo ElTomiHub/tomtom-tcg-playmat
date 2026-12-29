@@ -114,9 +114,9 @@ function createPokedexPricesUI({getData,save,node,button,title,photo,openCard}) 
     finally {running=false; if(stopped) message='Price refresh stopped. Saved values are kept.';refresh();}
   }
   function renderValue(container) {
-    const cards=()=>getData().cards,binder=()=>getData().binder;
+    const cards=()=>getData().cards,binder=()=>getData().binder,holo=()=>binder().filter(card=>card.shelf==='holo'),special=()=>binder().filter(card=>card.shelf!=='holo');
     const grid=node('div',null,'value-summaries');
-    grid.append(summary(cards,'Pokédex'),summary(binder,'Special Collection'),summary(()=>[...cards(),...binder()],'Total collection'));
+    grid.append(summary(cards,'Pokédex'),summary(holo,'ex & Holo'),summary(special,'Special Collection'),summary(()=>[...cards(),...binder()],'Total collection'));
     const controls=node('section',null,'panel value-controls');
     const refreshButton=button('Refresh collection prices',()=>void checkCards([...cards(),...binder()]));
     const stop=button('Stop',()=>{stopped=true;stop.disabled=true;});
@@ -132,7 +132,7 @@ function createPokedexPricesUI({getData,save,node,button,title,photo,openCard}) 
     const fields=node('div',null,'value-filters');
     const search=node('input');search.type='search';search.placeholder='Name, set or number';search.value=filters.search;
     const searchLabel=node('label','Search cards');searchLabel.append(search);fields.append(searchLabel);
-    const choices=[['destination','Collection',[['','Both collections'],['cards','Pokédex'],['binder','Special Collection']]],
+    const choices=[['destination','Collection',[['','All binders'],['cards','Pokédex'],['holo','ex & Holo'],['binder','Special Collection']]],
       ['availability','Price',[['','All cards'],['missing','Without a price'],['priced','With a price']]],
       ['sort','Sort by',[['high','Value: high to low'],['low','Value: low to high'],['name','Name: A–Z']]]];
     const inputs={search};
@@ -151,7 +151,7 @@ function createPokedexPricesUI({getData,save,node,button,title,photo,openCard}) 
     const more=button('Show more',()=>{listLimit+=60;draw();});
     function draw() {
       const rows=prices.valueRows(getData(),filters);
-      count.textContent=rows.length+' print rows · '+rows.reduce((sum,row)=>sum+row.count,0)+' copies. Values are per copy; totals above include both collections.';
+      count.textContent=rows.length+' print rows · '+rows.reduce((sum,row)=>sum+row.count,0)+' copies. Values are per copy; totals above include all your cards.';
       list.replaceChildren();
       for(const row of rows.slice(0,listLimit)) {
         const {card,destination,quote,count:copies}=row;
@@ -160,7 +160,7 @@ function createPokedexPricesUI({getData,save,node,button,title,photo,openCard}) 
         item.setAttribute('aria-label','View '+[title(card),card.set,card.number,card.variant].filter(Boolean).join(' · '));
         const details=node('span',null,'value-card-details');
         details.append(node('strong',title(card)),node('small',[card.set,card.number,card.variant].filter(Boolean).join(' · ')),
-          node('small',(destination==='cards'?'Pokédex':'Special Collection')+' · '+copies+(copies===1?' copy':' copies')));
+          node('small',({cards:'Pokédex',holo:'ex & Holo',binder:'Special Collection'})[destination]+' · '+copies+(copies===1?' copy':' copies')));
         const amount=node('span',null,'value-card-amount');
         amount.append(node('strong',quote?money(quote.value):money(prices.defaultValue)+'*'));
         amount.append(node('small',quote ? quote.source || 'Saved value' : '* Default estimate'));

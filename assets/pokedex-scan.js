@@ -621,7 +621,7 @@
     return {name:title.textContent.trim(),attacks,abilities,effect};
   }
 
-  function mountPokedexScanner({cards, savedPrints, speciesNames, catalogEntry, displayVariant, variantOptionLabel, variantBadge, variants, openAdd, safeImage,
+  function mountPokedexScanner({cards, holoCards = () => [], suitsHolo = () => false, exCard = () => false, savedPrints, speciesNames, catalogEntry, displayVariant, variantOptionLabel, variantBadge, variants, openAdd, safeImage,
     mountNumberField,mountNameSuggestions,mountReferenceNavigation,ownedStrip}) {
     const el = id => document.getElementById(id);
     const dialog = el('scanner');
@@ -647,7 +647,7 @@
     const mobile = navigator.userAgentData?.mobile === true || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints>1);
     let client, request = 0, previewUrl = '', cameraVersion = 0, stream, supportsTorch = false;
-    let context, scanPhoto, photoFile, scannedVariant, updateVariant, lookupTimer, chosenArt;
+    let context, scanPhoto, photoFile, scannedVariant, updateVariant, lookupTimer, chosenArt, sentToHolo = false;
 
     function variantOptions(finishes = []) {
       const selected = variant.value;
@@ -789,6 +789,7 @@
       nameSuggestions.close();
       destination.value = context.destination;
       destination.disabled = Boolean(context.onReview);
+      sentToHolo = false;
       el('scannerHeading').textContent = context.onReview ? 'Find wanted card' :
         destination.value==='wanted' ? 'Add wanted card' : 'Add card';
       register.hidden = Boolean(context.onReview);
@@ -839,6 +840,7 @@
     });
     register.addEventListener('click',registerManually);
     destination.addEventListener('change',()=>{
+      sentToHolo = false;
       el('scannerHeading').textContent = destination.value==='wanted' ? 'Add wanted card' : 'Add card';
       nameSuggestions.close();
       updateVariant?.();
@@ -1260,28 +1262,42 @@
       const shelf = element('section',null,'owned-strip');
       const draft = quick => ({name:name.textContent,language,set:code,
         number:identity.printedNumber,variant:variant.value,cardType,pokemonId:identity.speciesId,
-        pokemonKey:identity.pokemonKey,destination:destination.value,...(quick ? {quick,featured:feature.checked && !featureChoice.hidden} : {})});
-      const direct = () => quickSave && !context.onReview && destination.value==='cards' && Boolean(identity.speciesId);
+        pokemonKey:identity.pokemonKey,destination:destination.value,...(sentToHolo ? {nextDestination:'cards'} : {}),...(quick ? {quick,featured:feature.checked && !featureChoice.hidden} : {})});
+      const direct = () => quickSave && !context.onReview && (destination.value==='holo' || destination.value==='cards' && Boolean(identity.speciesId));
+      // An ex card goes to its own binder unless Toma chooses otherwise; the next card starts from the Pokédex again.
+      const isEx = cardType==='Pokémon' && (exCard(card.name) || Boolean(card.suffix && /^(?:ex|gx|v|vmax|vstar)$/i.test(card.suffix)));
+      if (!context.onReview && !destination.disabled) {
+        if (isEx && destination.value==='cards') { destination.value = 'holo'; sentToHolo = true; }
+        else if (!isEx && sentToHolo) { destination.value = 'cards'; sentToHolo = false; }
+      }
       const add = action(addLabel(),()=>reviewCard(draft(direct() && 'saveCard'),add),'primary');
       const another = action('Save and add another',()=>reviewCard(draft('saveNext'),another));
       const details = action('Change details',()=>reviewCard(draft(),details),'scan-details');
       const feature = element('input'), featureChoice = element('label',null,'editor-featured-choice');
       feature.type = 'checkbox';
       featureChoice.append(feature,element('span','Make this one the featured card'));
+      const holoHint = element('p',null,'note holo-hint');
+      const toHolo = action('Save to ex & Holo',()=>{ destination.value = 'holo'; updateVariant(); });
       const saving = element('div',null,'scan-save');
       saving.append(add,another);
       const refreshOwnership = () => {
         const found = checkCollection(cards(),identity,variant.value,[card.set?.id],owned=>catalogEntry(owned).key);
         const speciesRequired = destination.value==='cards' && cardType && cardType!=='Pokémon';
         collection.hidden = !identity.pokemonKey && destination.value!=='cards';
-        const ownership = speciesRequired ? 'Choose Wanted List or Special Collection to save this card.' :
+        const ownership = speciesRequired ? 'Choose another place than the Pokédex to save this card.' :
           !identity.pokemonKey ? 'No Pokédex species is linked to this print.' :
           found.exact.length ? 'In your Pokédex · '+found.exact.length+' exact '+(found.exact.length===1?'copy':'copies') :
           found.unknownLanguage ? 'Matching set, number and finish in your Pokédex. The saved card has no language recorded.' :
           found.samePrint.length && !variant.value ? 'This print is in your Pokédex. Confirm the finish to check exact ownership.' :
           found.samePrint.length ? 'You own this print in another finish.' :
           found.sameSpecies.length ? 'You own a different print of this Pokémon.' : 'This Pokémon is missing from your Pokédex.';
-        collection.replaceChildren(element('p',ownership));
+        const inHolo = destination.value==='holo' && holoCards().filter(owned=>variantKey(owned.variant)===variant.value &&
+          String(owned.set || '').toLowerCase()===code.toLowerCase() && String(owned.number || '').split('/')[0]===identity.printedNumber.split('/')[0]).length;
+        const shiny = Boolean(variant.value) && variant.value!=='normal';
+        const fits = !context.onReview && destination.value==='cards' && Boolean(identity.speciesId) && shiny && (suitsHolo(card.name) || found.sameSpecies.length>0);
+        holoHint.hidden = !fits && !(sentToHolo && destination.value==='holo');
+        holoHint.replaceChildren(...(fits ? [element('span',isEx ? 'An ex card.' : suitsHolo(card.name) ? 'A Trainer’s Pokémon.' : 'Shiny, and its place in the Pokédex is taken.'),toHolo] : [element('span','ex card: it goes to ex & Holo.')]));
+        collection.replaceChildren(element('p',inHolo ? 'In ex & Holo · '+inHolo+' exact '+(inHolo===1?'copy':'copies') : ownership));
         if (ownedStrip && quickSave && !shelf.childElementCount && identity.pokemonKey)
           shelf.replaceChildren(...ownedStrip(cards().filter(owned=>catalogEntry(owned)?.key===identity.pokemonKey),owned=>samePrint.includes(owned)).childNodes);
         // The cards themselves already say it.
@@ -1299,7 +1315,7 @@
         }
         add.textContent = direct() ? 'Save card' : addLabel();
         another.hidden = details.hidden = !direct();
-        featureChoice.hidden = !direct() || !found.sameSpecies.length;
+        featureChoice.hidden = !direct() || destination.value==='holo' || !found.sameSpecies.length;
         add.disabled = another.disabled = speciesRequired || (!variant.value && destination.value!=='wanted');
         state.textContent = speciesRequired ? 'This print is a '+cardType+' card.' :
           variant.value || destination.value==='wanted' ? quickSave ? 'Check the print, then save.' : 'Review the print before adding it.' :
@@ -1317,7 +1333,7 @@
       const translation = element('section',null,'scan-translation');
       variantStatus.hidden = !variantStatus.textContent;
       showFinishes();
-      content.append(name,metadata,...(quickSave ? [collection,shelf,listed,variantStatus,featureChoice,saving,details] : [listed,variantStatus,collection,add]),translation);
+      content.append(name,metadata,...(quickSave ? [collection,holoHint,shelf,listed,variantStatus,featureChoice,saving,details] : [listed,variantStatus,collection,add]),translation);
       if (link) {
         const source = element('a',language==='ja'?'English card text on Limitless':'View print on Limitless');
         source.href = link;
@@ -1337,8 +1353,12 @@
           variantStatus.hidden = false;
         }).catch(()=>{});
       }
-      const fallbackName = identity.speciesId && speciesNames[identity.speciesId-1]?.[0];
       const originalName = card.name;
+      const speciesOnly = identity.speciesId && speciesNames[identity.speciesId-1]?.[0];
+      // Without an English text, "ex" and the trainer stay in the name: they decide where the card belongs.
+      const suffix = exCard(originalName) ? /(ex|gx|vmax|vstar|v-union|v|break)$/i.exec(originalName.trim())?.[1] : '';
+      const fallbackName = !speciesOnly ? '' : suffix ? (/^(?:mega|méga|メガ)/i.test(originalName) && !/^mega/i.test(speciesOnly) ? 'Mega ' : '')+speciesOnly+' '+suffix :
+        suitsHolo(originalName) ? originalName : speciesOnly;
       async function loadEnglish() {
         if (language === 'en') return {data:card,label:'English card text · TCGdex'};
         if (language === 'fr') {

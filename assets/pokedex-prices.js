@@ -39,9 +39,10 @@
   function valueRows(collection,options={}) {
     const normalize=value=>clean(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     const words=normalize(options.search).split(/\s+/).filter(Boolean),groups=new Map();
-    for(const destination of ['cards','binder']) {
+    for(const destination of ['cards','holo','binder']) {
       if(options.destination && options.destination!==destination) continue;
-      for(const card of collection[destination]) {
+      const rows=destination==='cards'?collection.cards:collection.binder.filter(card=>(card.shelf==='holo')===(destination==='holo'));
+      for(const card of rows) {
         const text=words.length ? normalize([card.name,card.set,card.number].join(' ')) : '';
         if(!words.every(word=>text.includes(word))) continue;
         const value=quote(card,collection.preferences);

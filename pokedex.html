@@ -13,19 +13,19 @@
   <link rel="stylesheet" href="assets/pokedex.css?v=31">
   <link rel="stylesheet" href="assets/hub-theme.css?v=7">
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
-  <link rel="stylesheet" href="assets/pokedex-v3.css?v=4">
+  <link rel="stylesheet" href="assets/pokedex-v3.css?v=5">
   <script defer src="assets/starter-library.js"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
   <script defer src="assets/pokedex-evolutions.js?v=1"></script>
   <script defer src="assets/pokedex-groups.js?v=1"></script>
   <script defer src="assets/library-sync.js?v=13"></script>
   <script defer src="assets/pokedex-sync.js?v=8"></script>
-  <script defer src="assets/pokedex-scan.js?v=16"></script>
+  <script defer src="assets/pokedex-scan.js?v=17"></script>
   <script defer src="assets/pokedex-imported-prices.js?v=1"></script>
-  <script defer src="assets/pokedex-prices.js?v=4"></script>
-  <script defer src="assets/pokedex-prices-ui.js?v=3"></script>
-  <script defer src="assets/pokedex.js?v=45"></script>
-  <script src="assets/pokedex-add.js?v=1" defer></script>
+  <script defer src="assets/pokedex-prices.js?v=5"></script>
+  <script defer src="assets/pokedex-prices-ui.js?v=4"></script>
+  <script defer src="assets/pokedex.js?v=46"></script>
+  <script src="assets/pokedex-add.js?v=2" defer></script>
   <script defer src="assets/hub-nav.js?v=6"></script>
 </head>
 <body>
@@ -36,6 +36,7 @@
       </header>
       <nav aria-label="Collection views">
         <button type="button" data-view="cards" aria-pressed="true">Pokédex</button>
+        <button type="button" data-view="holo" aria-pressed="false">ex &amp; Holo</button>
         <button type="button" data-view="binder" aria-pressed="false">Special Collection</button>
         <button type="button" data-view="wanted" aria-pressed="false">Wanted List</button>
         <button type="button" data-view="value" aria-pressed="false">Value</button>
@@ -79,7 +80,7 @@
         <div id="collectionFilterOptions">
           <div class="inputs filter-fields">
             <label id="regionField">Region <select id="regionFilter"><option value="">All regions</option></select></label>
-            <label id="wantedCategoryField" hidden>Category <select id="wantedCategoryFilter"><option value="">All categories</option><option>Pokédex</option><option>Special Collection</option><option>Deck</option></select></label>
+            <label id="wantedCategoryField" hidden>Category <select id="wantedCategoryFilter"><option value="">All categories</option><option>Pokédex</option><option>ex &amp; Holo</option><option>Special Collection</option><option>Deck</option></select></label>
             <label id="specialTagField" hidden>Category <select id="specialTagFilter"></select></label>
             <label id="variantField">Variant <select id="variantFilter"><option value="">All variants</option></select></label>
           </div>
@@ -116,6 +117,16 @@
         </div>
         <button type="button" id="orderCategories" aria-haspopup="dialog">Order categories</button>
       </div>
+      <div id="holoTools" hidden>
+        <div id="holoValue"></div>
+        <div id="holoGroups" role="group" aria-label="ex &amp; Holo layout">
+          <button type="button" data-holo-group="kind" aria-pressed="true">By kind</button>
+          <button type="button" data-holo-group="theme" aria-pressed="false">By theme</button>
+          <button type="button" data-holo-group="all" aria-pressed="false">All cards</button>
+        </div>
+        <label>Sort by <select id="holoSort"><option value="recent">Newest first</option><option value="dex">Pokédex number</option><option value="value">Value</option><option value="set">Set</option></select></label>
+        <button type="button" id="holoSuggest" aria-haspopup="dialog" hidden></button>
+      </div>
       <p id="resultCount" aria-live="polite"></p>
       <div id="results"></div>
       <button type="button" id="more" hidden>Show more</button>
@@ -132,6 +143,24 @@
         <button type="button" id="alphabetizeCategories">Reset A–Z</button>
         <button type="button" id="cancelCategories">Cancel</button>
         <button type="submit" class="primary">Save order</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="holoDialog" aria-labelledby="holoTitle">
+    <form id="holoForm">
+      <h2 id="holoTitle">Cards to move to ex &amp; Holo?</h2>
+      <p class="note">Shiny cards that share a Pokémon with another card in your Pokédex, and ex cards. Tick the ones that are in this binder.</p>
+      <div class="holo-filters">
+        <input id="holoSearch" type="search" aria-label="Search these cards" placeholder="Name, set or number">
+        <select id="holoVariant" aria-label="Variant"></select>
+        <button type="button" id="holoAll">Tick all</button>
+      </div>
+      <p id="holoCount" class="note" aria-live="polite"></p>
+      <div id="holoList"></div>
+      <p id="holoStatus" role="status"></p>
+      <footer>
+        <button type="button" id="holoCancel">Cancel</button>
+        <button type="submit" class="primary" id="holoMove" disabled>Move cards</button>
       </footer>
     </form>
   </dialog>
@@ -179,7 +208,7 @@
       <button type="button" id="closeScanner" aria-label="Close add card">×</button>
     </div>
     <p id="scannerSaved" role="status"></p>
-    <label class="scan-destination">Save to <select id="scannerDestination"><option value="cards">Pokédex</option><option value="binder">Special Collection</option><option value="wanted">Wanted List</option></select></label>
+    <label class="scan-destination">Save to <select id="scannerDestination"><option value="cards">Pokédex</option><option value="holo">ex &amp; Holo</option><option value="binder">Special Collection</option><option value="wanted">Wanted List</option></select></label>
     <div class="scanner-camera" id="scannerPreview" hidden>
       <video id="scannerVideo" autoplay muted playsinline aria-label="Live camera preview"></video>
       <div class="scanner-frame" id="scannerFrame" aria-hidden="true"></div>
@@ -231,9 +260,10 @@
             <label>Card number <span class="collector-number-field"><input name="number" maxlength="40" placeholder="025"><span id="editorSetTotal" aria-label="Set total" hidden></span></span></label>
           </div>
           <label>Variant <select name="variant"></select></label>
+          <label id="keptInField">Kept in <select name="keptIn"><option value="cards">Pokédex</option><option value="holo">ex &amp; Holo</option><option value="binder">Special Collection</option></select></label>
           <div id="wantedFields" class="inputs" hidden>
             <label>Card type <select name="wantedCardType" disabled><option value="">Unspecified</option><option>Pokémon</option><option>Trainer</option><option>Supporter</option><option>Item</option><option>Pokémon Tool</option><option>Stadium</option><option>Energy</option><option>Other</option></select></label>
-            <label>Wanted for <select name="wantedCategory"><option>Pokédex</option><option>Special Collection</option><option>Deck</option></select></label>
+            <label>Wanted for <select name="wantedCategory"><option>Pokédex</option><option>ex &amp; Holo</option><option>Special Collection</option><option>Deck</option></select></label>
             <label>Copies wanted <input type="number" name="wantedQuantity" min="1" step="1" value="1" required disabled></label>
           </div>
           <button type="button" id="findWanted" hidden>Look up print</button>

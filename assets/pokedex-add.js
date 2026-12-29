@@ -19,7 +19,7 @@
   /* Pokédex, Special or Wanted: three buttons instead of a menu */
   const scanner = el('scanner'), destination = el('scannerDestination');
   const segments = make('div', {id:'scanSegments'}); segments.setAttribute('role', 'group'); segments.setAttribute('aria-label', 'Save to');
-  for (const [value, label] of [['cards', 'Pokédex'], ['binder', 'Special'], ['wanted', 'Wanted']]) {
+  for (const [value, label] of [['cards', 'Pokédex'], ['holo', 'ex & Holo'], ['binder', 'Special'], ['wanted', 'Wanted']]) {
     const button = make('button', {type:'button', textContent:label}); button.dataset.value = value;
     button.addEventListener('click', () => choose(destination, value)); segments.append(button);
   }

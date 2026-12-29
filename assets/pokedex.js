@@ -243,8 +243,72 @@
       Number(!a.tag)-Number(!b.tag) || a.label.localeCompare(b.label,undefined,{numeric:true}));
   }
 
+  // "ex & Holo": Toma's binder for ex cards and shiny cards whose place in the Pokédex is taken. Its cards are kept with
+  // the Special Collection and marked with a shelf, so sync, backups and prices treat them like any other card.
+  const onHoloShelf = card => card.shelf === 'holo';
+  const storeOf = type => type === 'holo' ? 'binder' : type;
+  const typeOfBinderCard = card => onHoloShelf(card) ? 'holo' : 'binder';
+  const exName = name => /(?:\s|[^\x00-\x7f]|-)(?:ex|gx|v|vmax|vstar|v-union|break|lv\.?\s?x|prime)$/i.test(String(name || '').trim());
+  const trainerOwned = name => /^[^'’]+['’]s\s+\S/.test(String(name || '').trim()) || /^[^の]+の[^の]+/.test(String(name || '').trim());
+  // The name of the Pokémon itself: "Team Rocket's Mewtwo ex" gives "Mewtwo".
+  function plainPokemonName(name) {
+    return String(name || '').trim().replace(/^[^'’]+['’]s\s+/,'').replace(/^[^の]+の(?=[^の])/,'')
+      .replace(/[\s-]*(?:ex|gx|vmax|vstar|v-union|v|break|lv\.?\s?x|prime)$/i,'').replace(/^(?:mega|radiant|shining|メガ|かがやく)\s*/i,'')
+      .replace(/\s+[xy]$/i,'').trim();
+  }
+  function holoKind(card, isPokemon = true) {
+    if (exName(card.name)) return 'ex & V';
+    if (!isPokemon) return 'Trainers & Energy';
+    if (trainerOwned(card.name)) return 'Trainer’s Pokémon';
+    return card.variant === 'illustration-rare' ? 'Illustration rares' : 'Holo & reverse';
+  }
+  const isFoil = card => Boolean(card.variant) && card.variant !== 'normal';
+  // Shiny Pokédex cards that are not the one in the Pokémon's place, and ex cards kept in the Special Collection.
+  function holoSuggestions(collection) {
+    const featured = new Map(collection.preferences.filter(row=>row.cardId).map(row=>[row.id,row.cardId])), groups = new Map();
+    for (const card of collection.cards) {
+      const key = catalogEntry(card).key;
+      if (!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(card);
+    }
+    const rows = collection.binder.filter(card=>!onHoloShelf(card) && exName(card.name)).map(card=>({card,from:'binder',stays:null}));
+    for (const [key,copies] of groups) {
+      const stays = featuredCard(copies,preferredPrintId(featured,key,copies));
+      for (const card of copies) if (exName(card.name) || card !== stays && isFoil(card)) rows.push({card,from:'cards',stays:card === stays ? null : stays});
+    }
+    return rows;
+  }
+  // Moves cards between binders. A card that changes storage gets a new ID, so an earlier deletion can never catch it.
+  function moveToBinder(collection, picks, to, newId, describe = card => card) {
+    let next = collection;
+    const moved = [];
+    for (const {card,from} of picks) {
+      const {shelf,...plain} = card, target = storeOf(to), source = storeOf(from);
+      const row = {...describe(plain,to),...(to === 'holo' ? {shelf:'holo'} : {})};
+      if (target === source) next = {...next,[target]:next[target].map(item=>item.id === card.id ? row : item)};
+      else {
+        row.id = newId();
+        next = deletePokedexCard(next,source,card.id);
+        next = {...next,[target]:[...next[target],row]};
+      }
+      moved.push({card,from,id:row.id});
+    }
+    return {next,moved};
+  }
+  function undoMove(collection, moved, to, newId) {
+    let next = collection;
+    for (const {card,from,id} of moved) {
+      const target = storeOf(from), source = storeOf(to);
+      if (target === source) { next = {...next,[target]:next[target].map(item=>item.id === id ? card : item)}; continue; }
+      const back = {...card,id:newId()};
+      next = deletePokedexCard(next,source,id);
+      next = {...next,[target]:[...next[target],back],preferences:next.preferences.map(row=>row.cardId === card.id ? {...row,cardId:back.id} : row)};
+    }
+    return next;
+  }
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = {inRegion,normalizeSavedVariants,binderNumber,catalogEntry,entryInRegion,tomaPokemonNames,normalizeSearch,featuredCard,chooseFeaturedCard,collectedSpecies,hasOwnedPrint,evolutionFamily,pokemonGroups,preferredPrintId,specialCategories};
+    module.exports = {holoKind,holoSuggestions,moveToBinder,undoMove,plainPokemonName,exName,trainerOwned,inRegion,normalizeSavedVariants,binderNumber,catalogEntry,entryInRegion,tomaPokemonNames,normalizeSearch,featuredCard,chooseFeaturedCard,collectedSpecies,hasOwnedPrint,evolutionFamily,pokemonGroups,preferredPrintId,specialCategories};
     return;
   }
 
@@ -265,6 +329,7 @@
   }
 
   const el = id => document.getElementById(id);
+  const binderNames = {cards:'your Pokédex',holo:'ex & Holo',binder:'Special Collection'};
   const empty = () => ({cards: [], binder: [], preferences: []});
   const node = (tag, content, className) => {
     const element = document.createElement(tag);
@@ -760,12 +825,25 @@
     else {
       const missing = node('section',null,'card species-missing');
       missing.append(photo(pokemonSprites+entry.sprite+'.png',''),node('h3',name),
-        node('p','Missing from your collection.','note'));
+        node('p','Missing from your Pokédex.','note'));
       layout.append(missing);
     }
     const side = node('div',null,'species-sidebar');
     side.append(info,shelf);
     layout.append(side);
+    const elsewhere = data.binder.filter(card=>binderEntry(card)?.key === entry.key);
+    if (elsewhere.length) {
+      const others = node('section',null,'species-elsewhere'), list = node('ul');
+      others.append(node('h3','In your other binders'));
+      for (const card of elsewhere) {
+        const open = button(null,()=>openEditor(card,null,{destination:typeOfBinderCard(card)})), item = node('li');
+        open.setAttribute('aria-label','Open '+[title(card),card.set,card.number].filter(Boolean).join(' '));
+        open.append(photo(card.image,'No image',card),node('strong',title(card)),node('small',[card.set,card.number].filter(Boolean).join(' · ')),
+          node('small',binderNames[typeOfBinderCard(card)],'binder-name'));
+        item.append(open); list.append(item);
+      }
+      others.append(list); side.append(others);
+    }
     const wish = wishFor(entry), want = button(wish ? '✓ On your Wanted List' : 'Want it',()=>void wantSpecies(entry));
     want.className = 'want-species'; want.disabled = Boolean(wish);
     overviewTop.append(want);
@@ -978,7 +1056,7 @@
 
   function renderRecent() {
     const rows = [...data.cards.map(card=>({card,destination:'cards'})),
-      ...data.binder.map(card=>({card,destination:'binder'}))]
+      ...data.binder.map(card=>({card,destination:typeOfBinderCard(card)}))]
       .map(row=>({...row,time:Date.parse(row.card.createdAt)}))
       .filter(row=>Number.isFinite(row.time)).sort((a,b)=>b.time-a.time);
     if (!rows.length) { el('results').append(node('p','Dated card additions will appear here.','note')); return; }
@@ -996,11 +1074,20 @@
       const metadata = node('span',null,'recent-print');
       metadata.append(node('small',[card.set,card.number].filter(Boolean).join(' · ')),variantBadge(card.variant));
       const location = node('small',destination==='cards' && entry ?
-        generationLabel(entry.id)+' · Binder '+binderNumber(entry.id) : 'Special Collection');
+        generationLabel(entry.id)+' · Binder '+binderNumber(entry.id) : destination==='holo' ? 'ex & Holo' : 'Special Collection');
       item.append(date,photo(card.image,'No image'),print,metadata,location);
       return item;
     });
   }
+
+  const holoCards = () => data.binder.filter(onHoloShelf);
+  const specialCards = () => data.binder.filter(card=>!onHoloShelf(card));
+  // The Pokémon shown on a card outside the Pokédex, by its number when it was saved, otherwise by its name.
+  function binderEntry(card) {
+    if (validSpecies(Number(card.pokemonId))) return catalogEntry({...card,pokemonId:Number(card.pokemonId)});
+    return editorNames.get(normalizeSearch(card.name)) || editorNames.get(normalizeSearch(plainPokemonName(card.name))) || null;
+  }
+  const kindOf = card => holoKind(card,Boolean(binderEntry(card)));
 
   const specialOrderId = 'binder:special-order';
   let reorderingSpecial = false, draggedSpecial = '';
@@ -1081,7 +1168,7 @@
   }
   function startCategoryOrder(reset) {
     resetOrder = reset;
-    draftCategories = specialCategories(data.binder,reset ? [] : categoryOrder());
+    draftCategories = specialCategories(specialCards(),reset ? [] : categoryOrder());
     showCategoryOrder();
     categoryList.scrollTop = 0;
     el('categoryStatus').textContent = reset ? 'Alphabetical order, with untagged cards last.' : '';
@@ -1113,7 +1200,7 @@
   function showTagSuggestions() {
     const field = editorFields.tags;
     const selected = new Set(normalizeSpecialTags(field.value).map(specialTagKey));
-    el('tagSuggestions').replaceChildren(...specialCategories(data.binder,categoryOrder()).filter(group=>group.tag).map(({tag})=>{
+    el('tagSuggestions').replaceChildren(...specialCategories(editing?.type==='holo' ? holoCards() : specialCards(),categoryOrder()).filter(group=>group.tag).map(({tag})=>{
       const key = specialTagKey(tag);
       const choose = button(tag,()=>{
         const tags = normalizeSpecialTags(field.value);
@@ -1144,7 +1231,7 @@
   function orderedSpecialCards() {
     const saved = data.preferences.find(row=>row.id===specialOrderId)?.order;
     const ranks = new Map((Array.isArray(saved) ? saved : []).map((id,index)=>[id,index]));
-    return [...data.binder].sort((a,b)=>(ranks.get(a.id) ?? Infinity)-(ranks.get(b.id) ?? Infinity) || 0);
+    return specialCards().sort((a,b)=>(ranks.get(a.id) ?? Infinity)-(ranks.get(b.id) ?? Infinity) || 0);
   }
 
   async function moveSpecialCard(id,target) {
@@ -1164,7 +1251,7 @@
   // A wanted card that was found moves into the collection. Without a full print, the editor opens first.
   // A card wanted for a deck is only ticked off, since decks are not part of the collection.
   async function fulfilWish(wish) {
-    const forDeck = wish.category === 'Deck', destination = wish.category === 'Special Collection' ? 'binder' : 'cards';
+    const forDeck = wish.category === 'Deck', destination = wish.category === 'Special Collection' ? 'binder' : wish.category === 'ex & Holo' ? 'holo' : 'cards';
     const variant = wish.variant === 'any-variant' ? 'normal' : wish.variant;
     if (!forDeck && (!wish.set || !wish.number || wish.variant === 'any-variant' || destination === 'cards' && !validSpecies(Number(wish.pokemonId)))) {
       openEditor(null,null,{...wish,id:undefined,destination,variant});
@@ -1172,13 +1259,13 @@
       el('editorStatus').textContent = 'Complete the print, then save. It leaves your Wanted List.';
       return;
     }
-    const before = data, card = {id:'manual:'+crypto.randomUUID(),pokemonId:destination==='cards' ? Number(wish.pokemonId) : null,pokemonKey:destination==='cards' ? wish.pokemonKey || String(wish.pokemonId) : '',
-      name:wish.name,set:wish.set,number:wish.number,variant,image:safeImage(wish.image),...(wish.language ? {language:wish.language} : {}),...(destination==='binder' ? {tags:[]} : {}),createdAt:new Date().toISOString()};
+    const before = data, card = {id:'manual:'+crypto.randomUUID(),pokemonId:destination!=='binder' && validSpecies(Number(wish.pokemonId)) ? Number(wish.pokemonId) : null,pokemonKey:destination!=='binder' && validSpecies(Number(wish.pokemonId)) ? wish.pokemonKey || String(wish.pokemonId) : '',
+      name:wish.name,set:wish.set,number:wish.number,variant,image:safeImage(wish.image),...(wish.language ? {language:wish.language} : {}),...(destination==='cards' ? {} : {tags:[]}),...(destination==='holo' ? {shelf:'holo'} : {}),createdAt:new Date().toISOString()};
     try {
-      await save({...data,...(forDeck ? {} : {[destination]:[...data[destination],card]}),preferences:withoutWish(wish.id)});
+      await save({...data,...(forDeck ? {} : {[storeOf(destination)]:[...data[storeOf(destination)],card]}),preferences:withoutWish(wish.id)});
       render();
-      say(forDeck ? wish.name+' ticked off your Wanted List.' : wish.name+' moved to your '+(destination==='cards' ? 'Pokédex.' : 'Special Collection.'),{undo:async ()=>{
-        const current = forDeck ? data : deletePokedexCard(data,destination,card.id), original = before.preferences.find(item=>item.id===wish.id);
+      say(forDeck ? wish.name+' ticked off your Wanted List.' : wish.name+' moved to '+binderNames[destination]+'.',{undo:async ()=>{
+        const current = forDeck ? data : deletePokedexCard(data,storeOf(destination),card.id), original = before.preferences.find(item=>item.id===wish.id);
         try { await save({...current,preferences:current.preferences.map(item=>item.id===wish.id ? original : item)}); render(); say(wish.name+' is back on your Wanted List.'); }
         catch (error) { say('Could not undo. '+error.message,{error:true}); }
       }});
@@ -1191,7 +1278,7 @@
     const wanted = view==='wanted';
     const tile = node('article',null,'card species-card special-card');
     tile.dataset.cardId = card.id;
-    const open = button(null,()=>openEditor(card,null,{destination:wanted ? 'wanted' : 'binder'}));
+    const open = button(null,()=>openEditor(card,null,{destination:wanted ? 'wanted' : typeOfBinderCard(card)}));
     open.className = 'species-open';
     open.setAttribute('aria-label','Open '+title(card));
     const badge = node('span',variantIcons[card.variant] || '◇','tile-marker variant-marker');
@@ -1205,7 +1292,10 @@
       const got = button('Got it',()=>void fulfilWish(card)); got.className = 'got-wish'; got.setAttribute('aria-label','Got it: '+title(card));
       tile.append(got);
     }
-    if (!wanted && (!groupedSpecial || reorderingSpecial)) {
+    if (view === 'holo') {
+      const tags = normalizeSpecialTags(card.tags);
+      if (tags.length) tile.append(node('small',tags.join(' · '),'special-tags'));
+    } else if (!wanted && (!groupedSpecial || reorderingSpecial)) {
       const tags = normalizeSpecialTags(card.tags);
       tile.append(node('small',tags.join(' · ') || 'Untagged','special-tags'));
     }
@@ -1256,12 +1346,12 @@
     const progressLabel = owned.size+' / '+totalSpecies+' species · '+completion+'% · '+remaining+' missing';
     el('collectionProgressLabel').textContent = progressLabel;
     progress.setAttribute('aria-valuetext',progressLabel);
-    const heading = {cards: 'Pokédex', binder: 'Special Collection', wanted:'Wanted List', progress: 'Progress', recent:'History', value:'Collection value'};
+    const heading = {cards: 'Pokédex', holo:'ex & Holo', binder: 'Special Collection', wanted:'Wanted List', progress: 'Progress', recent:'History', value:'Collection value'};
     document.querySelector('.species-back')?.remove();
     el('viewHeading').textContent = speciesFilter ? entryName(speciesFilter) : heading[view];
     const showingDetails = Boolean(speciesFilter);
     const special = view === 'binder';
-    const wanted = view==='wanted';
+    const wanted = view==='wanted', holo = view==='holo';
     if (!special) reorderingSpecial = false;
     el('wantedCategoryField').hidden = !wanted;
     el('manualWanted').hidden = !wanted || showingDetails;
@@ -1285,7 +1375,8 @@
     el('search').placeholder = special ? 'Name, set, number or tag' : 'Name, set, or number (EN, FR, JP)';
     el('reorderSpecial').setAttribute('aria-pressed',String(reorderingSpecial));
     el('variantFilter').disabled = showCollection && collection === 'missing';
-    el('regionField').hidden = special || wanted || !!speciesFilter;
+    el('regionField').hidden = special || wanted || holo || !!speciesFilter;
+    el('holoTools').hidden = !holo;
     renderRegions(owned);
     if (view !== 'cards') renderPane();
     el('results').replaceChildren();
@@ -1324,6 +1415,8 @@
       (texts => words.every(word => texts.some(text => text.includes(word))))(values.map(normalizeSearch));
     const speciesValues = entry => [entry.id,'#'+String(entry.id).padStart(4,'0'),entryName(entry),...(names[entry.id-1] || [])];
     const matchesSpecies = entry => matches(...speciesValues(entry));
+    if (holo) { renderHolo(filtered,(card,entry)=>(!variant || card.variant === variant) &&
+      matches(title(card),card.set,card.number,kindOf(card),...normalizeSpecialTags(card.tags),...(entry ? speciesValues(entry) : []))); return; }
     let rows, tile;
     const copiesByEntry = new Map();
     for (const card of data.cards) {
@@ -1395,6 +1488,99 @@
     renderPages(grid,rows,tile,{showAll:reorderingSpecial});
   }
 
+  // ex & Holo: grouped by kind or by theme (the tags), in the chosen order.
+  let holoGrouping = 'kind';
+  function renderHolo(filtered, matchesCard) {
+    const cards = holoCards(), suggestions = holoSuggestions(data);
+    for (const item of el('holoGroups').children) item.setAttribute('aria-pressed',String(item.dataset.holoGroup === holoGrouping));
+    el('holoValue').replaceChildren(priceUI.summary(holoCards,cards.length+(cards.length===1 ? ' card' : ' cards')));
+    el('holoSuggest').hidden = damagedStorage || !suggestions.length;
+    el('holoSuggest').textContent = 'Cards to move here? ('+suggestions.length+')';
+    if (!cards.length) {
+      el('results').append(node('p','This tab is for your ex cards and the shiny cards whose place in the Pokédex is already taken. Use “Add card”, or “Cards to move here?” for the ones already registered.','note'));
+      return;
+    }
+    const price = card => PokedexPrices.quote(card,data.preferences)?.value ?? 0;
+    const dex = card => binderEntry(card)?.id ?? 9999;
+    const order = {recent:(a,b)=>(Date.parse(b.createdAt) || 0)-(Date.parse(a.createdAt) || 0),dex:(a,b)=>dex(a)-dex(b),
+      value:(a,b)=>price(b)-price(a),set:(a,b)=>String(a.set || '').localeCompare(String(b.set || ''),undefined,{numeric:true}) ||
+        String(a.number || '').localeCompare(String(b.number || ''),undefined,{numeric:true})}[el('holoSort').value];
+    const rows = cards.filter(card=>matchesCard(card,binderEntry(card))).sort((a,b)=>order(a,b) || title(a).localeCompare(title(b)));
+    if (filtered) el('resultCount').textContent = rows.length+(rows.length===1 ? ' result' : ' results');
+    if (!rows.length) { el('results').append(node('p','No results match these filters.','note')); return; }
+    if (holoGrouping === 'all') { renderPages(node('div',null,'grid special-grid'),rows,specialTile); return; }
+    const kinds = ['ex & V','Trainer’s Pokémon','Illustration rares','Holo & reverse','Trainers & Energy'];
+    renderCategories(holoGrouping === 'theme' ? specialCategories(rows).map(group=>({...group,key:'holo:'+group.key,label:group.tag ? group.label : 'No theme'})) :
+      kinds.map(kind=>({key:'holo-kind:'+kind,label:kind,cards:rows.filter(card=>kindOf(card) === kind)})).filter(group=>group.cards.length));
+  }
+  for (const item of el('holoGroups').children) item.addEventListener('click',()=>{ holoGrouping = item.dataset.holoGroup; limit = pageSize; render(); });
+  el('holoSort').addEventListener('change',()=>{ limit = pageSize; render(); });
+
+  // The list Toma checks before anything moves: nothing is ticked at first.
+  const holoDialog = el('holoDialog'), holoPicked = new Set();
+  let holoRows = [];
+  const asBinderCard = (card,to) => {
+    if (to === 'cards') return card;
+    const entry = binderEntry(card);
+    return {...card,name:card.name || (entry ? entryName(entry) : ''),tags:normalizeSpecialTags(card.tags)};
+  };
+  function paintHoloDialog() {
+    el('holoMove').disabled = !holoPicked.size;
+    el('holoMove').textContent = holoPicked.size ? 'Move '+holoPicked.size+(holoPicked.size===1 ? ' card' : ' cards') : 'Move cards';
+    const all = holoRows.length > 0 && holoRows.every(row=>holoPicked.has(row.card.id));
+    el('holoAll').textContent = all ? 'Untick all' : 'Tick all';
+  }
+  function fillHoloDialog() {
+    const words = normalizeSearch(el('holoSearch').value).split(/\s+/).filter(Boolean), kind = el('holoVariant').value;
+    holoRows = holoSuggestions(data).filter(({card})=>{
+      const entry = binderEntry(card), text = normalizeSearch([title(card),card.set,card.number,...(entry ? [entryName(entry),...(names[entry.id-1] || [])] : [])].join(' '));
+      return (!kind || card.variant === kind) && words.every(word=>text.includes(word));
+    }).sort((a,b)=>(binderEntry(a.card)?.id ?? 0)-(binderEntry(b.card)?.id ?? 0));
+    el('holoCount').textContent = holoRows.length+(holoRows.length===1 ? ' card' : ' cards');
+    el('holoList').replaceChildren(...holoRows.map(({card,from,stays})=>{
+      const item = node('label',null,'holo-pick'), box = node('input');
+      box.type = 'checkbox'; box.checked = holoPicked.has(card.id);
+      box.addEventListener('change',()=>{ if (box.checked) holoPicked.add(card.id); else holoPicked.delete(card.id); paintHoloDialog(); });
+      const text = node('span');
+      text.append(node('strong',title(card)),node('small',[card.set,card.number].filter(Boolean).join(' · ')),variantBadge(card.variant),
+        node('small',from === 'binder' ? 'Now in Special Collection' : stays ? 'Stays in the Pokédex: '+([stays.set,stays.number].filter(Boolean).join(' ') || 'another card')+', '+displayVariant(stays.variant) : 'Your only card of this Pokémon'));
+      item.append(box,photo(card.image,'No image'),text);
+      return item;
+    }),...(holoRows.length ? [] : [node('p','No cards here.','note')]));
+    paintHoloDialog();
+  }
+  el('holoSuggest').addEventListener('click',()=>{
+    holoPicked.clear(); el('holoSearch').value = ''; el('holoStatus').textContent = '';
+    el('holoVariant').replaceChildren(new Option('All variants',''),...variants.filter(value=>value !== 'normal').map(value=>new Option(displayVariant(value),value)));
+    fillHoloDialog(); holoDialog.showModal(); el('holoList').scrollTop = 0;
+  });
+  for (const id of ['holoSearch','holoVariant']) el(id).addEventListener('input',fillHoloDialog);
+  el('holoAll').addEventListener('click',()=>{
+    const all = holoRows.every(row=>holoPicked.has(row.card.id));
+    for (const {card} of holoRows) if (all) holoPicked.delete(card.id); else holoPicked.add(card.id);
+    fillHoloDialog();
+  });
+  el('holoCancel').addEventListener('click',()=>holoDialog.close());
+  el('holoForm').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const picks = holoSuggestions(data).filter(({card})=>holoPicked.has(card.id));
+    if (!picks.length || el('holoMove').disabled) return;
+    el('holoMove').disabled = true;
+    try {
+      await moveCards(picks,'holo');
+      holoDialog.close();
+    } catch (error) { el('holoStatus').textContent = 'Could not move the cards. '+error.message; paintHoloDialog(); }
+  });
+  async function moveCards(picks,to) {
+    const newId = () => 'manual:'+crypto.randomUUID();
+    const {next,moved} = moveToBinder(data,picks,to,newId,asBinderCard);
+    await save(next); render();
+    say((moved.length===1 ? title(asBinderCard(moved[0].card,to))+' moved to ' : moved.length+' cards moved to ')+binderNames[to]+'.',{undo:async ()=>{
+      try { await save(undoMove(data,moved,to,newId)); render(); say(moved.length===1 ? 'The card is back in its place.' : 'The cards are back in their place.'); }
+      catch (error) { say('Could not undo. '+error.message,{error:true}); }
+    }});
+  }
+
   function updateFormChoices(preferred = '') {
     const form = el('editorForm');
     const id = Number(form.elements.namedItem('pokemonId').value);
@@ -1424,7 +1610,7 @@
   editorForm.querySelector('.editor-fields').append(editorPrice);
   function updateEditorPrice() {
     editorPrice.replaceChildren();
-    editorPrice.hidden = editing?.type !== 'binder' || !editing.card;
+    editorPrice.hidden = !['binder','holo'].includes(editing?.type) || !editing.card;
     if (editorPrice.hidden) return;
     const current = {...editing.card,set:editorFields.set.value,number:editorNumber.value(),variant:editorFields.variant.value};
     if (PokedexPrices.identity(current) !== PokedexPrices.identity(editing.card))
@@ -1539,11 +1725,32 @@
   editorFields.set.addEventListener('input',()=>editorNumber.clearTotal());
   for (const key of ['set','number']) editorFields[key].addEventListener('change',updateEditorArtwork);
   mountReferenceNavigation(editorFields.set,editorFields.number,editorNumber,updateEditorArtwork);
+  function layoutEditor(type) {
+    const dex = type === 'cards';
+    editorFields.pokemonId.required = dex;
+    editorFields.pokemonId.disabled = editorFields.pokemonForm.disabled = !dex;
+    el('speciesField').hidden = !dex;
+    el('editorNameLabel').textContent = dex ? 'Pokémon' : 'Card name';
+    editorFields.name.required = !dex;
+    el('editorTags').hidden = !['binder','holo'].includes(type);
+  }
+  // Changing the binder of a card keeps everything else in the window.
+  editorFields.keptIn.addEventListener('change',()=>{
+    const type = editing.type = editorFields.keptIn.value;
+    layoutEditor(type);
+    if (type === 'cards') {
+      const entry = binderEntry({name:editorFields.name.value,...(editorFields.name.value === editing.savedName ? {pokemonId:editing.pokemonId,pokemonKey:editing.pokemonKey} : {})});
+      if (entry && !editorFields.pokemonId.value) editorFields.pokemonId.value = entry.id;
+      updateFormChoices(entry?.key || '');
+    } else { el('formField').hidden = true; showTagSuggestions(); }
+    updateEditorSpecies();
+    updateEditorPrice();
+  });
   function openEditor(card, entry = speciesFilter, draft = null) {
     if (editorSave.disabled) return;
     const values = card || draft;
-    const type = draft?.destination || (['binder','wanted'].includes(view) ? view : 'cards');
-    editing = {card,language:draft?.language,type,image:safeImage(values?.image),wantedPrint:values,
+    const type = draft?.destination || (['binder','holo','wanted'].includes(view) ? view : 'cards');
+    editing = {card,language:draft?.language,type,from:type,nextDestination:draft?.nextDestination,pokemonId:values?.pokemonId,pokemonKey:values?.pokemonKey,savedName:values?.name || '',image:safeImage(values?.image),wantedPrint:values,
       reference:{set:values?.set || '',number:values?.number || ''},
       imageLabel:draft?.imageLabel || (card ? 'Saved image' : 'Card image')};
     editorForm.reset();
@@ -1563,13 +1770,10 @@
     }));
     editorFields.variant.value = selected;
     editorNameSuggestions.close();
-    editorFields.pokemonId.required = type === 'cards';
-    editorFields.pokemonId.disabled = type !== 'cards';
-    editorFields.pokemonForm.disabled = type !== 'cards';
+    layoutEditor(type);
+    el('keptInField').hidden = wanted;
+    editorFields.keptIn.value = wanted ? 'cards' : type;
     editorFields.pokemonId.value = type === 'cards' ? id ?? '' : '';
-    el('speciesField').hidden = type !== 'cards';
-    el('editorNameLabel').textContent = type === 'cards' ? 'Pokémon' : 'Card name';
-    editorFields.name.required = type !== 'cards';
     el('wantedFields').hidden = el('findWanted').hidden = !wanted;
     editorFields.wantedCardType.disabled = !wanted;
     editorFields.wantedCardType.value = values?.cardType || '';
@@ -1579,9 +1783,8 @@
       (values?.cardType && values.cardType!=='Pokémon' ? 'Deck' : 'Pokédex');
     el('deleteCardConfirm').querySelector('p').textContent = wanted ? 'Remove this entry from your Wanted List?' : 'Delete this copy from your collection?';
     el('confirmDeleteCard').textContent = wanted ? 'Remove entry' : 'Delete this copy';
-    el('editorTags').hidden = type !== 'binder';
     editorFields.tags.value = normalizeSpecialTags(values?.tags).join(', ');
-    if (type==='binder') showTagSuggestions();
+    if (['binder','holo'].includes(type)) showTagSuggestions();
     editorFields.name.placeholder = type === 'cards' ? 'Search Pokémon' : wanted ? 'Card name as printed' : '';
     updateFormChoices(validSpecies(Number(id)) ? catalogEntry({pokemonId:id,pokemonKey:formKey}).key : '');
     updateEditorSpecies();
@@ -1627,15 +1830,19 @@
     const read = key => String(form.get(key) || '').trim();
     const {card, type, language} = editing;
     const image = safeImage(editing.image);
-    const pokemonId = type === 'cards' ? Number(read('pokemonId')) : null;
-    const entry = {...card, ...(language ? {language} : {}), id:card?.id || (type==='wanted' ? 'wanted:' : 'manual:') + crypto.randomUUID(), pokemonId,
-      pokemonKey: type === 'cards' ? read('pokemonForm') || String(pokemonId) : '',
+    const linked = type === 'holo' ? binderEntry({name:read('name'),...(read('name') === editing.savedName ? {pokemonId:editing.pokemonId,pokemonKey:editing.pokemonKey} : {})}) : null;
+    const pokemonId = type === 'cards' ? Number(read('pokemonId')) : linked?.id ?? null;
+    const store = storeOf(type), from = storeOf(editing.from), moving = Boolean(card) && store !== from;
+    const {shelf:_shelf,...savedCard} = card || {};
+    const entry = {...savedCard, ...(language ? {language} : {}), id:!moving && card?.id || (type==='wanted' ? 'wanted:' : 'manual:') + crypto.randomUUID(), pokemonId,
+      pokemonKey: type === 'cards' ? read('pokemonForm') || String(pokemonId) : linked?.key || '',
       name:read('name'), set:read('set'), number:editorNumber.value(), variant:normalizeVariant(read('variant')) || 'normal',
       image, createdAt:card?.createdAt || new Date().toISOString()};
     if (card && PokedexPrices.identity(card) !== PokedexPrices.identity(entry)) {
       for (const field of ['value','currency','price_source','value_updated_at','price_status']) delete entry[field];
     }
-    if (type === 'binder') entry.tags = normalizeSpecialTags(read('tags'));
+    if (['binder','holo'].includes(type)) entry.tags = normalizeSpecialTags(read('tags'));
+    if (type === 'holo') entry.shelf = 'holo';
     const wanted = type==='wanted';
     if (wanted) {
       if (!entry.name) {
@@ -1657,21 +1864,22 @@
         return;
       }
     }
-    const rows = wanted ? data.preferences : data[type];
-    const updated = card ? rows.map(item => item.id === card.id ? entry : item) : [...rows,entry];
+    const base = moving ? deletePokedexCard(data,from,card.id) : data;
+    const rows = wanted ? data.preferences : base[store];
+    const updated = card && !moving ? rows.map(item => item.id === card.id ? entry : item) : [...rows,entry];
     const makeFeatured = form.has('makeFeatured') && !card && type === 'cards' &&
       editing.featuredEntryKey === entry.pokemonKey && hasOwnedPrint(data.cards,entry.pokemonKey);
-    const preferences = makeFeatured ? chooseFeaturedCard(data.preferences,entry.pokemonKey,entry.id) : data.preferences;
+    const preferences = makeFeatured ? chooseFeaturedCard(data.preferences,entry.pokemonKey,entry.id) : base.preferences;
     editorSave.disabled = true;
     try {
       const kept = !wanted && wishId ? withoutWish(wishId,preferences) : preferences;
-      await save(wanted ? {...data,preferences:updated} : {...data,[type]:updated,preferences:kept});
+      await save(wanted ? {...data,preferences:updated} : {...base,[store]:updated,preferences:kept});
       el('editor').close();
-      say(wanted ? 'Wanted List updated.' : makeFeatured ? 'Card saved and set as featured.' : 'Card saved in this browser.');
+      say(wanted ? 'Wanted List updated.' : makeFeatured ? 'Card saved and set as featured.' : card && type !== editing.from ? 'Card moved to '+binderNames[type]+'.' : 'Card saved in this browser.');
       render();
       if (another) {
         const saved = title(updated[updated.length-1]);
-        openCardCapture({destination:type});
+        openCardCapture({destination:editing.nextDestination || type});
         el('scannerSaved').textContent = saved+' saved. Next card:';
       }
     } catch (error) {
@@ -1697,7 +1905,7 @@
     confirm.disabled = true;
     try {
       const next = type==='wanted' ? {...data,preferences:data.preferences.map(item=>
-        item.id===card.id ? {id:card.id,removed:true} : item)} : deletePokedexCard(data,type,card.id);
+        item.id===card.id ? {id:card.id,removed:true} : item)} : deletePokedexCard(data,storeOf(editing.from),card.id);
       if (next !== data) await save(next);
       el('editor').close();
       render();
@@ -1709,7 +1917,7 @@
   el('cancelEdit').addEventListener('click', () => { if (!editorSave.disabled) el('editor').close(); });
   el('editor').addEventListener('cancel',event => { if (editorSave.disabled) event.preventDefault(); });
   el('addCard').addEventListener('click', () => {
-    openCardCapture({destination:['binder','wanted'].includes(view) ? view : 'cards',...(view === 'cards' && speciesFilter ? {entry:speciesFilter} : {})});
+    openCardCapture({destination:['binder','holo','wanted'].includes(view) ? view : 'cards',...(view === 'cards' && speciesFilter ? {entry:speciesFilter} : {})});
   });
   el('manualWanted').addEventListener('click',()=>openEditor(null,null,{destination:'wanted'}));
   const filterToggle = el('toggleCollectionFilters');
@@ -1726,7 +1934,7 @@
     el('search').value = ''; el('variantFilter').value = ''; render();
   });
   for (const id of ['search','variantFilter','regionFilter','wantedCategoryFilter']) el(id).addEventListener('input', () => {
-    if (view==='binder') closedCategories.clear();
+    if (['binder','holo'].includes(view)) closedCategories.clear();
     limit = pageSize;
     render();
   });
@@ -1924,14 +2132,14 @@
     }
   });
   const openCardCapture = mountPokedexScanner({
-    cards:()=>data.cards,
+    cards:()=>data.cards,holoCards:()=>holoCards(),suitsHolo:name=>exName(name) || trainerOwned(name),exCard:exName,
     savedPrints:()=>[...(globalThis.PLAYMAT_STARTER_LIBRARY?.cards || []),...readLocalList('codexPokemonPlaymat.cards.v1')],
     speciesNames:names,catalogEntry,displayVariant,variantOptionLabel,variantBadge,variants,safeImage,
     mountNumberField,mountNameSuggestions,mountReferenceNavigation,ownedStrip,
     openAdd:draft=>{
       openEditor(null,null,draft);
       // Saved straight from the result. Anything incomplete leaves the edit window open instead.
-      if (draft.quick && validSpecies(Number(draft.pokemonId)) && el('editor').open) {
+      if (draft.quick && (draft.destination==='holo' || validSpecies(Number(draft.pokemonId))) && el('editor').open) {
         editorFields.makeFeatured.checked = Boolean(draft.featured);
         editorForm.requestSubmit(el(draft.quick));
       }
