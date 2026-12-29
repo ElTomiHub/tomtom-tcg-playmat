@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=larry-mc-s12a128"></script>
+  <script src="assets/hub-build.js?v=pikachu-m6a-boomerang"></script>
   <link rel="stylesheet" href="playmat.css?v=hub43">
   <link rel="stylesheet" href="assets/battle-fx.css?v=1">
   <link rel="stylesheet" href="assets/hub-theme.css?v=7">
@@ -6154,7 +6154,7 @@
     // artwork and original wording even when the playmat uses the English counterpart.
     const EXACT_PRINTS = new Map();
     function registerExactPrint({name,set,number,language='ja',counterpart,printed,hp,type,from,weak,resist,retreat,
-      attacks=[],abilities=[],stadium,item,supporter,specialEnergy,stage,ex=false,v=false,radiant=false,tcgdexId,tcgdexEmptyExRules=false,printAlias}) {
+      attacks=[],abilities=[],stadium,item,supporter,specialEnergy,stage,ex=false,v=false,radiant=false,tcgdexId,tcgdexEmptyExRules=false,printAlias,image}) {
       const setCode=set.toUpperCase(), cardNumber=String(number), jp=language==='ja';
       const printUrl='https://limitlesstcg.com/cards/'+(jp?'jp/':'')+set+'/'+cardNumber;
       const signature={cardName:name,setCode,cardNumber,language,strictText:true};
@@ -6168,7 +6168,7 @@
         stage:trainer || specialEnergy?'':stage || (from?'Stage 1':'Basic'),evolveFrom:from || '',hp:hp?String(hp):'',types:type?[type]:[],
         weaknesses:weak?[{type:weak,value:'×2'}]:[],resistances:resist?[{type:resist,value:'-30'}]:[],
         retreat:retreat ?? null,attackMetadataStatus:'present',effect:trainer?.text || '',attacks:[],abilities:[],rules:ex?[exRule]:[],
-        image:'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/'+
+        image:image || 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/'+
           (jp?'tpc/'+set+'/'+set+'_'+number+'_R_JP.png':'tpci/'+set+'/'+set+'_'+cardNumber.padStart(3,'0')+'_R_EN.png')
       };
       if (jp) {
@@ -6351,6 +6351,37 @@
         {name:'Photon Laser',cost:['Psychic','Psychic'],damage:'30+',text:'If you have at least 5 Energy in play, this attack does 90 more damage.',
           effect:{type:'bonus_if_board_energy',threshold:5,amount:90}}
       ]
+    });
+    registerExactPrint({
+      name:'Pikachu ex',set:'M6a',number:126,counterpart:'30C 149',hp:190,type:'Lightning',weak:'Fighting',retreat:1,ex:true,
+      printed:['C ピカピカパレード','自分の山札からたねポケモンを好きなだけ選び、ベンチに出す。そして山札を切る。',
+        'LLC 10まんボルト 200','このポケモンについているエネルギーを、すべてトラッシュする。',
+        'ポケモンexがきぜつしたとき、相手はサイドを2枚とる。'],
+      attacks:[
+        {name:'Pika-Pika Parade',cost:['Colorless'],
+          text:'Search your deck for any number of Basic Pokémon and put them onto your Bench. Then, shuffle your deck.',
+          effect:{type:'search_basic_pokemon_to_bench',count:5}},
+        {name:'Thunderbolt',cost:['Lightning','Lightning','Colorless'],damage:200,
+          text:'Discard all Energy from this Pokémon.',effect:{type:'discard_all_attached_energy'}}]
+    });
+    registerExactPrint({
+      name:'Pikachu ex',set:'M6a',number:127,counterpart:'30C 150',hp:190,type:'Lightning',weak:'Fighting',retreat:1,ex:true,
+      printed:['L ビリビリフィーバー','自分の手札から基本エネルギーを好きなだけ選び、自分のポケモンに好きなようにつける。',
+        'LLC かみなり 200','このポケモンにも30ダメージ。','ポケモンexがきぜつしたとき、相手はサイドを2枚とる。'],
+      attacks:[
+        {name:'Zip-Zap Frenzy',cost:['Lightning'],
+          text:'You may attach any number of Basic Energy cards from your hand to your Pokémon in any way you like.',
+          effect:{type:'attach_basic_energy_from_hand',optional:true}},
+        {name:'Thunder',cost:['Lightning','Lightning','Colorless'],damage:200,
+          text:'This Pokémon also does 30 damage to itself.',effect:{type:'self_damage',amount:30}}]
+    });
+    registerExactPrint({
+      name:'Boomerang Energy',set:'SV5a',number:66,counterpart:'TWM 166',
+      image:'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpc/SV5a/SV5a_66_R_JP_LG.png',
+      printed:['このカードは、ポケモンについているかぎり、[無]エネルギー1個ぶんとしてはたらく。',
+        'このカードをつけているポケモンが使うワザの効果で、このカードがトラッシュされたなら、ワザのダメージや効果のあとに、もとのポケモンにつけなおす。'],
+      specialEnergy:{text:'As long as this card is attached to a Pokémon, it provides [C] Energy. If this card is discarded by an effect of an attack used by the Pokémon this card is attached to, attach this card from your discard pile to that Pokémon after attacking.',
+        effect:{type:'boomerang_energy'}}
     });
     registerExactPrint({
       name:'Horror [P] Energy',set:'SP3',number:6,counterpart:'RCL 172',printAlias:'Horror Psychic Energy',
@@ -12533,6 +12564,8 @@
       Object.assign(handlers.ability,{coin_ko_attacker:[],return_evolution_on_attack_ko:[]});
       handlers.attack.ko_if_special_condition=[];
       handlers.attack.move_opposing_energy=[];
+      handlers.attack.discard_all_attached_energy=[];
+      handlers.attack.attach_basic_energy_from_hand=[];
       handlers.attack.bonus_if_self_condition=['amount'];
       handlers.attack.bonus_if_defender_damaged=['amount'];
       if (effect.type==='coin_damage' && effect.perEnergy) handlers.attack.coin_damage=['damagePerHead'];
@@ -12643,7 +12676,7 @@
           typeof isLuminousEnergyCard === 'function' && isLuminousEnergyCard(card))) return 'automatic';
       if (meta.category === 'Energy' && typeof isTelepathicPsychicEnergy === 'function' && isTelepathicPsychicEnergy(card)) return 'automatic';
       if (meta.category==='Energy' && typeof registeredEnergyType==='function' &&
-          ['ignition','rocket_energy','hiding_darkness','reversal_energy','spike_energy','mist_energy','horror_psychic'].includes(registeredEnergyType(card))) return 'automatic';
+          ['ignition','rocket_energy','hiding_darkness','reversal_energy','spike_energy','mist_energy','horror_psychic','boomerang_energy'].includes(registeredEnergyType(card))) return 'automatic';
       return 'manual';
     }
     function effectResolutionFor(card) {
@@ -13967,16 +14000,21 @@
       const p = player(side), eligible = card => effect.energyType ? basicEnergyHasType(card,effect.energyType) : isBasicEnergyCard(card);
       const targets = () => (effect.benchOnly ? p.bench : [p.active,...p.bench]).filter(card => card && (!effect.pokemonType || pokemonHasType(card,effect.pokemonType)));
       const energies = p[sourceZone].filter(eligible), maximum = Math.min(effect.count || energies.length,energies.length);
-      const selected = sourceZone === 'hand' && side === 'codex' && localAiEnabled ? energies.slice(0,1) :
+      const fromHandAttack=effect.type==='attach_basic_energy_from_hand';
+      const plan=fromHandAttack && side==='codex' && localAiEnabled
+        ? genAiAcceleration(energies,targets(),maximum,null,'hand') : null;
+      const selected = plan ? plan.map(item=>item.energy) : sourceZone === 'hand' && side === 'codex' && localAiEnabled ? energies.slice(0,1) :
         await chooseUpToEffectCards(side,title + ': choose up to ' + maximum + (effect.energyType ? ' Basic ' + effect.energyType : ' Basic') + ' Energy.',energies,maximum,sourceZone==='deck' ? p.deck : energies);
       if (selected === null) return false;
       if (!selected.length) {
-        if (effect.vstar) logEvent(p.name + ' used ' + title + ' without attaching Energy.');
+        if (fromHandAttack && !stillLegal()) return false;
+        if (effect.vstar || fromHandAttack) logEvent(p.name + ' used ' + title + ' without attaching Energy.');
         return !!(effect.vstar || effect.optional);
       }
       const assignments = [];
       for (const energy of selected) {
-        const target = side==='codex' && localAiEnabled && preferredTargetId ? targets().find(card=>card.id===preferredTargetId) :
+        const target = plan ? plan.find(item=>item.energy===energy).target :
+          side==='codex' && localAiEnabled && preferredTargetId ? targets().find(card=>card.id===preferredTargetId) :
           await choosePokemonOnBoard(side,title + ': choose a Pokémon for ' + energy.name + '.',targets(),
             list => side === 'codex' && localAiEnabled ? aiPreferredEnergyTarget(energy,list) : list[0]);
         if (!target) return false;
@@ -13987,11 +14025,16 @@
       for (const {energy,target} of assignments) {
         if (!stillLegal() || !p[sourceZone].includes(energy) || !targets().includes(target)) return false;
         p[sourceZone].splice(p[sourceZone].indexOf(energy),1); target.energy.push(energy);
-        if (sourceZone === 'hand' && !await resolveHandEnergyTriggers(side,energy,target)) return false;
+        if (sourceZone === 'hand' && !await resolveHandEnergyTriggers(side,energy,target,fromHandAttack)) return false;
         queueCardMovement(side,energy,'pokemon',target,sourceZone,title + ' · ' + target.name);
         recordMatchActivity('energy',side,energy); recordDeckCardStat(side,energy,'used');
       }
       logEvent(p.name + ' used ' + title + ': ' + assignments.map(({energy,target})=>energy.name + ' → ' + target.name).join(', ') + '.');
+      // Resolve the whole distribution before checking for Old Cemetery Knock Outs.
+      if (fromHandAttack) for (const target of new Set(assignments.map(item=>item.target))) {
+        if (p.bench.includes(target) && target.damage>=effectivePokemonHp(target))
+          resolveBenchKnockout(oppositeSide(side),side,target.id,false,null,{deferCheckupFlow:true});
+      }
       return true;
     }
     function aiCounterTargetValue(target, amount) {
@@ -16351,9 +16394,9 @@
         return [(pokemon?.energy || []).some(other => other.id !== energy.id && !isBasicEnergyCard(other)) ? 'colorless' : 'any'];
       }
       const special = typeof registeredEnergyType==='function' ? registeredEnergyType(energy) : null;
-      if(special==='mist_energy' || special==='spike_energy')return ['colorless'];
+      if(special==='mist_energy' || special==='spike_energy' || special==='boomerang_energy')return ['colorless'];
       if (special==='horror_psychic') return ['psychic'];
-      if (['horror p energy','horror psychic energy'].includes(cleanCardKey(energy?.name))) return [];
+      if (['horror p energy','horror psychic energy','boomerang energy'].includes(cleanCardKey(energy?.name))) return [];
       if(special==='reversal_energy') {
         const side=sideForPokemon(pokemon),owner=player(side),foe=player(oppositeSide(side));
         return !basicPokemon(pokemon) && withoutRuleBox(pokemon) && owner && foe && owner.prizes.length>foe.prizes.length ? ['any','any','any'] : ['colorless'];
@@ -16463,7 +16506,7 @@
       const base = attackBaseDamage(attack), rule = attackEffectRuleFor(pokemon, attack);
       if (!rule) return null;
       if(rule.effect.type==='combo_spread' && !game)return rule.effect.amount;
-      if (rule.effect.type==='move_opposing_energy') return 0;
+      if (rule.effect.type==='move_opposing_energy' || rule.effect.type==='attach_basic_energy_from_hand') return 0;
       if(typeof newDeckAttackDamage==='function' && game){const value=newDeckAttackDamage(sideForPokemon(pokemon),pokemon,attack,rule.effect);if(value!==null)return value>0?value+attackDamageBonusBeforeWeakness(sideForPokemon(pokemon),pokemon,attack):0;}
       if (!base && ['ko_if_special_condition','search_basic_energy_to_hand','coin_search_any','exact_hand_prizes_shuffle','reveal_opposing_basics','parallel_lineup','good_charge','inflict_burn','doom_curse','recover_discard_card','copy_n_bench_attack','search_stadium','discard_energy_multi_damage','multi_target_damage','search_attach_basic_energy','devolve_opponent_board','both_discard_one','gust_then_damage','active_counters','place_bench_damage_counters'].includes(rule.effect.type)) return 0;
       if (!base) return ['search_grass_stadium','lower_defending_attack','draw_cards','search_pokemon_type','move_bench_damage_counters','recover_basic_energy','heal_and_retreat_lock','discard_hand_card_draw','selected_opponent_damage', 'search_basic_energy', 'defender_damage_reduction', 'search_attach_basic_water_to_basic', 'return_attacker_to_hand', 'shuffle_hand_draw', 'recover_supporter', 'search_basic_pokemon_to_bench', 'inflict_poison', 'inflict_sleep', 'coin_discard_opponent_energy', 'discard_opponent_special_energy', 'coin_discard_energy_per_tails', 'heal_attacker', 'attack_lock_next_turn','search_attach_each_bench','coin_heal_attacker','search_pokemon_to_hand','gust_and_confuse','attach_discard_basic_to_one','look_attach_then_order','technical_machine_evolution'].includes(rule.effect.type) ? 0 : null;
@@ -16825,10 +16868,33 @@
       }
       return true;
     }
+    function returnDiscardedAttackEnergy(side,attacker,choices) {
+      const owner=player(side);
+      if (!choices.returnAfterAttack || ![owner.active,...owner.bench].includes(attacker)) return;
+      for (const card of choices.returnAfterAttack.splice(0)) {
+        const index=owner.discard.indexOf(card);
+        if (index<0 || attacker.energy.includes(card)) continue;
+        owner.discard.splice(index,1);
+        attacker.energy.push(card);
+        queueCardMovement(side,card,'pokemon',attacker,'discard',card.name);
+        logEvent(card.name+' reattached to '+attacker.name+' from the discard pile after attacking.');
+      }
+    }
     async function resolveAttackEffect(side, pokemon, attack, choices = {}) {
       const rule = attackEffectRuleFor(pokemon, attack), effect = rule?.effect, p = player(side);
+      // Only a discard caused by the holder's own attack can schedule a return.
+      // Keep the actual cards in the discard pile until all attack effects finish.
+      function discardAttackerEnergy(cards) {
+        pokemon.energy=pokemon.energy.filter(card=>!cards.includes(card));
+        p.discard.push(...cards);
+        for (const card of cards) if (card.meta?.energyType==='Special' && registeredEnergyType(card)==='boomerang_energy')
+          (choices.returnAfterAttack ||= []).push(card);
+      }
       const attackedTarget = choices.defendingPokemon;
       if (effect?.type==='move_opposing_energy') return moveOpposingEnergy(side,pokemon,attack,effect);
+      if (effect?.type==='attach_basic_energy_from_hand') return attachTypedEnergyEffect(side,attack.name,effect,'hand',
+        () => game.phase==='play' && game.turn===side && player(side)===p && p.active===pokemon &&
+          player(oppositeSide(side)).active===attackedTarget && attackEffectRuleFor(pokemon,attack)?.effect===effect && canUseAttack(pokemon,attack));
       const preventEffectOn = target => typeof preventAttackEffect === 'function' ? preventAttackEffect(side,pokemon,target,attack) : protectedFromExAttack(pokemon,target);
       const foeSide = oppositeSide(side), foe = player(foeSide);
       if (effect?.type==='search_basic_energy_to_hand')
@@ -16957,12 +17023,17 @@
       if (effect?.discardEnergy || effect?.type==='discard_energy_multi_damage') {
         if (!validAttackEnergyPayment(pokemon,choices.multiEnergyIds,effect.discardEnergy || effect.count)) return false;
         const paid=pokemon.energy.filter(card=>choices.multiEnergyIds.includes(card.id));
-        pokemon.energy=pokemon.energy.filter(card=>!paid.includes(card));
-        p.discard.push(...paid);
+        discardAttackerEnergy(paid);
         paid.forEach(card=>queueCardMovement(side,card,'discard',null,pokemon,attack.name));
         logEvent(p.name+' discarded '+paid.length+' Energy card(s) for '+attack.name+'.');
       }
-      if(effect?.type==='also_damage_bench' && effect.discardAllEnergy){const energies=pokemon.energy.splice(0);p.discard.push(...energies);logEvent(attack.name+' discarded all '+energies.length+' attached Energy cards.');}
+      if (effect?.type==='discard_all_attached_energy' || effect?.discardAllEnergy || effect?.discardAll) {
+        const cards=pokemon.energy;
+        discardAttackerEnergy(cards);
+        for (const card of cards) queueCardMovement(side,card,'discard',null,pokemon,attack.name);
+        logEvent(attack.name+' discarded all '+cards.length+' attached Energy cards from '+pokemon.name+'.');
+        if (effect.type==='discard_all_attached_energy') return true;
+      }
       if (['also_damage_bench','coin_chain_discard_energy','return_defender_energy','random_hand_discard'].includes(effect?.type)) {
         return resolveSecondaryDamageAttack(side,pokemon,attack,effect,choices.defendingPokemon,choices);
       }
@@ -16985,6 +17056,7 @@
           const outcome=await applyDamageToPokemon(side,defenderSide,target,zone,damage,zone === 'active',attack.name,true,true,true,pokemon);
           if (outcome?.knockOutAttacker) choices.knockOutAttacker=true;
         }
+        if (choices.returnAfterAttack) returnDiscardedAttackEnergy(side,pokemon,choices);
         // All chosen Pokémon receive damage before any prizes or replacement Active Pokémon.
         for (const target of [...choices.damageTargets.filter(card=>defender.bench.includes(card)),...choices.damageTargets.filter(card=>card === defender.active)]) {
           if (game.phase !== 'play') break;
@@ -17073,7 +17145,6 @@
           () => player(side).active===pokemon && attackEffectRuleFor(pokemon,attack)?.effect===effect);
       }
       if (effect?.type === 'lock_opponent_items') {
-        if(effect.discardAll)player(side).discard.push(...pokemon.energy.splice(0));
         player(oppositeSide(side)).itemLockTurn = game.turnNumber + 1;
         logEvent(attack.name + ': ' + player(oppositeSide(side)).name + ' cannot play Items during their next turn.');
       }
@@ -17086,8 +17157,7 @@
         const count = Number(effect.count || 0), ids = new Set(choices.energyIds || []);
         if (ids.size !== count || [...ids].some(id => !(pokemon.energy || []).some(card => card.id === id))) return false;
         const discarded = pokemon.energy.filter(card => ids.has(card.id));
-        pokemon.energy = pokemon.energy.filter(card => !ids.has(card.id));
-        player(side).discard.push(...discarded);
+        discardAttackerEnergy(discarded);
         logEvent(`${player(side).name} discarded ${discarded.map(card => card.name).join(', ')} from ${pokemon.name} for ${attack.name}.`);
       }
       if (effect?.type === 'move_attacker_energy_to_bench') {
@@ -17166,7 +17236,9 @@
       }
       if (effect?.type === 'search_basic_pokemon_to_bench') {
         const p = player(side), ids = new Set(choices.benchPokemonIds || []), selected = p.deck.filter(card => ids.has(card.id));
-        if (ids.size !== selected.length || selected.some(card => !basicPokemon(card)) || selected.length > Number(effect.count || 3) || selected.length > 5 - p.bench.length) return false;
+        if (ids.size !== (choices.benchPokemonIds || []).length || ids.size !== selected.length ||
+            selected.some(card => !basicPokemon(card) || effect.pokemonType && !pokemonHasType(card,effect.pokemonType)) ||
+            selected.length > Number(effect.count || 3) || selected.length > 5 - p.bench.length) return false;
         p.deck = p.deck.filter(card => !ids.has(card.id));
         selected.forEach(card => { card.enteredTurn = game.turnNumber; benchBasicFromOutsidePlay(side,card); recordDeckCardStat(side, card, 'used'); if (typeof recordMatchActivity === 'function') recordMatchActivity('pokemon', side, card); });
         p.deck = shuffled(p.deck,p);
@@ -17236,7 +17308,7 @@
         logEvent(`${attack.name}: ${flips.map(heads => heads ? 'heads' : 'tails').join(', ')}.`);
         const ids = new Set(choices.energyIdsToDiscard || []), discard = pokemon.energy.filter(card => ids.has(card.id));
         if (ids.size !== discard.length || discard.length !== Math.min(tails, pokemon.energy.length)) return false;
-        pokemon.energy = pokemon.energy.filter(card => !ids.has(card.id)); p.discard.push(...discard);
+        discardAttackerEnergy(discard);
         if (discard.length) logEvent(`${p.name} discarded ${discard.map(card => card.name).join(', ')} from ${pokemon.name} for ${attack.name}.`);
       }
       return true;
@@ -17254,6 +17326,7 @@
           await choosePokemonOnBoard(side,attack.name + ': choose a Benched Pokémon.',owner.bench);
         if (!target || !owner.bench.includes(target) || attackEffectRuleFor(pokemon,attack)?.effect!==effect) return false;
         const outcome=await applyDamageToPokemon(side,targetSide,target,'bench',effect.amount,false,attack.name,true,true,true,pokemon);
+        if (choices.returnAfterAttack) returnDiscardedAttackEnergy(side,pokemon,choices);
         if (outcome?.knockOutAttacker) choices.knockOutAttacker=true;
         if (target.damage >= effectivePokemonHp(target)) resolveBenchKnockout(oppositeSide(targetSide),targetSide,target.id,!effect.own,effect.own?null:pokemon,{deferCheckupFlow:true});
         return true;
@@ -17874,7 +17947,9 @@
       }
       if (effect?.type === 'search_basic_pokemon_to_bench') {
         const ids = new Set(choices.benchPokemonIds || []), selected = owner.deck.filter(card => ids.has(card.id));
-        if (ids.size !== selected.length || selected.some(card => !basicPokemon(card) || effect.pokemonType && !pokemonHasType(card,effect.pokemonType)) || selected.length > Number(effect.count || 3) || selected.length > 5 - owner.bench.length) return false;
+        if (ids.size !== (choices.benchPokemonIds || []).length || ids.size !== selected.length ||
+            selected.some(card => !basicPokemon(card) || effect.pokemonType && !pokemonHasType(card,effect.pokemonType)) ||
+            selected.length > Number(effect.count || 3) || selected.length > 5 - owner.bench.length) return false;
       }
       if (effect?.type === 'move_attacker_energy_to_bench' && choices.moveEnergyId) {
         const energy = pokemon.energy.find(card => card.id === choices.moveEnergyId);
@@ -18160,7 +18235,8 @@
         }
       }
       if (effect?.type === 'search_basic_pokemon_to_bench') {
-        const count = Math.min(Number(effect.count || 3), Math.max(0, 5 - p.bench.length));
+        const count = Math.min(Number(effect.count || 3), Math.max(0, 5 - p.bench.length),
+          side==='codex' && localAiEnabled ? Math.max(0,p.deck.length-1) : p.deck.length);
         const candidates = p.deck.filter(card=>basicPokemon(card) && (!effect.pokemonType || pokemonHasType(card,effect.pokemonType)));
         const chosen = count ? (side === 'codex' && localAiEnabled ? stageTwoAiProfile()==='rafa_psy_zoo' ?
           rafaGeoTargets(candidates,Math.min(count,Math.max(0,p.deck.length-1))) : await pickEffectCardsUpTo(side, option.attack.name, candidates, count) : await chooseCardsInApp(side, `${option.attack.name}: choose up to ${count} Basic Pokémon to put onto your Bench.`, candidates, 0, Math.min(count, candidates.length),p.deck)) : [];
@@ -18351,7 +18427,10 @@
           if (damage > 0) await applyDamageToPokemon(side, defenderSide, manualTarget, manualTarget.id === defender.active?.id ? 'active' : 'bench', damage, false, option.attack.name, false);
         } else {
           logEvent(`${p.name} used ${option.attack.name} with ${attacker.name}${['selected_opponent_damage','discard_energy_multi_damage','multi_target_damage','gust_then_damage','active_counters','both_discard_one','ko_if_special_condition','place_bench_damage_counters'].includes(effect?.type) ? '.' : ` for ${damage} damage.`}`, true, typeof publicActionReference === 'function' ? publicActionReference(side, attacker) : null,null,null,reason);
-          const deferredKnockouts = (effect?.type !== 'none' && typeof rocketResistVeil === 'function' && rocketResistVeil(defenderSide,target)) || ['self_damage','place_bench_damage_counters','also_damage_bench',
+          const deferredKnockouts = (effect?.type !== 'none' && typeof rocketResistVeil === 'function' && rocketResistVeil(defenderSide,target)) ||
+            (effect?.discardAll || ['discard_attached_energy','coin_discard_energy_per_tails'].includes(effect?.type)) &&
+              attacker.energy.some(card=>card.meta?.energyType==='Special' && registeredEnergyType(card)==='boomerang_energy') ||
+            ['discard_all_attached_energy','attach_basic_energy_from_hand','self_damage','place_bench_damage_counters','also_damage_bench',
             'attack_switch_self','move_attacker_energy_to_bench','mill_opponent_until_tails','coin_paralysis','combo_spread','coin_chain_discard_energy','return_defender_energy','random_hand_discard','attach_discard_fighting_to_bench','discard_stadium'].includes(effect?.type);
           if (typeof recordMasteryAttack==='function') recordMasteryAttack(side,attacker,option.attack,target,damage,effect);
           // Draw to the hand limit before the Knock Out adds any Prize cards.
@@ -18359,6 +18438,7 @@
           const damageOutcome=damage>0?await applyDamageToPokemon(side,defenderSide,target,'active',damage,true,option.attack.name,effect?.type!=='ignore_defender_effects',true,deferredKnockouts || drawBeforeKnockout,attacker,effect?.type==='lunatone_cosmo_beam' || effect?.ignoreWeaknessResistance ? true : effect?.type==='assault_gate' ? 'weakness' : false):null;
           const effectResolved = await resolveAttackEffect(side, attacker, option.attack, choices);
           if (effectResolved !== true) return false;
+          if (choices.returnAfterAttack) returnDiscardedAttackEnergy(side,attacker,choices);
           if (effect?.type === 'place_bench_damage_counters') for (const benched of new Set(choices.counterTargets)) {
             if (defender.bench.includes(benched) && benched.damage >= effectivePokemonHp(benched)) resolveBenchKnockout(side,defenderSide,benched.id,false,attacker);
           }
@@ -20357,6 +20437,12 @@
     function aiAttackScore(pokemon,attack,target=player('you')?.active) {
       if (!canUseAttack(pokemon,attack)) return -1;
       const effect=attackEffectRuleFor(pokemon,attack)?.effect, gen = genAiProfile();
+      if (effect?.type==='attach_basic_energy_from_hand')
+        return Math.min(95,30*player('codex').hand.filter(isBasicEnergyCard).length);
+      if (effect?.type==='search_basic_pokemon_to_bench' && effect.count===5) {
+        const p=player('codex');
+        return 20*Math.max(0,Math.min(5-p.bench.length,p.deck.length-1,p.deck.filter(basicPokemon).length));
+      }
       if (effect?.type==='search_attach_basic_energy' && effect.singleTarget) {
         const owner=player('codex');
         const available=owner.deck.filter(c=>basicEnergyHasType(c,effect.energyType)).length;
@@ -20985,9 +21071,9 @@
       if (tier > 0 && ['lilligant','bronzong'].includes(name) && !active && p.bench.some(card => card !== target && aiHasDamagingAttack(card))) score -= 30;
       return score;
     }
-    function genAiAcceleration(energies, targets, count, typeLimits = null) {
+    function genAiAcceleration(energies, targets, count, typeLimits = null, source = 'deck') {
       const p = player('codex'), result = [], original = new Map(targets.map(target => [target,target.energy]));
-      const unused = energies.slice(), limit = Math.min(count,Math.max(0,p.deck.length - 1));
+      const unused = energies.slice(), limit = source==='hand' ? count : Math.min(count,Math.max(0,p.deck.length - 1));
       try {
         while (unused.length && result.length < limit) {
           let best = null;
@@ -20997,6 +21083,8 @@
             if (used >= (typeLimits[type] || 0)) types.delete(type);
           }
           for (const target of targets) for (const energy of types.values()) {
+            if (source==='hand' && handEnergyTriggerFor(energy,target)==='old_cemetery' &&
+                target.damage+20*(1+result.filter(item=>item.target===target).length)>=effectivePokemonHp(target)) continue;
             const score = aiEnergyPlacementScore(energy,target);
             if (!best || score > best.score) best = {target,energy,score};
           }
@@ -21576,7 +21664,7 @@
         'none', 'bonus_after_attack_knockout', 'bonus_vs_pokemon_ex', 'bonus_damage_if_attacker_damaged',
         'bonus_if_evolved_this_turn', 'bonus_per_opponent_bench', 'bonus_per_damage_counter',
         'bonus_both_active_energy', 'bonus_per_attached_energy_type', 'bonus_per_iono_lightning_energy', 'ignore_defender_effects',
-        'draw_cards', 'heal_attacker', 'attack_lock_next_turn', 'discard_attached_energy',
+        'draw_cards', 'heal_attacker', 'attack_lock_next_turn', 'discard_attached_energy', 'discard_all_attached_energy',
         'return_attached_energy_to_hand', 'self_damage', 'inflict_poison', 'inflict_sleep',
         'discard_top_cards', 'search_attach_basic_energy'
       ]);
@@ -23086,6 +23174,10 @@
       if (['discard_hand_basic_energy_damage','discard_attached_basic_energy_damage','discard_board_energy_damage'].includes(effect.type))
         return 'I can trade Energy for extra damage on your Active.';
       if (effect.type==='lock_opponent_items') return 'I want to cut off your Items for a turn.';
+      if (effect.type==='attach_basic_energy_from_hand') return 'I can power up my Pokémon with extra Basic Energy from my hand.';
+      if (effect.type==='search_basic_pokemon_to_bench') return 'I can bring Basic Pokémon straight from my deck to the Bench.';
+      if (effect.type==='discard_all_attached_energy' && attacker.energy.some(card=>registeredEnergyType(card)==='boomerang_energy'))
+        return 'Boomerang Energy will reattach after I discard my Energy to attack.';
       if (effect.type==='move_bench_damage_counters') return 'I can turn damage on my Bench into damage on your Active.';
       if (effect.type==='coin_damage' || effect.type==='coin_until_tails_damage' || effect.type==='coin_bonus_damage')
         return 'I’m taking a chance on extra damage from the coin flips.';
@@ -23417,7 +23509,7 @@
       if (pokemonHasType(target,'psychic')) return isTelepathicPsychicEnergy(energy) ? 'telepathic_psychic' : '';
       return stadiumEffectRuleFor(game.stadium?.card)?.effect?.type === 'old_cemetery' ? 'old_cemetery' : '';
     }
-    async function resolveHandEnergyTriggers(side, energy, target) {
+    async function resolveHandEnergyTriggers(side, energy, target, deferKnockouts=false) {
       const trigger = handEnergyTriggerFor(energy,target), p = player(side);
       if (trigger === 'telepathic_psychic') return searchDeckForCards(side,energy.name,
         card=>basicPokemon(card) && pokemonHasType(card,'psychic'),2,true,
@@ -23427,7 +23519,7 @@
         queueStadiumCue(side,[target]);
         queuePokemonVisualEffect('damage',side,target,20);
         logEvent(`${game.stadium.card.name} placed 2 damage counters on ${target.name}.`);
-        if (effectivePokemonHp(target) <= target.damage) {
+        if (!deferKnockouts && effectivePokemonHp(target) <= target.damage) {
           if (p.active === target) await resolveKnockout(oppositeSide(side),side);
           else resolveBenchKnockout(oppositeSide(side),side,target.id);
         }
