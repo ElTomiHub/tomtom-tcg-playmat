@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=sv11b126-spd8-sp36-s10a46-mc760"></script>
+  <script src="assets/hub-build.js?v=asc258"></script>
   <link rel="stylesheet" href="playmat.css?v=hub43">
   <link rel="stylesheet" href="assets/battle-fx.css?v=1">
   <link rel="stylesheet" href="assets/hub-theme.css?v=7">
@@ -6364,6 +6364,10 @@
       name:"Boss's Command",set:'MC',number:760,counterpart:'ASC 256',printAlias:"Boss's Orders",
       printed:['相手のベンチポケモンを1匹選び、バトルポケモンと入れ替える。','サポートは、自分の番に1枚しか使えない。'],
       supporter:{text:"Switch 1 of your opponent's Benched Pokémon with their Active Pokémon.",effect:{type:'gust_opponent'}}
+    });
+    registerExactPrint({
+      name:'Cheren',set:'ASC',number:258,language:'en',tcgdexId:'me02.5-258',
+      supporter:{text:'Draw 3 cards.',effect:{type:'draw_cards',count:3}}
     });
     registerExactPrint({
       name:"Amarys",set:"SV8a",number:194,counterpart:"PRE 132",
