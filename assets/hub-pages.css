@@ -125,7 +125,6 @@ html[data-hub-ui] #setupModal #coinSubline { font-size:13px; line-height:1.3; co
 html[data-hub-ui] #setupModal .matchup-coin-actions { grid-area:2/1/3/3; display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0; }
 html[data-hub-ui] .hub-style-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; margin:14px 0 4px; }
 html[data-hub-ui] .hub-style-row[hidden] { display:none; }
-html[data-hub-ui] #hubHeadToHead { flex:1 1 100%; margin:0; font-size:14px; color:var(--ui-soft); }
 html[data-hub-ui] .hub-style-row .hub-segment { flex:1 1 100%; }
 html[data-hub-ui] #setupModal .deck-selection-warning { margin:10px 0; padding:10px 14px; border:0; border-radius:10px; background:var(--ui-warn-bg); color:var(--ui-warn); font-size:14px; }
 html[data-hub-ui] #setupModal .deck-selection-warning[hidden] { display:none; }
@@ -356,7 +355,6 @@ html[data-hub-ui] .campaign-flip img { width:44px; height:44px; }
   html[data-hub-ui] #setupModal .matchup-center { order:2; grid-column:auto; display:flex; flex-direction:column; justify-content:center; }
   html[data-hub-ui] #setupModal .hub-side { min-height:216px; padding:18px; }
   html[data-hub-ui] #setupModal .hub-side strong { font-size:23px; }
-  html[data-hub-ui] #hubHeadToHead { flex:1 1 200px; }
   html[data-hub-ui] .hub-style-row .hub-segment { flex:0 1 460px; }
   html[data-hub-ui] #deckPicker:not(.overlay) .picker-grid { max-height:max(290px,calc(100dvh - 560px)); }
   html[data-hub-ui] #deckPicker:not(.overlay) .picker-tools :is(h2,.hub-chips) { flex:none; }

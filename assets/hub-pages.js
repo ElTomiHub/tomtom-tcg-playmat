@@ -314,13 +314,14 @@
     document.querySelector(key === 'you' ? '.toma-player' : '.yami-player').prepend(button);
     button.addEventListener('click', () => { if (!campaignSetup) showPicker(key); });
   }
-  const h2h = make('p', {id:'hubHeadToHead'});
-  // On an upright phone the record of the two decks stands between them, under the coin.
-  const versus = make('p', {id:'hubVersus'}); document.querySelector('#setupModal .matchup-center').append(versus);
+  // A click on the coin starts the match. The record of the two decks stands under it. While the coin turns, its result takes the place of the two buttons.
+  const versus = make('p', {id:'hubVersus'}), coinPanel = el('coinPanel'), coinText = el('coinHeadline'); el('coinDisc').after(versus); el('coinDisc').title = 'Flip the coin';
+  const syncCoin = () => coinPanel.toggleAttribute('data-flipping', coinText.textContent !== 'Flip to start');
+  new MutationObserver(syncCoin).observe(coinText, {childList:true, characterData:true, subtree:true}); syncCoin();
   const styles = make('div', {className:'hub-segment', id:'hubStyles'});
   styles.setAttribute('role', 'group'); styles.setAttribute('aria-label', 'Yami’s play style');
   const styleRow = make('div', {className:'hub-style-row'});
-  styleRow.append(h2h, styles);
+  styleRow.append(styles);
   setupCard.querySelector('.matchup-grid').after(styleRow);
   const segment = (node, select, labels = {}) => {
     node.innerHTML = [...select.options].map(option => `<button type="button" data-value="${esc(option.value)}" aria-pressed="${option.value === select.value}">${esc(labels[option.value] || option.textContent)}</button>`).join('');
@@ -337,7 +338,7 @@
       const look = deck && deckLook(deck);
       button.classList.toggle('active', active);
       button.disabled = !!campaignSetup;
-      button.innerHTML = `${look ? cover(look) : '<span class="hub-cover back"></span>'}<span class="side-text"><span class="who">${key === 'you' ? '<i class="face">T</i>' : '<i class="face yami"></i>'}${who}</span><strong>${esc(deck?.name || 'Choose a deck')}</strong><span class="rec">${deck ? recordLong(record(deck, key)) : ''}</span>${campaignSetup ? '' : `<span class="hint">${active ? 'Choosing below' : 'Change deck'}</span>`}</span>`;
+      button.innerHTML = `${look ? cover(look) : '<span class="hub-cover back"></span>'}<span class="side-text"><strong>${esc(deck?.name || 'Choose a deck')}</strong><span class="rec">${deck ? recordLong(record(deck, key)) : ''}</span>${campaignSetup ? '' : `<span class="hint">${active ? 'Choosing below' : 'Change deck'}</span>`}</span>`;
       button.setAttribute('aria-label', `${who}: ${deck?.name || 'no deck'}. Change deck`);
     }
   };
@@ -345,8 +346,7 @@
     const you = deckById(el('youRegisteredDeck').value), yami = deckById(el('codexRegisteredDeck').value);
     const seat = you && yami && deckMatchupsFor(you.id)[yami.id]?.bySide?.you;
     const w = seat?.wins || 0, l = seat?.losses || 0, d = seat?.draws || 0;
-    h2h.textContent = !you || !yami ? '' : !(w + l + d) ? 'First time these two decks meet.' : `These two decks: ${w === l ? 'tied ' + w + '–' + l : (w > l ? 'you lead ' : 'Yami leads ') + Math.max(w, l) + '–' + Math.min(w, l)}${d ? ', ' + plural(d, 'draw') : ''}.`;
-    versus.innerHTML = !you || !yami ? '' : !(w + l + d) ? '<small>First<br>meeting</small>' : `<b>${w}–${l}</b><small>${w === l ? 'Tied' : w > l ? 'You lead' : 'Yami leads'}</small>${d ? `<small>${plural(d, 'draw')}</small>` : ''}`;
+    versus.innerHTML = !you || !yami ? '' : !(w + l + d) ? '<small>First meeting</small>' : `<b>${w}–${l}</b><small>${w === l ? 'Tied' : w > l ? 'You lead' : 'Yami leads'}</small>${d ? `<small>${plural(d, 'draw')}</small>` : ''}`;
   };
   const renderSetup = () => { renderSides(); renderHeadToHead(); segment(styles, el('yamiStyleSelect')); styleRow.hidden = !!campaignSetup; placePicker(); if (!picker.hidden) renderPicker(); title.textContent = campaignSetup ? el('setupHeading').textContent : 'New match'; };
   bindSegment(styles, el('yamiStyleSelect'), () => segment(styles, el('yamiStyleSelect')));
