@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
   <link rel="stylesheet" href="assets/hub-redesign.css?v=7">
   <link rel="stylesheet" href="assets/hub-pages.css?v=7">
-  <link rel="stylesheet" href="assets/hub-v3.css?v=18">
+  <link rel="stylesheet" href="assets/hub-v3.css?v=19">
   <script id="hubUiMode">if(!/[?&]duel=/.test(location.search))document.documentElement.setAttribute('data-hub-ui','2')</script>
   <script src="assets/hub-mood.js?v=6"></script>
 </head>
@@ -193,7 +193,7 @@
         <div class="deck-cover-control"><div class="deck-cover-control-head"><label for="deckCoverSelect">Deck cover</label><span>Choose a card from this list or add your own picture.</span></div><div class="deck-cover-control-actions"><select id="deckCoverSelect" aria-label="Choose a card from this deck as its cover"><option value="">Automatic cover · first Pokémon</option></select><button class="btn" id="chooseDeckCoverBtn" type="button">Choose picture</button><button class="btn" id="clearDeckCoverBtn" type="button">Use card cover</button><input class="file-input" type="file" id="deckCoverFile" accept="image/*"></div><div class="deck-cover-preview" id="deckCoverPreview">Add cards to choose a cover.</div></div>
         <div class="deck-builder-layout">
           <section class="deck-builder-catalog"><div class="builder-section-heading"><strong>Card library</strong><span class="deck-count" id="deckPickerCount">0 cards</span></div><div class="deck-picker-filters"><input id="deckCardFilter" class="deck-filter-input" placeholder="Search card name or number…" autocomplete="off" aria-label="Search registered cards"><select id="deckCardTypeFilter" aria-label="Filter cards by type"><option value="all">All types</option><option value="Pokemon">Pokémon</option><option value="Trainer">Trainer</option><option value="Energy">Energy</option></select><select id="deckCardStatusFilter" aria-label="Filter cards by implementation"><option value="all">Any status</option><option value="implemented">Implemented</option><option value="registered">Registered</option><option value="unchecked">Not checked</option></select><select id="deckCardSetFilter" aria-label="Filter cards by set"><option value="all">All sets</option></select></div><div class="builder-card-list" id="deckCardPicker"></div></section>
-          <section class="deck-builder-list"><div class="builder-section-heading"><strong>Deck list</strong><span class="deck-count" id="deckBuilderCount">0 / 60 cards</span></div><div class="deck-builder-breakdown" id="deckBuilderBreakdown">Pokémon 0 · Trainer 0 · Energy 0</div><div class="deck-builder-validation" id="deckBuilderValidation">Add cards from the registered library.</div><div class="builder-deck-cards" id="deckBuilderCards"></div><div class="deck-builder-actions"><button class="btn danger" id="deleteDeckBtn" disabled>Delete deck</button><button class="btn primary" id="saveDeckBtn" disabled>Save deck</button></div></section>
+          <section class="deck-builder-list"><div class="builder-section-heading"><strong>Deck list</strong><span class="deck-count" id="deckBuilderCount">0 / 60 cards</span></div><div class="deck-builder-breakdown" id="deckBuilderBreakdown">Pokémon 0 · Trainer 0 · Energy 0</div><div class="deck-builder-validation" id="deckBuilderValidation">Add cards from the registered library.</div><div class="deck-notes"><label for="deckNotesInput">Notes</label><small id="deckNotesStatus" role="status"></small><textarea id="deckNotesInput" rows="4" maxlength="4000" placeholder="Ideas, matchups, cards to try…"></textarea></div><div class="builder-deck-cards" id="deckBuilderCards"></div><div class="deck-builder-actions"><button class="btn danger" id="deleteDeckBtn" disabled>Delete deck</button><button class="btn primary" id="saveDeckBtn" disabled>Save deck</button></div></section>
         </div>
       </div>
       <section class="deck-paste-workspace app-hidden" id="deckPasteWorkspace">
@@ -507,6 +507,7 @@
     const MATCH_STORAGE_KEY = 'codexPokemonPlaymat.unfinishedMatch.v1';
     const RECOVERY_BACKUP_STORAGE_KEY = 'codexPokemonPlaymat.recoveryBackup.v1';
     const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
+    const MAX_DECK_NOTES = 4000;
     const DECK_STORAGE_KEY = 'codexPokemonPlaymat.decks.v1';
     const DELETED_DECKS_STORAGE_KEY = 'codexPokemonPlaymat.deletedDecks.v1';
     const CARD_STORAGE_KEY = 'codexPokemonPlaymat.cards.v1';
@@ -7604,6 +7605,7 @@
       const decks = defaults.filter(deck=>!deletedDeckIds.has(deck.id)).map(deck=>{
         const override = saved.get(deck.id);
         saved.delete(deck.id);
+        if (override?.notesOnly) return {...deck,notes:override.notes,builtIn:true};
         return {...(override || deck),builtIn:true};
       });
       return [...decks,...Array.from(saved.values(),deck=>({...deck,builtIn:false}))];
@@ -7718,6 +7720,9 @@
           const baseline = defaultRegisteredDecks().find(item => item.id === deck.id);
           return baseline && (deck.name !== baseline.name || deck.decklist !== baseline.decklist || deck.coverCardId !== baseline.coverCardId || deck.coverImage !== baseline.coverImage || deck.category !== baseline.category || deck.strategyBaseline !== baseline.strategyBaseline || deck.playmatId !== baseline.playmatId);
         }).map(deck => ({ ...deck, builtIn: true }));
+        // A starter deck that only has notes keeps following the app's own list: only its notes are saved as Toma's.
+        const changed = new Set(builtInOverrides.map(deck => deck.id));
+        for (const deck of registeredDecks) if (deck.builtIn && deck.notes && !changed.has(deck.id)) builtInOverrides.push({ ...deck, notesOnly: true });
         localStorage.setItem(DECK_STORAGE_KEY, JSON.stringify([...customDecks, ...builtInOverrides]));
         localStorage.setItem(DELETED_DECKS_STORAGE_KEY, JSON.stringify([...deletedDeckIds]));
         librarySync?.changed();
@@ -10133,7 +10138,7 @@
     }
     function startNewDeck() {
       editingDeckId = 'new'; deckBuilderCounts = new Map(); deckCoverCardId = ''; deckCoverImage = '';
-      $('deckEditorSelect').value = 'new'; $('deckNameInput').value = '';
+      $('deckEditorSelect').value = 'new'; $('deckNameInput').value = ''; $('deckNotesInput').value = ''; $('deckNotesStatus').textContent = '';
       $('deckImportName').value = ''; $('deckImportText').value = ''; $('deckBuilderCategory').value = $('deckImportCategory').value = '';
       $('deckManagerStatus').textContent = 'Paste a Limitless list to register the deck and its card records together.';
       renderDeckBuilder(); previewDeckImport();
@@ -10152,7 +10157,7 @@
     function loadDeckIntoBuilder(id) {
       const deck = registeredDecks.find(item => item.id === id);
       if (!deck) { startNewDeck(); return; }
-      editingDeckId = deck.id; deckBuilderCounts = new Map(); deckCoverCardId = deck.coverCardId || ''; deckCoverImage = deck.coverImage || ''; $('deckNameInput').value = deck.name; $('deckBuilderCategory').value = deck.category || '';
+      editingDeckId = deck.id; deckBuilderCounts = new Map(); deckCoverCardId = deck.coverCardId || ''; deckCoverImage = deck.coverImage || ''; $('deckNotesInput').value = deck.notes || ''; $('deckNotesStatus').textContent = ''; $('deckNameInput').value = deck.name; $('deckBuilderCategory').value = deck.category || '';
       $('deckEditorSelect').value = deck.id;
       const parsed = parseDeck(deck.decklist);
       const missing = [];
@@ -10284,6 +10289,20 @@
       $('saveDeckBtn').textContent = existing ? 'Save changes' : 'Save deck';
       $('deleteDeckBtn').disabled = !existing;
     }
+    // Notes are saved while Toma types, apart from the card list, which may be unfinished. A new deck keeps them when it is first saved.
+    let deckNotesTimer = 0;
+    function storeDeckNotes() {
+      if (!deckNotesTimer) return;
+      clearTimeout(deckNotesTimer); deckNotesTimer = 0;
+      $('deckNotesStatus').textContent = persistSavedDecks() ? 'Saved' : 'Not saved: browser storage is unavailable';
+    }
+    function editDeckNotes() {
+      const deck = registeredDecks.find(item => item.id === editingDeckId), notes = $('deckNotesInput').value;
+      if (!deck) { $('deckNotesStatus').textContent = notes.trim() ? 'Saved with the deck' : ''; return; }
+      if (notes.trim()) deck.notes = notes; else delete deck.notes;
+      $('deckNotesStatus').textContent = '';
+      clearTimeout(deckNotesTimer); deckNotesTimer = setTimeout(storeDeckNotes, 500);
+    }
     function saveDeckBuilder() {
       const name = $('deckNameInput').value.trim(), decklist = builderDecklist(), parsed = parseDeck(decklist);
       if (!name || !parsed.valid || !parsed.cards.some(card => openingPokemon(registeredCardForPrint(card)))) { renderDeckBuilder(); return; }
@@ -10299,7 +10318,8 @@
       }
       else {
         const deck = { id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name, decklist, category, coverCardId, ...(deckCoverImage ? { coverImage: deckCoverImage } : {}), builtIn: false };
-        registeredDecks.push(deck); editingDeckId = deck.id;
+        if ($('deckNotesInput').value.trim()) deck.notes = $('deckNotesInput').value;
+        registeredDecks.push(deck); editingDeckId = deck.id; $('deckNotesStatus').textContent = '';
       }
       if (!persistSavedDecks()) {
         if (previous) registeredDecks[registeredDecks.findIndex(deck => deck.id === previous.id)] = previous;
@@ -25384,8 +25404,8 @@
       const savedImages=localStorage.getItem(PLAYMATS_STORAGE_KEY);
       if (savedImages!==null) data.playmats=validatedPlaymatLibrary(JSON.parse(savedImages));
       validateSyncedLibrary(data);
-      data.decks = data.decks.map(({id,name,decklist,category,coverCardId,coverImage,strategyBaseline,playmatId})=>
-        ({id,name,decklist,category,coverCardId,coverImage,strategyBaseline,playmatId}));
+      data.decks = data.decks.map(({id,name,decklist,category,coverCardId,coverImage,strategyBaseline,playmatId,notes,notesOnly})=>
+        ({id,name,decklist,category,coverCardId,coverImage,strategyBaseline,playmatId,notes:notes || undefined,notesOnly:notesOnly || undefined}));
       data.cards = data.cards.map(({id,name,setCode,cardNumber,language,category,categoryHint,tcgdexId,limitlessId,meta})=>
         ({id,name,setCode,cardNumber,language,category,categoryHint,tcgdexId,limitlessId,meta}));
       return jsonSnapshot(data);
@@ -25477,6 +25497,7 @@
         }
         if (deck.coverImage != null && !text(deck.coverImage, MAX_BACKUP_BYTES)) throw new Error('A deck cover image is invalid.');
         if (deck.playmatId != null && (typeof deck.playmatId !== 'string' || !/^playmat-[a-z0-9-]{1,90}$/.test(deck.playmatId))) throw new Error('A deck playmat reference is invalid.');
+        if (deck.notes != null && !text(deck.notes, MAX_DECK_NOTES)) throw new Error('The notes of a deck are too long.');
         if (deck.strategyBaseline != null && !text(deck.strategyBaseline, 32000)) throw new Error('A deck strategy record is invalid.');
       }
       for (const card of data.cards) {
@@ -26187,6 +26208,9 @@
       else if (remove) changeDeckBuilderCount(remove.dataset.removeCard, -1);
     });
     $('saveDeckBtn').addEventListener('click', saveDeckBuilder);
+    $('deckNotesInput').addEventListener('input', editDeckNotes);
+    $('deckNotesInput').addEventListener('change', storeDeckNotes);
+    window.addEventListener('pagehide', storeDeckNotes);
     $('deleteDeckBtn').addEventListener('click', deleteDeckBuilder);
     $('implementLibraryCardBtn').addEventListener('click', implementLibraryCard);
     $('deleteLibraryCardBtn').addEventListener('click', deleteSelectedLibraryCard);
@@ -26692,6 +26716,6 @@
   <script src="assets/hub-stadium.js?v=8"></script>
   <script src="assets/battle-fx.js?v=1"></script>
   <script src="assets/hub-redesign.js?v=12"></script>
-  <script src="assets/hub-pages.js?v=11"></script>
+  <script src="assets/hub-pages.js?v=12"></script>
 </body>
 </html>

@@ -447,7 +447,7 @@
   const coverTools = make('details', {className:'hub-tools', id:'hubCoverTools'}, '<summary>Change cover</summary><div></div>');
   coverTools.lastChild.append(workspace.querySelector('.deck-cover-control'));
   const deckActions = workspace.querySelector('.deck-builder-actions');
-  summary.append(el('deckNameInput'), el('deckBuilderCategory'), el('deckBuilderCount'), balance, el('deckBuilderBreakdown'), el('deckBuilderValidation'), coverTools, deckActions);
+  summary.append(el('deckNameInput'), el('deckBuilderCategory'), el('deckBuilderCount'), balance, el('deckBuilderBreakdown'), el('deckBuilderValidation'), workspace.querySelector('.deck-notes'), coverTools, deckActions);
   builderLayout.prepend(summary); builderLayout.append(workspace.querySelector('.deck-builder-catalog'));
   const odds = make('section', {id:'hubOdds'}); workspace.querySelector('.deck-builder-list').append(odds);
   workspace.querySelector('.deck-builder-list .builder-section-heading').remove();
