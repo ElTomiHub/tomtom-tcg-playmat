@@ -372,3 +372,34 @@ test('Yami resolves Lethargic Charge and all three Supporters without human choi
     else assert.ok(foe.supporterPlayedThisTurn);
   }
 });
+test('Rare Candy takes Starly to Staraptor, with or without Staravia in the deck and library',async()=>{
+  for (const owned of [true,false]) {
+    const {p,api,g,card,run,canPlay}=match(609);
+    const starly=card(590),staraptor=card(756);
+    assert.equal(staraptor.meta.stage,'Stage 2');
+    const source=run('VERIFIED_NEW_PRINT_DETAILS.concat(registeredCards).find(x=>x.name==="Rare Candy" && x.setCode==="M1S")');
+    const candy={...structuredClone(source),id:'candy',energy:[],tools:[]};
+    run('registeredCards=registeredCards.filter(x=>x.name!=="Larry\'s Staravia")');
+    if (owned) run('registeredCards.push(extra)',{extra:card(591)});
+    p.bench=[starly]; p.hand=[candy,staraptor]; p.turnsTaken=5; g.turnNumber=12;
+    starly.enteredTurn=12;
+    assert.equal(canPlay(candy),false,'not on a Starly played this turn');
+    starly.enteredTurn=8;
+    assert.equal(canPlay(candy),true);
+    assert.equal(run("itemEvolutionTargets('you',subject,itemEffectRuleFor(subject).effect).length",{subject:candy}),1);
+    assert.equal(await run("resolveEvolutionOperation({card:subject,side:'you',definition:itemEffectRuleFor(subject).effect})",{subject:candy}),true);
+    const owner=api.state().players.you;
+    assert.equal(owner.bench[0].name,"Larry's Staraptor");
+    assert.equal(owner.bench[0].evolutionStack.at(-1).name,"Larry's Starly");
+    assert.equal(owner.hand.length,0);
+  }
+});
+test('a Staraptor saved with the earlier wrong Stage is repaired when the library loads',()=>{
+  const r=createEngineRunner(loadFixture());
+  const detail=structuredClone(read(r,'VERIFIED_NEW_PRINT_DETAILS.find(x=>x.name==="Larry\'s Staraptor")'));
+  detail.meta.stage='Stage 1';
+  r.api.loadSavedLibrary([{...detail,id:'print:MC:756',categoryHint:'Pokemon'}]);
+  const card=r.api.libraryAudit().find(c=>c.id==='print:MC:756');
+  assert.equal(card.meta.stage,'Stage 2');
+  assert.equal(card.status,'implemented');
+});

@@ -28,15 +28,17 @@ function createBrowserStub() {
   return { context, document };
 }
 
-function createEngineRunner(fixture, seed = 1, {starterSource, savedStorage = {}} = {}) {
+// singlePrints:true applies Toma's choice of a single print for some cards, as the app does. The other tests check every print the engine knows.
+function createEngineRunner(fixture, seed = 1, {starterSource, savedStorage = {}, singlePrints = false} = {}) {
   const { context, document } = createBrowserStub();
   if (html.includes('<script src="assets/hub-build.js?')) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'assets', 'hub-build.js'), 'utf8'), context);
   }
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+  let script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
   if (!script) throw new Error('Could not find the embedded application script.');
   for (const [key,value] of Object.entries(savedStorage)) context.localStorage.setItem(key,JSON.stringify(value));
   if (starterSource) vm.runInContext(starterSource,context);
+  if (!singlePrints) script = script.replace(/const SINGLE_PRINTS = \[[\s\S]*?\n    \];/, 'const SINGLE_PRINTS = [];');
   vm.runInContext(script, context, { timeout: 10000 });
   const bootstrap = String.raw`
     globalThis.integrationApi = {
@@ -388,8 +390,8 @@ function loadStartupCardContext() {
   if (deckStart < 0 || deckEnd < 7) throw new Error('Could not find the application default deck data.');
   vm.runInContext(html.slice(deckStart, deckEnd) + '\nglobalThis.DEFAULT_DECKS = DEFAULT_DECKS;', context);
   vm.runInContext('let engineTestHooks = null;', context);
-  for (const name of ['engineRandom', 'cleanName', 'normalizeCategory', 'normalizeCollectorNumber', 'cleanCardKey', 'isBasicEnergy', 'normalizedEnergyType', 'parseDeck', 'cardCatalogKey', 'seedRegisteredCards', 'readStoredLibraryRecords', 'readSavedCards', 'restoreLegacyCardLanguage', 'repairBasicEnergyType', 'loadRegisteredCards']) vm.runInContext(engineFunction(name), context);
-  vm.runInContext('const libraryStorageIssues = new Map();',context);
+  for (const name of ['engineRandom', 'cleanName', 'normalizeCategory', 'normalizeCollectorNumber', 'cleanCardKey', 'isBasicEnergy', 'normalizedEnergyType', 'parseDeck', 'cardCatalogKey', 'seedRegisteredCards', 'readStoredLibraryRecords', 'readSavedCards', 'restoreLegacyCardLanguage', 'repairBasicEnergyType', 'repairExactPrintStage', 'singlePrintFor', 'isSinglePrint', 'isReplacedPrint', 'loadRegisteredCards']) vm.runInContext(engineFunction(name), context);
+  vm.runInContext('const libraryStorageIssues = new Map(); const SINGLE_PRINTS = [];',context);
   vm.runInContext("const CARD_STORAGE_KEY = 'cards'; const DELETED_CARDS_STORAGE_KEY = 'deleted-cards'; const deletedCardIds = new Set(); const registeredDecks = DEFAULT_DECKS; globalThis.startupCardApi = { parseDeck, seedRegisteredCards, loadRegisteredCards };", context);
   return context;
 }
