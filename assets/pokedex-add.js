@@ -82,7 +82,8 @@
   again.addEventListener('click', () => {
     result.replaceChildren(); status.textContent = '';
     const photo = el('scannerPhoto'); photo.hidden = true;
-    if (!el('scannerStart').hidden && destination.value !== 'wanted') el('scannerStart').click();
+    if (mobile && !el('scannerStart').hidden && destination.value !== 'wanted') el('scannerStart').click();
+    else { const set = el('scannerLookup').elements.set; setTimeout(() => { set.focus(); set.select(); }); }
   });
   scanner.addEventListener('close', () => { el('scannerSaved').textContent = ''; });
 

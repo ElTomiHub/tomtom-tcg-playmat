@@ -13,19 +13,19 @@
   <link rel="stylesheet" href="assets/pokedex.css?v=31">
   <link rel="stylesheet" href="assets/hub-theme.css?v=7">
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
-  <link rel="stylesheet" href="assets/pokedex-v3.css?v=6">
+  <link rel="stylesheet" href="assets/pokedex-v3.css?v=7">
   <script defer src="assets/starter-library.js"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
   <script defer src="assets/pokedex-evolutions.js?v=1"></script>
   <script defer src="assets/pokedex-groups.js?v=1"></script>
   <script defer src="assets/library-sync.js?v=13"></script>
   <script defer src="assets/pokedex-sync.js?v=8"></script>
-  <script defer src="assets/pokedex-scan.js?v=17"></script>
+  <script defer src="assets/pokedex-scan.js?v=18"></script>
   <script defer src="assets/pokedex-imported-prices.js?v=1"></script>
   <script defer src="assets/pokedex-prices.js?v=5"></script>
   <script defer src="assets/pokedex-prices-ui.js?v=5"></script>
-  <script defer src="assets/pokedex.js?v=48"></script>
-  <script src="assets/pokedex-add.js?v=2" defer></script>
+  <script defer src="assets/pokedex.js?v=49"></script>
+  <script src="assets/pokedex-add.js?v=3" defer></script>
   <script defer src="assets/hub-nav.js?v=6"></script>
 </head>
 <body>
@@ -261,6 +261,7 @@
           </div>
           <label>Variant <select name="variant"></select></label>
           <label id="keptInField">Kept in <select name="keptIn"><option value="cards">Pokédex</option><option value="holo">ex &amp; Holo</option><option value="binder">Special Collection</option></select></label>
+          <label id="copiesField" hidden>Copies <input name="copies" type="number" min="1" max="99" step="1" value="1" inputmode="numeric" disabled></label>
           <div id="wantedFields" class="inputs" hidden>
             <label>Card type <select name="wantedCardType" disabled><option value="">Unspecified</option><option>Pokémon</option><option>Trainer</option><option>Supporter</option><option>Item</option><option>Pokémon Tool</option><option>Stadium</option><option>Energy</option><option>Other</option></select></label>
             <label>Wanted for <select name="wantedCategory"><option>Pokédex</option><option>ex &amp; Holo</option><option>Special Collection</option><option>Deck</option></select></label>

@@ -404,3 +404,6 @@ html[data-mood="day"] { --dx-gold-2:#7a4c00; --dx-deep:var(--ui-panel-2); }
 @media (max-width:710px) { [data-idle] { display:none !important; } [data-mood] .view-groups { flex:1 1 100%; } }
 /* Copies of the same card in ex & Holo */
 [data-mood] .copy-counter { display:grid; grid-template-columns:36px 1fr 36px; align-items:center; margin-top:auto; } .copy-counter b { text-align:center; font-size:16px; font-variant-numeric:tabular-nums; } [data-mood] .copy-counter button { min-height:36px; padding:0; border-radius:9px; font-size:18px; }
+/* Number of copies while adding a card to ex & Holo */
+.scan-copies { display:grid; grid-template-columns:auto 46px 64px 46px; justify-content:start; align-items:center; gap:8px; } .scan-copies span { margin-right:8px; font-size:15px; font-weight:650; } .scan-copies[hidden], #copiesField[hidden] { display:none; }
+[data-mood] .scan-copies button { min-height:46px; padding:0; font-size:20px; } [data-mood] .scan-copies input { box-sizing:border-box; width:100%; min-height:46px; padding:0; text-align:center; font-size:18px; font-weight:700; appearance:textfield; } .scan-copies input::-webkit-inner-spin-button { appearance:none; margin:0; }

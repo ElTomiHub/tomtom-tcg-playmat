@@ -812,6 +812,8 @@
         stopCamera();
         setManual(true);
         if (form.elements.set.value && form.elements.number.value) lookUpFields();
+        // After a saved card the search box only comes back once the window has changed step.
+        else setTimeout(()=>{ if (dialog.open && !form.hidden) form.elements.set.focus(); });
       }
     }
     el('closeScanner').addEventListener('click',()=>dialog.close());
@@ -1262,7 +1264,7 @@
       const shelf = element('section',null,'owned-strip');
       const draft = quick => ({name:name.textContent,language,set:code,
         number:identity.printedNumber,variant:variant.value,cardType,pokemonId:identity.speciesId,
-        pokemonKey:identity.pokemonKey,destination:destination.value,...(sentToHolo ? {nextDestination:'cards'} : {}),...(quick ? {quick,featured:feature.checked && !featureChoice.hidden} : {})});
+        pokemonKey:identity.pokemonKey,destination:destination.value,...(sentToHolo ? {nextDestination:'cards'} : {}),...(destination.value==='holo' ? {copies:copyCount()} : {}),...(quick ? {quick,featured:feature.checked && !featureChoice.hidden} : {})});
       const direct = () => quickSave && !context.onReview && (destination.value==='holo' || destination.value==='cards' && Boolean(identity.speciesId));
       // An ex card goes to its own binder unless Toma chooses otherwise; the next card starts from the Pokédex again.
       const isEx = cardType==='Pokémon' && (exCard(card.name) || Boolean(card.suffix && /^(?:ex|gx|v|vmax|vstar)$/i.test(card.suffix)));
@@ -1278,6 +1280,23 @@
       featureChoice.append(feature,element('span','Make this one the featured card'));
       const holoHint = element('p',null,'note holo-hint');
       const toHolo = action('Save to ex & Holo',()=>{ destination.value = 'holo'; updateVariant(); });
+      // ex & Holo keeps duplicates: the number of copies is chosen before saving.
+      const copiesBox = element('div',null,'scan-copies'), copiesInput = element('input');
+      Object.assign(copiesInput,{type:'number',min:'1',max:'99',step:'1',value:'1',inputMode:'numeric'});
+      copiesInput.setAttribute('aria-label','Number of copies');
+      const copyCount = () => Math.min(99,Math.max(1,Math.trunc(Number(copiesInput.value)) || 1));
+      const paintCopies = () => {
+        fewer.disabled = copyCount()<2;
+        if (direct()) add.textContent = destination.value==='holo' && copyCount()>1 ? 'Save '+copyCount()+' cards' : 'Save card';
+      };
+      const stepCopies = step => { copiesInput.value = Math.min(99,Math.max(1,copyCount()+step)); paintCopies(); };
+      const fewer = action('−',()=>stepCopies(-1)), moreCopies = action('+',()=>stepCopies(1));
+      fewer.setAttribute('aria-label','One copy less'); moreCopies.setAttribute('aria-label','One more copy');
+      copiesInput.addEventListener('focus',()=>copiesInput.select());
+      copiesInput.addEventListener('input',paintCopies);
+      copiesInput.addEventListener('change',()=>{ copiesInput.value = copyCount(); paintCopies(); });
+      copiesInput.addEventListener('keydown',event=>{ if (event.key==='Enter') { event.preventDefault(); if (!add.disabled) add.click(); } });
+      copiesBox.append(element('span','Copies'),fewer,copiesInput,moreCopies);
       const saving = element('div',null,'scan-save');
       saving.append(add,another);
       const refreshOwnership = () => {
@@ -1314,6 +1333,8 @@
           collection.append(list);
         }
         add.textContent = direct() ? 'Save card' : addLabel();
+        copiesBox.hidden = !direct() || destination.value!=='holo';
+        paintCopies();
         another.hidden = details.hidden = !direct();
         featureChoice.hidden = !direct() || destination.value==='holo' || !found.sameSpecies.length;
         add.disabled = another.disabled = speciesRequired || (!variant.value && destination.value!=='wanted');
@@ -1333,7 +1354,7 @@
       const translation = element('section',null,'scan-translation');
       variantStatus.hidden = !variantStatus.textContent;
       showFinishes();
-      content.append(name,metadata,...(quickSave ? [collection,holoHint,shelf,listed,variantStatus,featureChoice,saving,details] : [listed,variantStatus,collection,add]),translation);
+      content.append(name,metadata,...(quickSave ? [collection,holoHint,shelf,listed,variantStatus,featureChoice,copiesBox,saving,details] : [listed,variantStatus,collection,add]),translation);
       if (link) {
         const source = element('a',language==='ja'?'English card text on Limitless':'View print on Limitless');
         source.href = link;
