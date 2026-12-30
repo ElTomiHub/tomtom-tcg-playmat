@@ -26,7 +26,7 @@
   /* ---- What a deck looks like ---- */
   const TYPE = {Fire:['#c8412f','fire'], Water:['#2a72b5','water'], Grass:['#2a855c','grass'], Lightning:['#c98a12','lightning'], Psychic:['#7e4cbb','psychic'],
     Fighting:['#a9562e','fighting'], Darkness:['#35546b','darkness'], Metal:['#64798e','metal'], Dragon:['#94792a','dragon'], Colorless:['#7f8a9b','colorless'], Fairy:['#b0568a','psychic']};
-  const CATEGORIES = [['Toma','T','#5cd0f5'], ['A','A','#ffae66'], ['R','R','#cdb0ff'], ['Master','M','#86dfa0'], ['','Other','#c3d3ea']];
+  const CATEGORIES = [['Toma','T','#5cd0f5'], ['WIP','W','#f3b8c9'], ['A','A','#ffae66'], ['R','R','#cdb0ff'], ['Master','M','#86dfa0'], ['','Other','#c3d3ea']];
   const looks = new Map();
   const deckById = id => registeredDecks.find(deck => deck.id === id);
   const deckLook = deck => {
@@ -49,6 +49,13 @@
   const recordShort = ({w, l}) => w + l ? w + 'W ' + l + 'L' : 'New';
   const category = deck => CATEGORIES.find(([key]) => key === (DECK_CATEGORIES.includes(deck.category) ? deck.category : ''));
   const badge = deck => { const [, short, color] = category(deck); return short === 'Other' ? '' : `<b class="hub-cat" style="--cat:${color}">${short}</b>`; };
+  // Regulation: a small word on the main card, so it is never taken for a tag letter.
+  const FORMAT = {Standard:'STD', Expanded:'EXP'};
+  const formatMark = deck => {
+    const format = deckFormat(deck); if (!format) return '';
+    const wrong = format === 'Standard' && !!automaticDeckFormat(deck.decklist);
+    return `<span class="hub-format" data-format="${format}"${wrong ? ' data-wrong' : ''} title="${wrong ? 'Marked Standard, but it has older Pokémon' : format}">${FORMAT[format]}${wrong ? ' !' : ''}</span>`;
+  };
   const symbol = look => `<svg class="hub-symbol" viewBox="0 0 24 24" aria-hidden="true"><use href="#lobby-${look.symbol}"/></svg>`;
 
   // A deck is shown by its main card, standing like a real one.
@@ -147,7 +154,7 @@
   // more often; for Yami, decks with their own strategy too. Another one is proposed after each match.
   const lastProposed = {};
   const proposeDeck = (side, avoid = '') => {
-    let pool = registeredDecks.filter(deck => deck.id !== avoid && deckReadiness(deck).canStart);
+    let pool = registeredDecks.filter(deck => deck.id !== avoid && deck.category !== 'WIP' && deckReadiness(deck).canStart);
     if (side === 'you') { const own = pool.filter(deck => category(deck)[0] === 'Toma'); if (own.length) pool = own; }
     if (pool.length > 1) pool = pool.filter(deck => deck.id !== lastProposed[side]);
     if (!pool.length) return '';
@@ -220,12 +227,15 @@
 
   /* ---- Deck picker ---- */
   const contexts = {
-    you:{select:'youRegisteredDeck', title:'Your deck', show:['Toma'], side:'you', dock:true},
-    codex:{select:'codexRegisteredDeck', title:'Yami’s deck', show:['Toma','A','R','Master',''], side:'codex', dock:true},
+    you:{select:'youRegisteredDeck', title:'Your deck', show:['Toma','WIP'], side:'you', dock:true},
+    codex:{select:'codexRegisteredDeck', title:'Yami’s deck', show:['Toma','WIP','A','R','Master',''], side:'codex', dock:true},
     campaign:{select:'campaignDeckSelect', title:'Campaign deck', show:['Toma'], side:'you'},
-    stats:{select:'statisticsDeck', title:'Show results for', show:['Toma'], side:'you'}
+    stats:{select:'statisticsDeck', title:'Show results for', show:['Toma','WIP'], side:'you'}
   };
   for (const [key, context] of Object.entries(contexts)) context.show = store.get('tomtomHub.picker.' + key, context.show);
+  // The WIP tag came later (30 December 2026): choices saved before it show it once.
+  if (!store.get('tomtomHub.picker.wip', false)) { for (const key of ['you','codex','stats']) { const context = contexts[key]; if (!context.show.includes('WIP')) { context.show = [...context.show, 'WIP']; store.set('tomtomHub.picker.' + key, context.show); } } store.set('tomtomHub.picker.wip', true); }
+  let pickerFormat = '';
   let side = 'you', query = '', pickerOpen = false, returnFocus = null;
   const picker = make('section', {id:'deckPicker', hidden:true});
   picker.setAttribute('aria-labelledby', 'deckPickerTitle');
@@ -238,9 +248,11 @@
   const setupCard = document.querySelector('.matchup-setup');
   setupCard.querySelector('.matchup-grid').after(picker);
 
+  const formatChips = (chosen, attribute, decks) => Object.entries(FORMAT).map(([format, short]) => [format, short, decks.filter(deck => deckFormat(deck) === format).length]).filter(([format, , count]) => count || chosen === format)
+    .map(([format, short, count], i) => `<button type="button" class="btn format-chip" ${attribute}="${format}" aria-pressed="${chosen === format}" aria-label="Only ${format} decks, ${count}"${i ? '' : ' data-first'}>${short} <span>${count}</span></button>`).join('');
   const shownDecks = () => {
     const context = contexts[side];
-    return decksInManagerDisplayOrder().filter(deck => context.show.includes(category(deck)[0]) && deck.name.toLocaleLowerCase().includes(query));
+    return decksInManagerDisplayOrder().filter(deck => context.show.includes(category(deck)[0]) && (!pickerFormat || deckFormat(deck) === pickerFormat) && deck.name.toLocaleLowerCase().includes(query));
   };
   const available = deck => {
     const option = [...el(contexts[side].select).options].find(item => item.value === deck.id);
@@ -252,15 +264,15 @@
     const counts = new Map();
     for (const deck of registeredDecks) counts.set(category(deck)[0], (counts.get(category(deck)[0]) || 0) + 1);
     el('deckPickerChips').innerHTML = CATEGORIES.filter(([key]) => counts.get(key)).map(([key, short, color]) =>
-      `<button type="button" data-picker-category="${key}" aria-pressed="${context.show.includes(key)}" style="--cat:${color}">${short} <span>${counts.get(key)}</span></button>`).join('');
+      `<button type="button" data-picker-category="${key}" aria-pressed="${context.show.includes(key)}" style="--cat:${color}">${short} <span>${counts.get(key)}</span></button>`).join('') + formatChips(pickerFormat, 'data-picker-format', registeredDecks);
     el('deckPickerGrid').innerHTML = decks.map(deck => {
       const look = deckLook(deck), off = !available(deck), selected = deck.id === chosen;
-      return `<button type="button" class="deck-tile" data-picker-deck="${esc(deck.id)}" aria-pressed="${selected}" ${off ? 'disabled' : ''}>${cover(look)}<span class="deck-tile-text"><strong>${esc(deck.name)}</strong><small>${off ? 'Card data needed' : recordShort(record(deck, context.side))}</small></span></button>`;
+      return `<button type="button" class="deck-tile" data-picker-deck="${esc(deck.id)}" aria-pressed="${selected}" ${off ? 'disabled' : ''}>${cover(look)}${formatMark(deck)}<span class="deck-tile-text"><strong>${esc(deck.name)}</strong><small>${off ? 'Card data needed' : recordShort(record(deck, context.side))}</small></span></button>`;
     }).join('') || '<p class="hub-empty">No deck matches. Clear the search or turn on another category.</p>';
     el('deckPickerRandom').disabled = decks.filter(available).length < 1;
   };
   const showPicker = (next, open = true) => {
-    side = next; query = ''; el('deckPickerSearch').value = '';
+    side = next; query = ''; pickerFormat = ''; el('deckPickerSearch').value = '';
     pickerOpen = open && !docked();
     placePicker(); renderPicker();
     if (pickerOpen) { returnFocus = document.activeElement; el('deckPickerClose').focus({preventScroll:true}); el('deckPickerGrid').scrollTop = 0; el('deckPickerGrid').querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'}); }
@@ -297,6 +309,8 @@
     if (choices.length) pick(choices[Math.floor(Math.random() * choices.length)].id);
   });
   picker.addEventListener('click', event => {
+    const format = event.target.closest('[data-picker-format]')?.dataset.pickerFormat;
+    if (format) { pickerFormat = pickerFormat === format ? '' : format; renderPicker(); picker.querySelector(`[data-picker-format="${format}"]`)?.focus(); return; }
     const chip = event.target.closest('[data-picker-category]'), tile = event.target.closest('[data-picker-deck]');
     if (chip) {
       const context = contexts[side], key = chip.dataset.pickerCategory;
@@ -407,6 +421,7 @@
       const opener = make('button', {type:'button', className:'hub-row-open'}); opener.dataset.hubOpenDeck = id; opener.setAttribute('aria-label', deck.name + ', open deck');
       const close = make('button', {type:'button', className:'hub-btn hub-sheet-close', textContent:'Close'}); close.dataset.hubCloseDeck = '';
       if (!thumb.querySelector('img')) thumb.innerHTML = symbol(look);
+      thumb.insertAdjacentHTML('beforeend', formatMark(deck));
       article.prepend(opener); article.append(close);
     }
     for (const button of el('deckLibraryCategory').querySelectorAll('[data-filter-tag]')) {
@@ -420,6 +435,14 @@
     markOpenDeck();
   };
   wrap('renderDeckLibrary', dressDecks);
+  const libraryFormats = make('div', {id:'deckLibraryFormat', className:'hub-chips'}); libraryFormats.setAttribute('role', 'group'); libraryFormats.setAttribute('aria-label', 'Filter decks by regulation');
+  el('deckLibraryCategory').append(libraryFormats);
+  wrap('renderDeckLibrary', () => { libraryFormats.innerHTML = formatChips(el('deckLibraryCategory').dataset.format || '', 'data-library-format', registeredDecks); });
+  libraryFormats.addEventListener('click', event => {
+    const format = event.target.closest('[data-library-format]')?.dataset.libraryFormat; if (!format) return;
+    const bar = el('deckLibraryCategory'); bar.dataset.format = bar.dataset.format === format ? '' : format;
+    renderDeckLibrary(); libraryFormats.querySelector(`[data-library-format="${format}"]`)?.focus();
+  });
   // Editing a deck leaves the list, so its details panel closes first.
   wrap('setDeckManagerView', (result, [view]) => { root.dataset.hubDecks = view || 'library'; if (view !== 'library') { openDeck = null; markOpenDeck(); window.scrollTo(0, 0); } });
   el('deckLibraryGrid').addEventListener('click', event => {
@@ -447,7 +470,9 @@
   const coverTools = make('details', {className:'hub-tools', id:'hubCoverTools'}, '<summary>Change cover</summary><div></div>');
   coverTools.lastChild.append(workspace.querySelector('.deck-cover-control'));
   const deckActions = workspace.querySelector('.deck-builder-actions');
-  summary.append(el('deckNameInput'), el('deckBuilderCategory'), el('deckBuilderCount'), balance, el('deckBuilderBreakdown'), el('deckBuilderValidation'), workspace.querySelector('.deck-notes'), coverTools, deckActions);
+  const formatNote = make('p', {id:'hubFormatNote'}); formatNote.setAttribute('aria-live', 'polite');
+  const deckKinds = make('div', {className:'deck-kinds'}); deckKinds.append(el('deckBuilderCategory'), el('deckBuilderFormat'));
+  summary.append(el('deckNameInput'), deckKinds, formatNote, el('deckBuilderCount'), balance, el('deckBuilderBreakdown'), el('deckBuilderValidation'), workspace.querySelector('.deck-notes'), coverTools, deckActions);
   builderLayout.prepend(summary); builderLayout.append(workspace.querySelector('.deck-builder-catalog'));
   const odds = make('section', {id:'hubOdds'}); workspace.querySelector('.deck-builder-list').append(odds);
   workspace.querySelector('.deck-builder-list .builder-section-heading').remove();
@@ -497,6 +522,15 @@
   };
   wrap('renderDeckBuilderContents', paintWanted);
   window.hubWanted?.addEventListener('change', () => { paintWanted(); if (wantDialog.open) paintWantDialog(); });
+  // Regulation of the list being built: what the app can tell by itself, and what does not fit Standard.
+  const names = list => list.slice(0, 4).join(', ') + (list.length > 4 ? ` and ${list.length - 4} more` : '');
+  const paintFormat = () => {
+    const list = builderDecklist(), automatic = automaticDeckFormat(list), select = el('deckBuilderFormat');
+    select.options[0].textContent = automatic ? 'Expanded (automatic)' : 'Regulation not set';
+    const found = select.value === 'Standard' ? standardProblems(list) : {pokemon:[], older:[]};
+    formatNote.innerHTML = (found.pokemon.length ? `<b>Not in Standard:</b> ${esc(names(found.pokemon))}. ` : '') + (found.older.length ? `<b>Older prints to check:</b> ${esc(names(found.older))}.` : '');
+  };
+  wrap('renderDeckBuilder', paintFormat); el('deckBuilderFormat').addEventListener('change', paintFormat);
   let wantOpen = null;
   const paintWantDialog = () => {
     const wish = wantOpen && window.hubWanted.find(wantOpen);
