@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
   <link rel="stylesheet" href="assets/hub-redesign.css?v=7">
   <link rel="stylesheet" href="assets/hub-pages.css?v=8">
-  <link rel="stylesheet" href="assets/hub-v3.css?v=21">
+  <link rel="stylesheet" href="assets/hub-v3.css?v=22">
   <link rel="stylesheet" href="assets/japanese.css?v=1">
   <script id="hubUiMode">if(!/[?&]duel=/.test(location.search))document.documentElement.setAttribute('data-hub-ui','2')</script>
   <script src="assets/hub-mood.js?v=6"></script>
@@ -9086,6 +9086,16 @@
     }
     function decksInManagerDisplayOrder() {
       return deckManagerGroups().flatMap(([, decks]) => decks);
+    }
+    // Puts a deck just before another one, or just after it. Decks hidden by a search or a filter keep their place.
+    function placeLibraryDeck(id, {before = '', after = ''} = {}) {
+      const ordered = decksInManagerOrder(), from = ordered.findIndex(deck => deck.id === id);
+      if (from < 0) return false;
+      const [deck] = ordered.splice(from, 1), anchor = ordered.findIndex(item => item.id === (before || after));
+      if (anchor < 0) return false;
+      ordered.splice(before ? anchor : anchor + 1, 0, deck);
+      try { localStorage.setItem(DECK_ORDER_KEY, JSON.stringify(ordered.map(item => item.id))); librarySync?.changed(); return true; }
+      catch { showToast('Deck order could not be saved.'); return false; }
     }
     function moveLibraryDeck(id, direction) {
       const ordered = decksInManagerOrder(), index = ordered.findIndex(deck => deck.id === id);
@@ -26854,7 +26864,7 @@
   <script src="assets/hub-stadium.js?v=8"></script>
   <script src="assets/battle-fx.js?v=1"></script>
   <script src="assets/hub-redesign.js?v=13"></script>
-  <script src="assets/hub-pages.js?v=15"></script>
+  <script src="assets/hub-pages.js?v=16"></script>
   <script src="assets/japanese-names.js?v=1"></script>
   <script src="assets/japanese.js?v=1"></script>
 </body>

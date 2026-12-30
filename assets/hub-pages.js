@@ -423,6 +423,7 @@
       const close = make('button', {type:'button', className:'hub-btn hub-sheet-close', textContent:'Close'}); close.dataset.hubCloseDeck = '';
       if (!thumb.querySelector('img')) thumb.innerHTML = symbol(look);
       thumb.insertAdjacentHTML('beforeend', formatMark(deck));
+      for (const button of article.querySelectorAll('[data-move-deck]')) button.remove();
       article.prepend(opener); article.append(close);
     }
     for (const button of el('deckLibraryCategory').querySelectorAll('[data-filter-tag]')) {
@@ -458,6 +459,84 @@
     const details = make('details', {id, className:'hub-tools'}, `<summary>${label}</summary><div></div>`);
     details.lastChild.append(...nodes.filter(Boolean)); before(details); return details;
   };
+  /* Reordering: a deck is dragged to its place inside its group. A mouse drags at once; a finger holds first, so the page still scrolls. */
+  const grid = el('deckLibraryGrid');
+  let held = null, drag = null, dragged = false;
+  const tilesOf = group => [...group.querySelectorAll(':scope > .deck-library-card')];
+  const release = () => { clearTimeout(held?.timer); held = null; };
+  const startDrag = () => {
+    const {article, x, y} = held, group = article.parentElement; release();
+    if (!article.isConnected || tilesOf(group).length < 2) return;
+    drag = {article, group, x, y, startX:x, startY:y, left:article.offsetLeft, top:article.offsetTop, scroll:scrollY, before:tilesOf(group)};
+    article.classList.add('dragging'); root.toggleAttribute('data-deck-drag', true); navigator.vibrate?.(12);
+    drag.frame = requestAnimationFrame(followDrag); placeDrag();
+  };
+  // The dragged deck follows the pointer; its own place in the grid may have changed since the start.
+  const placeDrag = () => { const {article} = drag; article.style.transform = `translate(${drag.x - drag.startX + drag.left - article.offsetLeft}px,${drag.y - drag.startY + drag.top - article.offsetTop + scrollY - drag.scroll}px) scale(1.05)`; };
+  const sortDrag = () => {
+    const {article, group} = drag, box = group.getBoundingClientRect(), inside = article.offsetParent === group;
+    const x = drag.x - box.left + (inside ? 0 : group.offsetLeft), y = drag.y - box.top + (inside ? 0 : group.offsetTop), tiles = tilesOf(group);
+    const over = tiles.find(tile => tile !== article && x >= tile.offsetLeft && x <= tile.offsetLeft + tile.offsetWidth && y >= tile.offsetTop && y <= tile.offsetTop + tile.offsetHeight);
+    if (!over) { drag.over = null; return; }
+    if (over === drag.over) return;
+    drag.over = over;
+    const from = tiles.indexOf(article), to = tiles.indexOf(over), places = new Map(tiles.map(tile => [tile, [tile.offsetLeft, tile.offsetTop]]));
+    // The others step around the dragged deck, which stays in the page: a finger would lose hold of it otherwise.
+    if (to > from) for (const tile of tiles.slice(from + 1, to + 1)) article.before(tile); else for (const tile of tiles.slice(to, from).reverse()) article.after(tile);
+    for (const [tile, [left, top]] of places) {
+      const dx = left - tile.offsetLeft, dy = top - tile.offsetTop;
+      if (tile !== article && (dx || dy) && !matchMedia('(prefers-reduced-motion:reduce)').matches) tile.animate([{transform:`translate(${dx}px,${dy}px)`}, {transform:'none'}], {duration:170, easing:'ease-out'});
+    }
+    // After a step, the deck now under the pointer is not a new target until the pointer leaves it.
+    drag.over = tilesOf(group).find(tile => tile !== article && x >= tile.offsetLeft && x <= tile.offsetLeft + tile.offsetWidth && y >= tile.offsetTop && y <= tile.offsetTop + tile.offsetHeight) || null;
+  };
+  const followDrag = () => {
+    if (!drag) return;
+    if (!drag.article.isConnected) { endDrag(false); return; }
+    const edge = Math.min(90, innerHeight * .11), bottom = innerHeight - (matchMedia('(max-width:859px) and (orientation:portrait)').matches ? 70 : 0);
+    const went = drag.y - drag.startY; // Only towards the edge: a deck picked up beside it must not run away.
+    const speed = drag.y < edge && went < -16 ? drag.y - edge : drag.y > bottom - edge && went > 16 ? drag.y - bottom + edge : 0;
+    if (speed) scrollBy({top:Math.max(-14, Math.min(14, speed / 5)), behavior:'instant'});
+    if (drag.moved || speed) { drag.moved = false; sortDrag(); placeDrag(); }
+    drag.frame = requestAnimationFrame(followDrag);
+  };
+  const endDrag = keep => {
+    const {article, group, before, frame} = drag, from = article.style.transform; cancelAnimationFrame(frame); drag = null;
+    article.classList.remove('dragging'); article.style.transform = ''; root.removeAttribute('data-deck-drag');
+    if (!article.isConnected) return;
+    if (!keep) { for (const tile of before) group.append(tile); return; }
+    if (!matchMedia('(prefers-reduced-motion:reduce)').matches) article.animate([{transform:from}, {transform:'none'}], {duration:160, easing:'ease-out'});
+    const now = tilesOf(group), at = now.indexOf(article);
+    if (at === before.indexOf(article)) return;
+    if (!placeLibraryDeck(article.dataset.deckId, now[at + 1] ? {before:now[at + 1].dataset.deckId} : {after:now[at - 1].dataset.deckId})) renderDeckLibrary();
+  };
+  grid.addEventListener('pointerdown', event => {
+    dragged = false;
+    const article = event.target.closest('.deck-library-card');
+    if (drag || !article || article.classList.contains('open') || event.button || !event.isPrimary || !event.target.closest('.hub-row-open')) return;
+    release(); held = {article, x:event.clientX, y:event.clientY, touch:event.pointerType !== 'mouse'};
+    if (held.touch) held.timer = setTimeout(startDrag, 320);
+  });
+  document.addEventListener('pointermove', event => {
+    if (drag) { drag.x = event.clientX; drag.y = event.clientY; drag.moved = true; return; }
+    if (!held || Math.hypot(event.clientX - held.x, event.clientY - held.y) < (held.touch ? 10 : 6)) return;
+    if (held.touch) { release(); return; }
+    startDrag(); if (drag) { drag.x = event.clientX; drag.y = event.clientY; drag.moved = true; }
+  });
+  document.addEventListener('pointerup', () => { release(); if (!drag) return; sortDrag(); dragged = true; setTimeout(() => { dragged = false; }, 60); endDrag(true); });
+  document.addEventListener('pointercancel', () => { release(); if (drag) endDrag(false); });
+  grid.addEventListener('touchmove', event => { if (drag && event.cancelable) event.preventDefault(); }, {passive:false});
+  grid.addEventListener('contextmenu', event => { if (drag || held?.touch) event.preventDefault(); });
+  // Letting go of a deck must not open it.
+  grid.addEventListener('click', event => { if (dragged) { dragged = false; event.preventDefault(); event.stopImmediatePropagation(); } }, true);
+  document.addEventListener('keydown', event => {
+    if (drag && event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); endDrag(false); return; }
+    const step = {ArrowLeft:-1, ArrowUp:-1, ArrowRight:1, ArrowDown:1}[event.key], id = event.altKey && step && event.target.closest?.('.hub-row-open')?.dataset.hubOpenDeck;
+    if (!id) return;
+    event.preventDefault(); moveLibraryDeck(id, step); grid.querySelector(`[data-hub-open-deck="${CSS.escape(id)}"]`)?.focus();
+  }, true);
+  const orderHint = make('p', {id:'deckOrderHint', textContent:matchMedia('(pointer:coarse)').matches ? 'To change the order, hold a deck and move it.' : 'To change the order, drag a deck to its new place.'});
+  grid.before(orderHint);
   const deckTop = make('div', {className:'hub-toolbar'});
   deckTop.append(el('deckLibrarySearch'), el('createDeckFromLibraryBtn'));
   el('deckLibraryWorkspace').prepend(deckTop);
