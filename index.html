@@ -11,14 +11,14 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/hub-emblem-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
-  <script src="assets/hub-build.js?v=pikachu-m6a-boomerang"></script>
+  <script src="assets/hub-build.js?v=2-5"></script>
   <link rel="stylesheet" href="playmat.css?v=hub43">
   <link rel="stylesheet" href="assets/battle-fx.css?v=1">
   <link rel="stylesheet" href="assets/hub-theme.css?v=7">
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
   <link rel="stylesheet" href="assets/hub-redesign.css?v=7">
-  <link rel="stylesheet" href="assets/hub-pages.css?v=7">
-  <link rel="stylesheet" href="assets/hub-v3.css?v=20">
+  <link rel="stylesheet" href="assets/hub-pages.css?v=8">
+  <link rel="stylesheet" href="assets/hub-v3.css?v=21">
   <link rel="stylesheet" href="assets/japanese.css?v=1">
   <script id="hubUiMode">if(!/[?&]duel=/.test(location.search))document.documentElement.setAttribute('data-hub-ui','2')</script>
   <script src="assets/hub-mood.js?v=6"></script>
@@ -31,7 +31,7 @@
   <main class="app-shell">
     <svg class="type-symbol-definitions" width="0" height="0" aria-hidden="true"><defs><symbol id="lobby-fire" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2c1 5-4 5-3 9-2-1-3-3-3-4-4 5-4 10 0 13 5 4 13 1 13-5 0-4-3-7-5-9 1 4-1 5-2 5 2-4 1-7 0-9Z"/></symbol><symbol id="lobby-water" viewBox="0 0 24 24"><path fill="currentColor" d="M19 2C9 5 4 11 4 16a8 8 0 0 0 16 0c0-5-5-5-4-9l3-5Z"/></symbol><symbol id="lobby-grass" viewBox="0 0 24 24"><path fill="currentColor" d="M20 3C9 3 4 8 4 15c0 3 2 5 5 5l3-5-5-1 1-2 5 1 3-4 1 1-3 5 4-1v2l-5 1-3 5c9-2 13-9 10-19Z"/></symbol><symbol id="lobby-lightning" viewBox="0 0 24 24"><path fill="currentColor" d="M14 1 4 14h7l-2 9 11-14h-7Z"/></symbol><symbol id="lobby-psychic" viewBox="0 0 24 24"><path fill="currentColor" d="M1 12q11-13 22 0Q12 25 1 12Zm3 0q8 8 16 0Q12 4 4 12Zm4 0a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z"/></symbol><symbol id="lobby-fighting" viewBox="0 0 24 24"><path fill="currentColor" d="M3 11h4V5h3v7h2V3h3v9h2V5h3v7l-2 8H7l-5-5v-3Z"/></symbol><symbol id="lobby-metal" viewBox="0 0 24 24"><path fill="currentColor" d="M4 5h7L8 8H5l-2 4-2-3Zm9 0h7l3 4-2 3-2-4h-3Zm8 9 2 3-3 4h-6l2-3h3ZM3 14l2 4h3l2 3H4l-3-4ZM9 9h6l2 4-5 6-5-6Z"/></symbol><symbol id="lobby-darkness" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10c0-2-1-5-3-7 1 5-4 8-8 6C7 9 8 4 12 2Z"/></symbol><symbol id="lobby-dragon" viewBox="0 0 24 24"><path fill="currentColor" d="M22 5C12 2 3 7 3 13c0 6 7 9 13 8l-5-5 6 3-2-5 5 1-3-5 5-2Z"/></symbol><symbol id="lobby-colorless" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/></symbol><symbol id="lobby-fairy" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13Z"/></symbol></defs></svg>
     <header class="topbar">
-      <a class="brand" id="homeBtn" href="./" aria-label="Tomtom TCG Hub v3.0 · Yami 3d home"><img class="brand-mark" src="logo.png" alt=""><div>Tomtom TCG Hub&nbsp;<span class="hub-version" style="color:#f3c75c;font-size:.85em;letter-spacing:.03em">v3.0</span><span id="yamiBuildLabel" style="display:block;color:#f3c75c;font-size:11px;letter-spacing:.04em;line-height:1.25">Yami 3d</span></div></a>
+      <a class="brand" id="homeBtn" href="./" aria-label="Tomtom TCG Hub v2.5 · Yami 3d home"><img class="brand-mark" src="logo.png" alt=""><div>Tomtom TCG Hub&nbsp;<span class="hub-version" style="color:#f3c75c;font-size:.85em;letter-spacing:.03em">v2.5</span><span id="yamiBuildLabel" style="display:block;color:#f3c75c;font-size:11px;letter-spacing:.04em;line-height:1.25">Yami 3d</span></div></a>
       <div class="top-actions"><details class="playmat-settings" id="playmatSettings">
         <summary class="btn small" id="playmatSettingsLabel">Settings</summary>
         <div class="playmat-settings-panel">
@@ -185,12 +185,12 @@
         <div class="deck-library-heading"><div><strong>Registered decks</strong><p>Playable means every card is verified and its game effects are supported.</p></div><div class="deck-library-heading-actions"><button class="btn" id="refreshDeckCardStatusesBtn" type="button" title="Recheck every saved card against the current game engine and update status labels.">Update all card statuses</button><button class="btn" id="deckCollapseAll" type="button">Collapse all</button><button class="btn" id="deckExpandAll" type="button">Expand all</button><button class="btn" id="exportMatchFixtureBtn" type="button" title="Download only the registered Iono Lightning and Dragonite decks and their referenced card records.">Export match test data</button><button class="btn primary" id="createDeckFromLibraryBtn" type="button">+ New deck</button></div></div>
         <input class="btn" id="deckLibrarySearch" type="search" aria-label="Search decks by name" placeholder="Search decks by name">
         <div class="deck-tag-buttons" id="deckLibraryCategory" role="group" aria-label="Filter decks by tag" data-tag="all">
-          <button class="btn" type="button" data-filter-tag="all" aria-pressed="true">All tags</button><button class="btn" type="button" data-filter-tag="Toma" aria-pressed="false">[T] Toma</button><button class="btn" type="button" data-filter-tag="A" aria-pressed="false">[A] A</button><button class="btn" type="button" data-filter-tag="R" aria-pressed="false">[R] R</button><button class="btn" type="button" data-filter-tag="Master" aria-pressed="false">[M] Master</button><button class="btn" type="button" data-filter-tag="untagged" aria-pressed="false">Untagged</button>
+          <button class="btn" type="button" data-filter-tag="all" aria-pressed="true">All tags</button><button class="btn" type="button" data-filter-tag="Toma" aria-pressed="false">[T] Toma</button><button class="btn" type="button" data-filter-tag="WIP" aria-pressed="false">[W] WIP</button><button class="btn" type="button" data-filter-tag="A" aria-pressed="false">[A] A</button><button class="btn" type="button" data-filter-tag="R" aria-pressed="false">[R] R</button><button class="btn" type="button" data-filter-tag="Master" aria-pressed="false">[M] Master</button><button class="btn" type="button" data-filter-tag="untagged" aria-pressed="false">Untagged</button>
         </div>
         <div class="deck-library-grid" id="deckLibraryGrid"></div>
       </section>
       <div class="deck-build-workspace" id="deckBuildWorkspace">
-        <div class="deck-builder-toolbar"><select id="deckEditorSelect" class="deck-select" aria-label="Choose a deck to edit"></select><button class="btn" id="deckPasteModeBtn" type="button">Edit pasted list</button><input id="deckNameInput" class="deck-name-input" maxlength="48" placeholder="Deck name"><select class="deck-select" id="deckBuilderCategory" aria-label="Deck tag"><option value="">No tag</option><option>Toma</option><option>A</option><option>R</option><option>Master</option></select><button class="btn" id="newDeckBtn" type="button">New manual deck</button></div>
+        <div class="deck-builder-toolbar"><select id="deckEditorSelect" class="deck-select" aria-label="Choose a deck to edit"></select><button class="btn" id="deckPasteModeBtn" type="button">Edit pasted list</button><input id="deckNameInput" class="deck-name-input" maxlength="48" placeholder="Deck name"><select class="deck-select" id="deckBuilderCategory" aria-label="Deck tag"><option value="">No tag</option><option>Toma</option><option>WIP</option><option>A</option><option>R</option><option>Master</option></select><select class="deck-select" id="deckBuilderFormat" aria-label="Regulation"><option value="">Regulation not set</option><option>Standard</option><option>Expanded</option></select><button class="btn" id="newDeckBtn" type="button">New manual deck</button></div>
         <div class="deck-cover-control"><div class="deck-cover-control-head"><label for="deckCoverSelect">Deck cover</label><span>Choose a card from this list or add your own picture.</span></div><div class="deck-cover-control-actions"><select id="deckCoverSelect" aria-label="Choose a card from this deck as its cover"><option value="">Automatic cover · first Pokémon</option></select><button class="btn" id="chooseDeckCoverBtn" type="button">Choose picture</button><button class="btn" id="clearDeckCoverBtn" type="button">Use card cover</button><input class="file-input" type="file" id="deckCoverFile" accept="image/*"></div><div class="deck-cover-preview" id="deckCoverPreview">Add cards to choose a cover.</div></div>
         <div class="deck-builder-layout">
           <section class="deck-builder-catalog"><div class="builder-section-heading"><strong>Card library</strong><span class="deck-count" id="deckPickerCount">0 cards</span></div><div class="deck-picker-filters"><input id="deckCardFilter" class="deck-filter-input" placeholder="Search card name or number…" autocomplete="off" aria-label="Search registered cards"><select id="deckCardTypeFilter" aria-label="Filter cards by type"><option value="all">All types</option><option value="Pokemon">Pokémon</option><option value="Trainer">Trainer</option><option value="Energy">Energy</option></select><select id="deckCardStatusFilter" aria-label="Filter cards by implementation"><option value="all">Any status</option><option value="implemented">Implemented</option><option value="registered">Registered</option><option value="unchecked">Not checked</option></select><select id="deckCardSetFilter" aria-label="Filter cards by set"><option value="all">All sets</option></select></div><div class="builder-card-list" id="deckCardPicker"></div></section>
@@ -199,7 +199,7 @@
       </div>
       <section class="deck-paste-workspace app-hidden" id="deckPasteWorkspace">
         <div class="deck-paste-heading"><div><strong>Create or edit a deck</strong><p>Paste the deck list, give it a name, and save. Card records are added automatically; cards without verified details can stay Not checked until you update them.</p></div><span class="deck-count" id="deckImportCount">0 / 60 cards</span></div>
-        <div class="deck-paste-fields"><input id="deckImportName" class="deck-name-input" maxlength="48" placeholder="Deck name"><select class="deck-select" id="deckImportCategory" aria-label="Deck tag"><option value="">No tag</option><option>Toma</option><option>A</option><option>R</option><option>Master</option></select><textarea id="deckImportText" spellcheck="false" placeholder="Pokémon: 16&#10;4 Dratini OBF 157&#10;...&#10;Trainer: 29&#10;...&#10;Energy: 15&#10;..."></textarea></div>
+        <div class="deck-paste-fields"><input id="deckImportName" class="deck-name-input" maxlength="48" placeholder="Deck name"><select class="deck-select" id="deckImportCategory" aria-label="Deck tag"><option value="">No tag</option><option>Toma</option><option>WIP</option><option>A</option><option>R</option><option>Master</option></select><select class="deck-select" id="deckImportFormat" aria-label="Regulation"><option value="">Regulation not set</option><option>Standard</option><option>Expanded</option></select><textarea id="deckImportText" spellcheck="false" placeholder="Pokémon: 16&#10;4 Dratini OBF 157&#10;...&#10;Trainer: 29&#10;...&#10;Energy: 15&#10;..."></textarea></div>
         <div class="deck-import-footer"><div class="deck-import-validation" id="deckImportValidation">Paste a Limitless list. The app will register the deck and its card records together.</div><div class="deck-import-actions"><button class="btn" id="openManualDeckBuilderBtn" type="button">Choose cards from library</button><button class="btn primary" id="importDeckFromTextBtn" disabled>Save deck &amp; cards</button></div></div>
       </section>
       <div class="manager-status" id="deckManagerStatus">Paste a deck list to register the deck and its card records together.</div>
@@ -508,7 +508,9 @@
     const MATCH_STORAGE_KEY = 'codexPokemonPlaymat.unfinishedMatch.v1';
     const RECOVERY_BACKUP_STORAGE_KEY = 'codexPokemonPlaymat.recoveryBackup.v1';
     const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
+    // Saved decks are checked while the page loads: the limits they are checked against must come first.
     const MAX_DECK_NOTES = 4000;
+    const DECK_FORMATS = ['Standard','Expanded'];
     const DECK_STORAGE_KEY = 'codexPokemonPlaymat.decks.v1';
     const DELETED_DECKS_STORAGE_KEY = 'codexPokemonPlaymat.deletedDecks.v1';
     const CARD_STORAGE_KEY = 'codexPokemonPlaymat.cards.v1';
@@ -7637,7 +7639,7 @@
       const decks = defaults.filter(deck=>!deletedDeckIds.has(deck.id)).map(deck=>{
         const override = saved.get(deck.id);
         saved.delete(deck.id);
-        if (override?.notesOnly) return {...deck,notes:override.notes,builtIn:true};
+        if (override?.notesOnly) return {...deck,...(override.notes ? {notes:override.notes} : {}),...(override.format ? {format:override.format} : {}),builtIn:true};
         return {...(override || deck),builtIn:true};
       });
       return [...decks,...Array.from(saved.values(),deck=>({...deck,builtIn:false}))];
@@ -7752,9 +7754,9 @@
           const baseline = defaultRegisteredDecks().find(item => item.id === deck.id);
           return baseline && (deck.name !== baseline.name || deck.decklist !== baseline.decklist || deck.coverCardId !== baseline.coverCardId || deck.coverImage !== baseline.coverImage || deck.category !== baseline.category || deck.strategyBaseline !== baseline.strategyBaseline || deck.playmatId !== baseline.playmatId);
         }).map(deck => ({ ...deck, builtIn: true }));
-        // A starter deck that only has notes keeps following the app's own list: only its notes are saved as Toma's.
+        // A starter deck that only has notes or a regulation keeps following the app's own list: only these are saved as Toma's.
         const changed = new Set(builtInOverrides.map(deck => deck.id));
-        for (const deck of registeredDecks) if (deck.builtIn && deck.notes && !changed.has(deck.id)) builtInOverrides.push({ ...deck, notesOnly: true });
+        for (const deck of registeredDecks) if (deck.builtIn && (deck.notes || deck.format) && !changed.has(deck.id)) builtInOverrides.push({ ...deck, notesOnly: true });
         localStorage.setItem(DECK_STORAGE_KEY, JSON.stringify([...customDecks, ...builtInOverrides]));
         localStorage.setItem(DELETED_DECKS_STORAGE_KEY, JSON.stringify([...deletedDeckIds]));
         librarySync?.changed();
@@ -8698,7 +8700,7 @@
       matchRecording = {
         record: {
           kind:'pokemon-tcg-match-recording', version:1, id:game.matchHistory.id,
-          hubVersion:'v3.0',buildLabel:YAMI_BUILD_LABEL,commitHash:window.TCG_HUB_COMMIT || null,aiFlags:matchAiFlags(),
+          hubVersion:'v2.5',buildLabel:YAMI_BUILD_LABEL,commitHash:window.TCG_HUB_COMMIT || null,aiFlags:matchAiFlags(),
           recordedAt:new Date().toISOString(), decks:{...game.deckIds}, cards:[], steps:[]
         },
         cardKeys:new Map(), lastState:'', recordedLog:[], nextStep:Date.now()*1000,
@@ -9026,7 +9028,34 @@
       const exactlyOne = basicCount * choose(60 - basicCount, 6) / total;
       return { noBasic, exactlyOne, multiple: Math.max(0, 1 - noBasic - exactlyOne) };
     }
-    const DECK_CATEGORIES = ['Toma','A','R','Master'];
+    const DECK_CATEGORIES = ['Toma','WIP','A','R','Master'];
+    // Regulation of a deck. Standard in Japan is H, I and J since 23 January 2026. The sets below were printed before mark H,
+    // so a Pokémon from one of them cannot be in Standard. Sets that mix marks or are not listed are never judged.
+    // When Standard changes, add the sets that leave.
+    const SETS_BEFORE_STANDARD = /^(?:BW\d*[A-Z]?|XY[A-Z]?\d*[A-Z]?|CP\d|SM[A-Z]?\d*[A-Z+]*|S\d+[A-Z]*|S[A-FHIJKN]|SGG|SGI|SEF|SEK|SLD|SLL|SPD|SPZ|SV[1-4][A-Z]?|SV[A-G][A-Z]?|WCS23|PR-SW|PR-SM|PR-XY|PR-BW|SVI|PAL|OBF|MEW|PAR|PAF|SSH|RCL|DAA|CPA|VIV|SHF|BST|CRE|EVS|CEL|FST|BRS|ASR|PGO|LOR|SIT|CRZ|SUM|GRI|BUS|SLG|CIN|UPR|FLI|CES|DRM|LOT|TEU|DET|UNB|UNM|HIF|CEC|FLF|FFI|PHF|PRC|DCR|ROS|AOR|BKT|BKP|GEN|FCO|STS|EVO|EPO|NVI|NXD|DEX|DRX|DRV|BCR|PLS|PLF|PLB|LTR)$/;
+    const printedBeforeStandard = card => SETS_BEFORE_STANDARD.test(String(card?.setCode || '').toUpperCase());
+    // Pokémon that keep a list out of Standard, and other cards whose print is old: those are allowed when the same card was printed again.
+    function standardProblems(decklist) {
+      const pokemon = new Map(), older = new Map();
+      for (const card of parseDeck(decklist,{allocateIds:false}).cards) {
+        if (!printedBeforeStandard(card) || isBasicEnergy(card.name)) continue;
+        const kind = deckCategory(registeredCardForPrint(card) || card);
+        if (kind === 'Pokemon') pokemon.set(card.name+card.setCode,`${card.name} (${card.setCode})`);
+        else if (kind !== 'Unknown') older.set(card.name,card.name);
+      }
+      for (const card of older.size ? registeredCards : []) if (older.has(card.name) && card.setCode && !printedBeforeStandard(card)) older.delete(card.name);
+      return {pokemon:[...pokemon.values()],older:[...older.values()]};
+    }
+    const automaticFormats = new Map();
+    function automaticDeckFormat(decklist) {
+      const key = registeredCards.length+'|'+decklist;
+      if (!automaticFormats.has(key)) automaticFormats.set(key,standardProblems(decklist).pokemon.length ? 'Expanded' : '');
+      return automaticFormats.get(key);
+    }
+    // What Toma chose, otherwise Expanded when the Pokémon leave no doubt.
+    function deckFormat(deck) { return DECK_FORMATS.includes(deck.format) ? deck.format : automaticDeckFormat(deck.decklist); }
+    function selectedDeckFormat(id) { const value = $(id).value; return DECK_FORMATS.includes(value) ? value : ''; }
+    function setDeckFormat(deck, format) { if (format) deck.format = format; else delete deck.format; }
     function deckDisplayName(deck) {
       return DECK_CATEGORIES.includes(deck.category) ? '[' + deck.category[0] + '] ' + deck.name : deck.name;
     }
@@ -9038,6 +9067,8 @@
     function deckCategoryPicker(deck) {
       return `<label class="deck-category-picker"><span>Tag</span><select class="deck-select" data-deck-category="${escapeHtml(deck.id)}" aria-label="Category for ${escapeHtml(deck.name)}">
         <option value="">No tag</option>${DECK_CATEGORIES.map(category=>`<option value="${category}"${deck.category===category?' selected':''}>${category}</option>`).join('')}
+        </select></label><label class="deck-category-picker"><span>Regulation</span><select class="deck-select" data-deck-format="${escapeHtml(deck.id)}" aria-label="Regulation of ${escapeHtml(deck.name)}">
+        <option value="">${automaticDeckFormat(deck.decklist) ? 'Expanded (automatic)' : 'Not set'}</option>${DECK_FORMATS.map(format=>`<option value="${format}"${deck.format===format?' selected':''}>${format}</option>`).join('')}
         </select></label>`;
     }
     const DECK_ORDER_KEY = 'codexPokemonPlaymat.deckOrder.v1';
@@ -9269,7 +9300,8 @@
       const query = $('deckLibrarySearch').value.trim().toLocaleLowerCase();
       const tag = $('deckLibraryCategory').dataset.tag || 'all';
       const decks = decksInManagerOrder().filter(deck => deckDisplayName(deck).toLocaleLowerCase().includes(query) &&
-        (tag==='all' || (tag==='untagged' ? !DECK_CATEGORIES.includes(deck.category) : deck.category===tag)));
+        (tag==='all' || (tag==='untagged' ? !DECK_CATEGORIES.includes(deck.category) : deck.category===tag)) &&
+        (!$('deckLibraryCategory').dataset.format || deckFormat(deck)===$('deckLibraryCategory').dataset.format));
       if (!decks.length) { grid.innerHTML = '<div class="manager-empty">No decks match your search and tag filter.</div>'; return; }
       const renderDeck = deck => {
         const readiness = deckReadiness(deck), counts = deckBreakdown(deck), stats = deckStats[deck.id] || emptyDeckStats();
@@ -10165,13 +10197,13 @@
       const select = $('deckEditorSelect');
       if (!select) return;
       const prior = select.value;
-      select.innerHTML = `<option value="new">New deck</option>${registeredDecks.map(deck => `<option value="${escapeHtml(deck.id)}">${escapeHtml(deckDisplayName(deck))}${deck.builtIn ? ' · starter' : ''}</option>`).join('')}`;
+      select.innerHTML = `<option value="new">New deck</option>${registeredDecks.map(deck => `<option value="${escapeHtml(deck.id)}">${escapeHtml(deckDisplayName(deck))}${deckFormat(deck) ? ' · ' + deckFormat(deck) : ''}${deck.builtIn ? ' · starter' : ''}</option>`).join('')}`;
       select.value = registeredDecks.some(deck => deck.id === prior) ? prior : 'new';
     }
     function startNewDeck() {
       editingDeckId = 'new'; deckBuilderCounts = new Map(); deckCoverCardId = ''; deckCoverImage = '';
       $('deckEditorSelect').value = 'new'; $('deckNameInput').value = ''; $('deckNotesInput').value = ''; $('deckNotesStatus').textContent = '';
-      $('deckImportName').value = ''; $('deckImportText').value = ''; $('deckBuilderCategory').value = $('deckImportCategory').value = '';
+      $('deckImportName').value = ''; $('deckImportText').value = ''; $('deckBuilderCategory').value = $('deckImportCategory').value = ''; $('deckBuilderFormat').value = $('deckImportFormat').value = '';
       $('deckManagerStatus').textContent = 'Paste a Limitless list to register the deck and its card records together.';
       renderDeckBuilder(); previewDeckImport();
     }
@@ -10179,7 +10211,7 @@
       const deck = registeredDecks.find(item => item.id === id);
       if (!deck) { startNewDeck(); setDeckManagerView('paste'); return; }
       editingDeckId = deck.id;
-      $('deckImportName').value = deck.name; $('deckImportCategory').value = deck.category || '';
+      $('deckImportName').value = deck.name; $('deckImportCategory').value = deck.category || ''; $('deckImportFormat').value = deck.format || '';
       $('deckImportText').value = deck.decklist;
       $('deckEditorSelect').value = deck.id;
       $('deckManagerStatus').textContent = 'Editing this saved deck. Saving will update it in place.';
@@ -10189,7 +10221,7 @@
     function loadDeckIntoBuilder(id) {
       const deck = registeredDecks.find(item => item.id === id);
       if (!deck) { startNewDeck(); return; }
-      editingDeckId = deck.id; deckBuilderCounts = new Map(); deckCoverCardId = deck.coverCardId || ''; deckCoverImage = deck.coverImage || ''; $('deckNotesInput').value = deck.notes || ''; $('deckNotesStatus').textContent = ''; $('deckNameInput').value = deck.name; $('deckBuilderCategory').value = deck.category || '';
+      editingDeckId = deck.id; deckBuilderCounts = new Map(); deckCoverCardId = deck.coverCardId || ''; deckCoverImage = deck.coverImage || ''; $('deckNotesInput').value = deck.notes || ''; $('deckNotesStatus').textContent = ''; $('deckNameInput').value = deck.name; $('deckBuilderCategory').value = deck.category || ''; $('deckBuilderFormat').value = deck.format || '';
       $('deckEditorSelect').value = deck.id;
       const parsed = parseDeck(deck.decklist);
       const missing = [];
@@ -10345,12 +10377,13 @@
       if (previous) {
         const strategyBaseline = deckStrategyBaseline(previous);
         if (strategyBaseline) current.strategyBaseline = strategyBaseline;
-        current.name = name; current.decklist = decklist; current.category = category; current.coverCardId = coverCardId;
+        current.name = name; current.decklist = decklist; current.category = category; current.coverCardId = coverCardId; setDeckFormat(current,selectedDeckFormat('deckBuilderFormat'));
         if (deckCoverImage) current.coverImage = deckCoverImage; else delete current.coverImage;
       }
       else {
         const deck = { id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name, decklist, category, coverCardId, ...(deckCoverImage ? { coverImage: deckCoverImage } : {}), builtIn: false };
         if ($('deckNotesInput').value.trim()) deck.notes = $('deckNotesInput').value;
+        setDeckFormat(deck,selectedDeckFormat('deckBuilderFormat'));
         registeredDecks.push(deck); editingDeckId = deck.id; $('deckNotesStatus').textContent = '';
       }
       if (!persistSavedDecks()) {
@@ -10384,6 +10417,7 @@
     function syncBuilderToDeckImport() {
       $('deckImportName').value = $('deckNameInput').value.trim();
       $('deckImportCategory').value = $('deckBuilderCategory').value;
+      $('deckImportFormat').value = $('deckBuilderFormat').value;
       $('deckImportText').value = builderDecklist();
       $('deckEditorSelect').value = editingDeckId;
     }
@@ -10503,6 +10537,7 @@
               ...(strategyBaseline ? { strategyBaseline } : {}),
               ...(deckBeingEdited.coverCardId && !uniqueCards.has(deckBeingEdited.coverCardId) ? { coverCardId: '' } : {}) }
           : { id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name, category, decklist: raw.trim(), builtIn: false };
+        setDeckFormat(newDeck,selectedDeckFormat('deckImportFormat'));
         if (!persistRegisteredCards()) {
           registeredCards = previousCards; deletedCardIds = previousDeletedCards;
           $('deckImportValidation').textContent = 'Browser storage is unavailable; verified cards and deck were not saved.';
@@ -25497,8 +25532,8 @@
       const savedImages=localStorage.getItem(PLAYMATS_STORAGE_KEY);
       if (savedImages!==null) data.playmats=validatedPlaymatLibrary(JSON.parse(savedImages));
       validateSyncedLibrary(data);
-      data.decks = data.decks.map(({id,name,decklist,category,coverCardId,coverImage,strategyBaseline,playmatId,notes,notesOnly})=>
-        ({id,name,decklist,category,coverCardId,coverImage,strategyBaseline,playmatId,notes:notes || undefined,notesOnly:notesOnly || undefined}));
+      data.decks = data.decks.map(({id,name,decklist,category,coverCardId,coverImage,strategyBaseline,playmatId,notes,format,notesOnly})=>
+        ({id,name,decklist,category,coverCardId,coverImage,strategyBaseline,playmatId,notes:notes || undefined,format:format || undefined,notesOnly:notesOnly || undefined}));
       data.cards = data.cards.map(({id,name,setCode,cardNumber,language,category,categoryHint,tcgdexId,limitlessId,meta})=>
         ({id,name,setCode,cardNumber,language,category,categoryHint,tcgdexId,limitlessId,meta}));
       return jsonSnapshot(data);
@@ -25590,6 +25625,7 @@
         }
         if (deck.coverImage != null && !text(deck.coverImage, MAX_BACKUP_BYTES)) throw new Error('A deck cover image is invalid.');
         if (deck.playmatId != null && (typeof deck.playmatId !== 'string' || !/^playmat-[a-z0-9-]{1,90}$/.test(deck.playmatId))) throw new Error('A deck playmat reference is invalid.');
+        if (deck.format != null && !DECK_FORMATS.includes(deck.format)) throw new Error('A deck regulation is invalid.');
         if (deck.notes != null && !text(deck.notes, MAX_DECK_NOTES)) throw new Error('The notes of a deck are too long.');
         if (deck.strategyBaseline != null && !text(deck.strategyBaseline, 32000)) throw new Error('A deck strategy record is invalid.');
       }
@@ -26245,6 +26281,15 @@
       else if (history) openDeckMatchHistory(history.dataset.deckHistory);
     });
     $('deckLibraryGrid').addEventListener('change', event => {
+      const formatSelect = event.target.closest('[data-deck-format]');
+      const formatDeck = formatSelect && registeredDecks.find(item=>item.id===formatSelect.dataset.deckFormat);
+      if (formatDeck) {
+        const before = formatDeck.format || '';
+        setDeckFormat(formatDeck,DECK_FORMATS.includes(formatSelect.value) ? formatSelect.value : '');
+        if (!persistSavedDecks()) { setDeckFormat(formatDeck,before); formatSelect.value = before; showToast('Could not save the deck regulation.'); }
+        else renderDeckLibrary();
+        return;
+      }
       const select = event.target.closest('[data-deck-category]');
       const deck = select && registeredDecks.find(item=>item.id===select.dataset.deckCategory);
       if (!deck || select.value && !DECK_CATEGORIES.includes(select.value)) return;
@@ -26267,7 +26312,7 @@
     $('openManualDeckBuilderBtn').addEventListener('click', () => {
       if (editingDeckId !== 'new') loadDeckIntoBuilder(editingDeckId);
       else if ($('deckImportText').value.trim()) { $('deckImportValidation').textContent = 'Save the pasted list first, then open the saved deck to edit it card by card.'; $('deckImportValidation').classList.add('warning'); return; }
-      else { deckBuilderCounts = new Map(); deckCoverCardId = ''; deckCoverImage = ''; $('deckNameInput').value = $('deckImportName').value.trim(); $('deckBuilderCategory').value = $('deckImportCategory').value; renderDeckBuilder(); }
+      else { deckBuilderCounts = new Map(); deckCoverCardId = ''; deckCoverImage = ''; $('deckNameInput').value = $('deckImportName').value.trim(); $('deckBuilderCategory').value = $('deckImportCategory').value; $('deckBuilderFormat').value = $('deckImportFormat').value; renderDeckBuilder(); }
       setDeckManagerView('build');
     });
     $('deckPasteModeBtn').addEventListener('click', () => { syncBuilderToDeckImport(); setDeckManagerView('paste'); });
@@ -26809,7 +26854,7 @@
   <script src="assets/hub-stadium.js?v=8"></script>
   <script src="assets/battle-fx.js?v=1"></script>
   <script src="assets/hub-redesign.js?v=13"></script>
-  <script src="assets/hub-pages.js?v=13"></script>
+  <script src="assets/hub-pages.js?v=15"></script>
   <script src="assets/japanese-names.js?v=1"></script>
   <script src="assets/japanese.js?v=1"></script>
 </body>

@@ -1789,6 +1789,7 @@
     el('editorNameLabel').textContent = dex ? 'Pokémon' : 'Card name';
     editorFields.name.required = !dex;
     el('editorTags').hidden = !['binder','holo'].includes(type);
+    el('copiesField').hidden = editorFields.copies.disabled = type !== 'holo' || Boolean(editing?.card);
   }
   // Changing the binder of a card keeps everything else in the window.
   editorFields.keptIn.addEventListener('change',()=>{
@@ -1828,6 +1829,7 @@
     editorNameSuggestions.close();
     layoutEditor(type);
     el('keptInField').hidden = wanted;
+    editorFields.copies.value = draft?.copies || 1;
     editorFields.keptIn.value = wanted ? 'cards' : type;
     editorFields.pokemonId.value = type === 'cards' ? id ?? '' : '';
     el('wantedFields').hidden = el('findWanted').hidden = !wanted;
@@ -1900,6 +1902,7 @@
     }
     if (['binder','holo'].includes(type)) entry.tags = normalizeSpecialTags(read('tags'));
     if (type === 'holo') entry.shelf = 'holo';
+    const copies = type === 'holo' && !card ? Math.min(99,Math.max(1,Math.trunc(Number(read('copies'))) || 1)) : 1;
     const wanted = type==='wanted';
     if (wanted) {
       if (!entry.name) {
@@ -1926,7 +1929,8 @@
     // Copies of the same ex & Holo card are edited together; moving or deleting takes one of them.
     const twins = new Set(card && type === 'holo' && editing.from === 'holo' ? holoCopies(card).map(item=>item.id) : []);
     const updated = card && !moving ? rows.map(item => item.id === card.id ? entry : twins.has(item.id) ?
-      {...item,name:entry.name,set:entry.set,number:entry.number,variant:entry.variant,image:entry.image,tags:entry.tags,pokemonId:entry.pokemonId,pokemonKey:entry.pokemonKey} : item) : [...rows,entry];
+      {...item,name:entry.name,set:entry.set,number:entry.number,variant:entry.variant,image:entry.image,tags:entry.tags,pokemonId:entry.pokemonId,pokemonKey:entry.pokemonKey} : item) :
+      [...rows,...Array.from({length:copies},(_,index)=>index ? {...entry,id:'manual:'+crypto.randomUUID()} : entry)];
     const makeFeatured = form.has('makeFeatured') && !card && type === 'cards' &&
       editing.featuredEntryKey === entry.pokemonKey && hasOwnedPrint(data.cards,entry.pokemonKey);
     const preferences = makeFeatured ? chooseFeaturedCard(data.preferences,entry.pokemonKey,entry.id) : base.preferences;
@@ -1935,12 +1939,12 @@
       const kept = !wanted && wishId ? withoutWish(wishId,preferences) : preferences;
       await save(wanted ? {...data,preferences:updated} : {...base,[store]:updated,preferences:kept});
       el('editor').close();
-      say(wanted ? 'Wanted List updated.' : makeFeatured ? 'Card saved and set as featured.' : card && type !== editing.from ? 'Card moved to '+binderNames[type]+'.' : 'Card saved in this browser.');
+      say(wanted ? 'Wanted List updated.' : makeFeatured ? 'Card saved and set as featured.' : card && type !== editing.from ? 'Card moved to '+binderNames[type]+'.' : copies > 1 ? copies+' copies saved in this browser.' : 'Card saved in this browser.');
       render();
       if (another) {
         const saved = title(updated[updated.length-1]);
         openCardCapture({destination:editing.nextDestination || type});
-        el('scannerSaved').textContent = saved+' saved. Next card:';
+        el('scannerSaved').textContent = saved+(copies > 1 ? ' ×'+copies : '')+' saved. Next card:';
       }
     } catch (error) {
       el('editorStatus').textContent = error.name === 'QuotaExceededError' ?

@@ -55,7 +55,7 @@
     [21, 'ワザ', 'attack', '(?<!\\b(?:cannot|can|can’t|to|may|must|not) )[Aa]ttacks?(?! and end| for free)', 'all'],
     [29, 'ダメカン', 'damage counter', '[Dd]amage counters?', 'all'],
     [28, 'ダメージ', 'damage', '[Dd]amage', 'all'],
-    [32, 'きぜつ', 'Knocked Out', 'Knocked Out|Knock ?Outs?|knockouts?', 'all'],
+    [32, 'きぜつ', 'Knocked Out', 'Knocked Out|Knock ?Outs?|[Kk]nockouts?', 'all'],
     [25, '{弱点|じゃくてん}', 'Weakness', 'Weakness|Weak', 'all'],
     [26, '{抵抗力|ていこうりょく}', 'Resistance', 'Resistance|Resist', 'all'],
     [27, 'にげる', 'retreat', '[Rr]etreat', 'all'],
@@ -125,12 +125,14 @@
   // An attack or Ability name is replaced where it is used as one: alone, as a heading, or in the move log.
   const known = Object.keys(names).sort((a, b) => b.length - a.length).map(quote).join('|');
   const nameUse = new RegExp(`(^\\s*|\\b(?:[Uu]sed?|[Ww]ith|[Uu]sing|after|from|for|by|because of|cannot use|Ability ·) )(${known})(?=\\s*$|!| ·|:|,|\\.| had\\b| put\\b| moved\\b| attached\\b| discarded\\b| switched\\b| recovered\\b| placed\\b| devolved\\b| prevented\\b| requires\\b| Knocked\\b| and\\b| with\\b| after\\b| that\\b)`, 'g');
+  // A name of several words cannot be anything else: replaced anywhere in a card or a match.
+  const longName = new RegExp(`(?<![\\w-])()(${Object.keys(names).filter(name => /[ -]/.test(name)).sort((a, b) => b.length - a.length).map(quote).join('|')})(?![\\w-])`, 'g');
   // These are also ordinary words or types: only inside a card, the log and the attack banner.
   const ORDINARY = /^(Psychic|Evolution|Devolution|Trade)$/;
 
   function translate(text, {card = false, energyNext = false, heading = card} = {}) {
     refresh();
-    const parts = [], push = (html, word) => { if (html) parts.push({html, word}); };
+    const parts = [], push = html => { if (html) parts.push({html}); };
     const words = piece => {
       let end = 0; const source = piece;
       for (const match of source.matchAll(patternFor(card))) {
@@ -145,15 +147,17 @@
     };
     const source = energyNext ? text + '\uE000' : text;
     let end = 0;
-    for (const match of source.matchAll(nameUse)) {
-      const [, before, name] = match;
-      if (ORDINARY.test(name) && !heading) continue;
-      words(source.slice(end, match.index) + before);
-      push(`<ja-word lang="ja" title="${safe(name)}">${safe(names[name])}</ja-word>`, true); end = match.index + match[0].length;
+    const uses = [...source.matchAll(nameUse), ...(card ? source.matchAll(longName) : [])].map(match => ({start:match.index + match[1].length, end:match.index + match[0].length, before:match[1], name:match[2]}))
+      .sort((a, b) => a.start - b.start || b.end - a.end);
+    for (const {start, end:stop, before, name} of uses) {
+      if (start < end || ORDINARY.test(name) && !heading) continue;
+      // "Evolution" is the attack of a Technical Machine only when it is used; elsewhere it is the word.
+      if (/^(Evolution|Devolution)$/.test(name) && !/[Uu]se/.test(before)) continue;
+      words(source.slice(end, start));
+      push(`<ja-word lang="ja" title="${safe(name)}">${safe(names[name])}</ja-word>`, true); end = stop;
     }
     words(source.slice(end));
-    // Japanese words next to each other are written without a space.
-    return parts.map((part, at) => !part.word && !part.html.trim() && parts[at - 1]?.word && parts[at + 1]?.word ? '' : part.html).join('').replace('\uE000', '');
+    return parts.map(part => part.html).join('').replace('\uE000', '');
   }
 
   const visit = node => {

@@ -37,6 +37,10 @@ test('attack names are replaced where they are used as names', () => {
   assert.equal(plain('Thunderous Edge'), 'サンダーエッジ');
   assert.equal(plain('Dratini took 60 damage from Chain Bolt.'), 'ミニリュウ took 60 ダメージ from チェインボルト.');
   assert.equal(plain('Psychic', {card:false}), 'Psychic');
+  assert.equal(plain('Dratini · Evolution Guidance'), 'ミニリュウ · しんかのみちびき');
+  assert.equal(plain('Used Evolution Guidance to reveal Dratini.'), 'Used しんかのみちびき to reveal ミニリュウ.');
+  assert.equal(plain('Evolution', {card:true, heading:true}), '進化');
+  assert.equal(plain('I can Knock Out Dratini.'), 'I can きぜつ ミニリュウ.');
 });
 test('text from cards is escaped', () => {
   assert.doesNotMatch(layer().translate('<img src=x> Energy', {card:true}), /<img/);

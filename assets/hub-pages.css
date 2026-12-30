@@ -455,3 +455,6 @@ html[data-hub-ui]:not([data-hub-view="match"]) body { min-height:100dvh; }
 html[data-hub-ui] #deckBuildWorkspace :is(#deckCardPicker,.builder-deck-cards) { overflow-y:auto; overscroll-behavior:contain; max-height:60dvh; }
 @media (min-width:860px) and (min-height:571px) { html[data-hub-ui] #deckBuildWorkspace :is(#deckCardPicker,.builder-deck-cards) { max-height:max(360px,calc(100dvh - 400px)); } }
 @media (min-width:860px) and (min-height:571px) { html[data-hub-ui] .hub-hero { background:linear-gradient(100deg,#102a52,#1d3f73 70%); } html[data-hub-ui] .hub-hero-copy { background:none; } }
+/* The version, beside the name on the main screen. */
+html[data-hub-page="menu"] #hubTitle .hub-title-version { margin-left:6px; font-size:13px; font-weight:560; font-stretch:100%; letter-spacing:0; color:var(--ui-soft); }
+@media (max-width:600px) { html[data-hub-page="menu"] #hubTitle .hub-title-version { display:block; margin:3px 0 0; font-size:12px; line-height:1; } }
