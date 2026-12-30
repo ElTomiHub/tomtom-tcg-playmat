@@ -1,0 +1,25 @@
+/* Furigana. The reading floats above its word without taking any room, so no line, button or panel changes height. */
+ja-word { font-family:var(--ui-font,inherit),"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans JP","Noto Sans CJK JP",sans-serif; letter-spacing:0; font-stretch:100%; text-transform:none; }
+ja-word ruby { position:relative; display:inline-block; line-height:1; text-indent:0; }
+ja-word rt { position:absolute; left:50%; bottom:calc(100% - 1px); translate:-50% 0; display:block; width:max-content; font-size:max(.5em,7.5px); font-weight:600; line-height:1; letter-spacing:-.02em; white-space:nowrap; text-align:center; pointer-events:none; user-select:none; }
+/* Card texts are read slowly: the readings are larger, and the lines leave room for them. */
+html[data-hub-ui] .play-card :is(.effect,.result,.action-availability),
+html[data-hub-ui] #matchCardZoom .inspector-rules p,
+html[data-hub-ui] .library-detail-copy p { line-height:1.85; }
+html[data-hub-ui] .play-card :is(.effect,.result) rt { font-size:8.5px; }
+html[data-hub-ui] #matchCardZoom .inspector-rules rt,html[data-hub-ui] #cardLibraryModal .library-detail-copy rt { font-size:9px !important; line-height:1 !important; }
+/* Labels that the style sheets write themselves. */
+html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes .prize-total small::after,
+html[data-hub-ui] #matchLayout #playmatPanel .player-row .side-prizes > .zone-title::before { content:"サイド"; }
+/* Boxes of fixed size on the mat: same size as before, with the word a little lower so its reading stays inside. */
+html[data-hub-ui] #matchLayout #playmatPanel #yamiHandCount,
+html[data-hub-ui] #matchLayout #playmatPanel > .hand-title { line-height:28px; }
+html[data-hub-ui] .card-signs > span { min-height:28px; padding-top:9px; }
+html[data-hub-ui] #matchLayout #playmatPanel #playmatTurnStatus,html[data-hub-ui] #matchLayout #playmatPanel #playmatTurnStatus strong { overflow-x:clip !important; overflow-y:visible !important; }
+html[data-hub-ui] #playmatTurnStatus > :not(strong) rt { display:none; }
+/* Phones: the counter of the hand shows 手札 itself in place of the label of the style sheet. */
+html[data-hub-ui] #matchLayout #playmatPanel .mobile-yami-hand:has(ja-word)::before { content:none; }
+html[data-hub-ui] #matchLayout #playmatPanel .mobile-yami-hand ja-text { order:-1; }
+html[data-hub-ui] #matchLayout #playmatPanel .mobile-yami-hand ja-word { font-size:13px; font-weight:600; line-height:1; }
+@media (orientation:landscape) { html[data-hub-ui] #matchLayout #playmatPanel .mobile-yami-hand ja-word { font-size:12px; } }
+html[data-hub-ui] .play-card .ability small { display:inline-block; padding-top:9px; line-height:1.2; }

@@ -101,7 +101,8 @@
     const line = (label, list, kind) => { const lit = hits(list, front), words = lit ? `. ${front.name} is ${lit.type}` : ''; return (list || []).length ? `<span data-kind="${kind}"${lit ? ' data-lit' : ''} aria-label="${escapeHtml(label + ' ' + list.map(item => item.type + ' ' + (item.value || '')).join(', ') + words)}"><small>${label}</small>${list.map(item => costIcons([item.type]) + `<b>${escapeHtml(String(item.value || '').replace(/^[-–]/, '−').replace(/^x/i, '×'))}</b>`).join('')}</span>` : `<span class="none"><small>${label}</small><b>none</b></span>`; };
     return `<span class="card-signs">${line('Weak', meta.weaknesses, 'weak')}${line('Resist', meta.resistances, 'resist')}</span>`;
   };
-  const picture = (card, side) => { const source = imageFor(card, 'high') || imageFor(card); return (source ? `<img src="${escapeHtml(source)}" alt="">` : `<b>${escapeHtml(card.name)}</b>`) + signs(card, side); };
+  // No name on a selected card: it is printed on the picture. It is only written when there is no picture.
+  const picture = (card, side) => { const source = imageFor(card, 'high') || imageFor(card); return (source ? `<img src="${escapeHtml(source)}" alt="${escapeHtml(card.name)}">` : `<b>${escapeHtml(card.name)}</b>`) + signs(card, side); };
   const onBoard = (card, side) => [player(side)?.active, ...(player(side)?.bench || [])].includes(card);
 
   // What an attack would do right now, in one line, from the engine's own preview.
@@ -185,7 +186,7 @@
     cardMenu.classList.toggle('from-hand', selected.zone === 'hand');
     cardMenu.style.setProperty('--frame', frameColor(card));
     fill(face, picture(card, selected.side)); face.setAttribute('aria-label', 'See the full card: ' + card.name);
-    fill(now, `<h3>${escapeHtml(card.name)}</h3>` + status(card, selected.side)); fill(text, cardText(card, selected.side, el('attackPanel').hidden));
+    fill(now, status(card, selected.side)); fill(text, cardText(card, selected.side, el('attackPanel').hidden));
     tip.hidden = !targets.length || !needsTarget(card);
     place(cardMenu, cardActionAnchor(), targets);
     if (key !== shownKey) { shownKey = key; panel.scrollTop = 0; grow(cardMenu); }
@@ -250,7 +251,7 @@
   const drawPeek = () => {
     const {card, side, anchor} = peeking;
     peek.style.setProperty('--frame', frameColor(card));
-    fill(peek, `<button type="button" class="play-card-art" aria-label="See the full card: ${escapeHtml(card.name)}">${picture(card, side)}</button><div class="play-card-body"><h3>${escapeHtml(card.name)}</h3>${status(card, side)}${cardText(card, side, true)}</div><button type="button" class="play-card-close" aria-label="Close">×</button>`);
+    fill(peek, `<button type="button" class="play-card-art" aria-label="See the full card: ${escapeHtml(card.name)}">${picture(card, side)}</button><div class="play-card-body">${status(card, side)}${cardText(card, side, true)}</div><button type="button" class="play-card-close" aria-label="Close">×</button>`);
     place(peek, anchor);
   };
   const openPeek = (card, anchor) => {
@@ -267,7 +268,7 @@
   wrap('setView', () => closePeek());
 
   const zoom = el('matchCardZoom');
-  wrap('openMatchCardZoom', card => { if (card) { const rules = el('matchCardZoomBody').querySelector('.inspector-rules'); rules.innerHTML = `<h2>${escapeHtml(card.name)}</h2>` + withSymbols(rules.innerHTML); } });
+  wrap('openMatchCardZoom', card => { if (card) { const rules = el('matchCardZoomBody').querySelector('.inspector-rules'); rules.innerHTML = withSymbols(rules.innerHTML); } });
   let pressedOutside = false;
   const outside = event => { const box = zoom.getBoundingClientRect(); return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom; };
   const blank = event => event.target === el('matchCardZoomBody') || event.target === zoom || outside(event);
