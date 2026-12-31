@@ -128,6 +128,7 @@ html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .playmat-settings > 
 html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .playmat-settings-panel { position:static; width:auto; margin-top:8px; padding:10px; border:0; border-radius:10px; background:var(--ui-panel-2); box-shadow:none; }
 html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .match-end-controls { order:4; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar .match-end-controls .btn { display:block; }
+html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar #askYamiConcedeBtn { grid-column:1/-1; order:-1; }
 html[data-hub-ui] #matchLayout #playmatPanel .board-toolbar #forfeitMatchBtn:not(:disabled) { color:var(--ui-danger); }
 
 /* ---------- Side panels ---------- */

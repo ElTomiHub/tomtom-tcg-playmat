@@ -12,11 +12,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="assets/hub-emblem-180.png">
   <link rel="manifest" href="manifest.webmanifest?v=2">
   <script src="assets/hub-build.js?v=2-5"></script>
-  <link rel="stylesheet" href="playmat.css?v=hub43">
+  <link rel="stylesheet" href="playmat.css?v=hub44">
   <link rel="stylesheet" href="assets/battle-fx.css?v=1">
   <link rel="stylesheet" href="assets/hub-theme.css?v=7">
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
-  <link rel="stylesheet" href="assets/hub-redesign.css?v=7">
+  <link rel="stylesheet" href="assets/hub-redesign.css?v=8">
   <link rel="stylesheet" href="assets/hub-pages.css?v=8">
   <link rel="stylesheet" href="assets/hub-v3.css?v=22">
   <link rel="stylesheet" href="assets/japanese.css?v=1">
@@ -291,6 +291,7 @@
             <div class="match-end-controls" role="group" aria-label="End match">
               <button class="btn small subtle" id="forfeitMatchBtn" type="button" disabled>Forfeit</button>
               <button class="btn small subtle" id="cancelMatchBtn" type="button" disabled>Cancel match</button>
+              <button class="btn small subtle" id="askYamiConcedeBtn" type="button" disabled>Ask Yami to concede</button>
               <button class="btn small mobile-match-button" id="mobileReportBtn" type="button">Report</button>
             </div>
             <div class="toolbar-left"><span class="toolbar-label">Control</span><button class="btn small primary" id="controlYou">Toma</button><button class="btn small subtle" id="controlCodex">Yami</button></div>
@@ -8191,7 +8192,7 @@
       if (state.playmat != null && !validPlaymatRecord(state.playmat)) fail();
       const positive=value=>Number.isSafeInteger(value) && value>0, nonnegative=value=>Number.isSafeInteger(value) && value>=0;
       if (state.yamiFinishOffers!==undefined && (!state.yamiFinishOffers || Array.isArray(state.yamiFinishOffers) ||
-          typeof state.yamiFinishOffers!=='object' || Object.entries(state.yamiFinishOffers).some(([side,value])=>!['you','codex'].includes(side) || value!==true))) fail();
+          typeof state.yamiFinishOffers!=='object' || Object.entries(state.yamiFinishOffers).some(([side,value])=>!['you','codex'].includes(side) || value!==true && !positive(value)))) fail();
       if (state.winner!==null || [state.pendingAttackTurn,state.pendingStartDrawSide].some(value=>value!==undefined && ![null,'you','codex'].includes(value))) fail();
       for (const key of ['damageReductions','damageBonuses']) if (state[key]!==undefined && (!Array.isArray(state[key]) || state[key].some(effect=>!['you','codex'].includes(effect?.side) || !positive(effect.amount) || !positive(key==='damageReductions'?effect.expiresTurn:effect.turnNumber) || (key==='damageReductions'?effect.type!=='metal':!['boost_damage_vs_active_ex','boost_damage_vs_active','boost_fighting_attacks'].includes(effect.type))))) fail();
       if (state.pendingCheckup && (!['you','codex'].includes(state.pendingCheckup.endingSide) || !['you','codex'].includes(state.pendingCheckup.incomingSide) || !Array.isArray(state.pendingCheckup.promotions) || state.pendingCheckup.promotions.some(side=>!['you','codex'].includes(side)))) fail();
@@ -23497,58 +23498,182 @@
         return hp>0 && outcomes.length>0 && outcomes.every(outcome=>outcome.damage>=hp);
       })?.attack || null;
     }
-    function yamiMatchFinishOffer() {
-      const p = player('codex'), foe = player('you');
-      if (!p.active || !foe.active || p.attackedThisTurn || game.pendingStartDrawSide) return null;
-      if (!game.yamiFinishOffers?.codex) {
-        const attack = yamiVisibleFinishingAttack('codex');
-        if (attack) return {winner:'codex',message:attack.name + ' can finish the match from this position. Accept a win for Yami?'};
+    // A plain reading of the board for the forfeit offers. It uses only what lies
+    // on the mat: never a hidden hand, the deck order or the Prize cards.
+    function yamiRaceSide(side) {
+      const live = game, own = player(side), foe = player(oppositeSide(side));
+      const foes = [foe.active,...foe.bench].filter(Boolean);
+      const measure = (pokemon,attack,target) => {
+        if (!target) return 0;
+        try {
+          const other = oppositeSide(side);
+          game = {...live,turn:side,players:{...live.players,
+            [side]:{...own,active:pokemon,bench:[own.active,...own.bench].filter(card=>card && card!==pokemon)},
+            [other]:{...foe,active:target,bench:foes.filter(card=>card!==target)}}};
+          return genAiAttackOutcomes(pokemon,attack,target,side).reduce((sum,item)=>sum+item.damage*item.probability,0);
+        } catch { return 0; }
+        finally { game = live; }
+      };
+      return {
+        prizes:own.prizes.length,
+        team:[own.active,...own.bench].filter(Boolean).map(pokemon=>({
+          id:pokemon.id, hp:Math.max(10,effectivePokemonHp(pokemon)-Number(pokemon.damage || 0)), prize:prizeCountFor(pokemon),
+          attacks:(pokemon.meta?.attacks || []).map(attack=>({
+            need:aiEnergyDeficit(pokemon,attack),
+            damage:Object.fromEntries(foes.map(target=>[target.id,measure(pokemon,attack,target)]))
+          }))
+        }))
+      };
+    }
+    // Plays the visible board to its end: every turn each side adds Energy, brings
+    // its best attacker forward for free and attacks. `gifts` is the Energy per turn.
+    function yamiVisibleRace(first,sides,gifts) {
+      const state = {};
+      for (const side of ['you','codex']) state[side] = {prizes:sides[side].prizes,
+        team:sides[side].team.map(mon=>({...mon,extra:0}))};
+      let side = first;
+      for (let turn=0; turn<30; turn++, side=oppositeSide(side)) {
+        const own = state[side], foe = state[oppositeSide(side)], target = foe.team[0];
+        const best = (mon,energy=0) => Math.min(target.hp,Math.max(0,...mon.attacks.filter(hit=>hit.need<=mon.extra+energy).map(hit=>hit.damage[target.id] || 0)));
+        for (let i=0; i<gifts[side]; i++) {
+          const gap = mon => Math.min(9,...mon.attacks.filter(hit=>hit.need>mon.extra && (hit.damage[target.id] || 0)>best(mon)).map(hit=>hit.need-mon.extra));
+          const next = own.team.slice().sort((a,b)=>gap(a)-gap(b) || best(b,1)-best(a,1))[0];
+          if (gap(next)<9) next.extra++;
+        }
+        const attacker = own.team.reduce((a,b)=>best(b)>best(a) ? b : a);
+        const damage = best(attacker);
+        if (!damage) continue;
+        own.team = [attacker,...own.team.filter(mon=>mon!==attacker)];
+        target.hp -= damage;
+        if (target.hp>0) continue;
+        own.prizes = Math.max(0,own.prizes-target.prize);
+        foe.team.shift();
+        if (!own.prizes || !foe.team.length) return {winner:side,turns:turn+1,left:foe.prizes};
       }
-      if (game.yamiFinishOffers?.you || p.bench.length || p.hand.length || p.active.meta?.abilities?.length ||
-          playableAttacks('codex').length || canUseActiveStadium('codex')) return null;
+      return {winner:null,turns:30,left:null};
+    }
+    // The chance that `side` still wins when its opponent plays next, from 0 to 1.
+    // The weights come from 1,159 matches Yami played against himself with about 20 decks.
+    // In 187 new matches, about 1 offer in 20 went to the side that would have lost.
+    function yamiWinningChance(side) {
+      const other = oppositeSide(side), own = player(side), foe = player(other);
+      if (!own?.active || !foe?.active) return null;
+      try {
+        const sides = {you:yamiRaceSide('you'),codex:yamiRaceSide('codex')};
+        const energy = p => Math.min(6,[p.active,...p.bench].reduce((sum,card)=>sum+(card.energy || []).length,0));
+        const ready = key => Math.min(2,sides[key].team.filter(mon=>mon.attacks.some(hit=>
+          !hit.need && hit.damage[sides[oppositeSide(key)].team[0].id]>0)).length);
+        const health = key => sides[key].team.reduce((sum,mon)=>sum+mon.hp,0)/100;
+        const loses = gifts => yamiVisibleRace(other,sides,gifts).winner===other ? 1 : 0;
+        const score = .595 - .489*own.prizes.length + .425*foe.prizes.length + .301*ready(side) - .154*ready(other)
+          - .12*(own.bench.length+1) + .043*(foe.bench.length+1) + .02*energy(own) - .008*energy(foe)
+          + .132*Math.min(8,own.hand.length) - .141*Math.min(8,foe.hand.length) + .243*health(side) - .201*health(other)
+          - 1.059*(own.deck.length<4) - .449*loses({you:1,codex:1}) - .745*loses({[side]:0,[other]:2});
+        return 1/(1+Math.exp(-score));
+      } catch { return null; }
+    }
+    // Turns count both players: 9 is the fifth round. Early on, a deck can still recover.
+    const YAMI_FORFEIT = {firstOffer:9, firstRequest:5, concede:.08, claimWin:.05, acceptRequest:.15, askAgainAfter:6};
+    function yamiHopeless(side, limit, firstTurn = YAMI_FORFEIT.firstOffer) {
+      if (game.turnNumber<firstTurn) return false;
+      const chance = yamiWinningChance(side);
+      return chance!==null && chance<limit;
+    }
+    function yamiMayOffer(winner) {
+      const last = game.yamiFinishOffers?.[winner];
+      return !last || last===true || game.turnNumber-last>=YAMI_FORFEIT.askAgainAfter;
+    }
+    // No card, no backup and no attack left while Toma's next attack ends the match.
+    function yamiCornered() {
+      const p = player('codex'), foe = player('you');
+      if (p.bench.length || p.hand.length || p.active.meta?.abilities?.length ||
+          playableAttacks('codex').length || canUseActiveStadium('codex')) return false;
       const live = game;
-      let reply;
       try {
         game = {...live,turn:'you',turnNumber:live.turnNumber+1,
           players:{...live.players,you:{...foe,attackedThisTurn:false}}};
-        reply = yamiVisibleFinishingAttack('you');
+        return !!yamiVisibleFinishingAttack('you');
       } finally { game = live; }
-      if (!reply) return null;
-      return {winner:'you',message:'Yami has no backup Pokémon or cards in hand, and ' + reply.name +
-        ' threatens to finish the match. Accept Yami’s concession?'};
     }
-    async function offerYamiMatchFinish() {
-      const match = game, turn = game.turnNumber, offer = yamiMatchFinishOffer();
+    // With an action, Yami is about to end his turn: everything he could play is played,
+    // so he can judge whether to concede. Without one his turn starts: Toma had a full
+    // turn to come back, so Yami can propose to stop, but not when he can win right now.
+    function yamiMatchFinishOffer(action = null) {
+      const p = player('codex'), foe = player('you');
+      if (!p.active || !foe.active || p.attackedThisTurn || game.pendingStartDrawSide || game.practiceLine) return null;
+      if (action) {
+        if (!['attack','end_turn'].includes(action.type) || !yamiMayOffer('you')) return null;
+        if (action.type==='attack') {
+          if (action.guaranteedKnockout || action.matchWinning) return null;
+          const attack = p.active.meta?.attacks?.[action.index];
+          const damage = attack ? aiExpectedAttackDamage(p.active,attack,foe.active) : 0;
+          if (damage>=effectivePokemonHp(foe.active)-Number(foe.active.damage || 0)) return null;
+        }
+        if (!yamiCornered() && !yamiHopeless('codex',YAMI_FORFEIT.concede)) return null;
+        return {winner:'you',message:'Yami sees no way to come back in this match. Accept the win, or play on to the end?'};
+      }
+      if (!yamiMayOffer('codex') || yamiVisibleFinishingAttack('codex') || !yamiHopeless('you',YAMI_FORFEIT.claimWin)) return null;
+      const now = yamiVisibleRace('codex',{you:yamiRaceSide('you'),codex:yamiRaceSide('codex')},{you:0,codex:1});
+      if (now.winner==='codex' && now.turns===1) return null;
+      return {winner:'codex',message:'Yami is far ahead and thinks you can no longer come back. Stop here and give him the win?'};
+    }
+    async function offerYamiMatchFinish(action = null) {
+      const match = game, turn = game.turnNumber, offer = yamiMatchFinishOffer(action);
       if (!offer) return false;
-      (match.yamiFinishOffers ||= {})[offer.winner] = true;
+      (match.yamiFinishOffers ||= {})[offer.winner] = turn;
       const accepted = await confirmInPlaymat({
-        title:offer.winner==='you' ? 'Yami offers to concede' : 'Yami offers to end the match',
+        title:offer.winner==='you' ? 'Yami offers to concede' : 'Yami proposes to stop here',
         message:offer.message,
-        accept:offer.winner==='you' ? 'Accept win' : 'Accept Yami’s win',
+        accept:offer.winner==='you' ? 'Accept win' : 'Concede',
         cancel:'Keep playing',
         choiceKind:'yami-finish-offer'
       });
       if (game!==match || game.phase!=='play' || game.turn!=='codex' || game.turnNumber!==turn || !localAiEnabled) return true;
       if (!accepted || !canEndMatch(false)) { queueMatchAutosave(); return false; }
+      finishByAgreement(offer.winner,offer.winner==='you' ? 'Yami conceded' : 'Toma accepted Yami’s offered win');
+      return true;
+    }
+    function finishByAgreement(winner, reason) {
       selected = null;
       pendingEvolutionId = null;
       lastUndoSnapshot = null;
       controlSide = 'you';
-      finishMatch(offer.winner,offer.winner==='you' ? 'Yami conceded' : 'Toma accepted Yami’s offered win');
+      finishMatch(winner,reason);
       saveMatchCheckpoint();
+    }
+    function canAskYamiToConcede() {
+      return canEndMatch(false) && localAiEnabled && game.turn==='you' && !game.practiceLine &&
+        !game.pendingPromotion && !game.pendingCheckup && !game.pendingStartDrawSide;
+    }
+    // Toma may ask on his own turn. Yami then agrees sooner than he would offer himself.
+    async function askYamiToConcede() {
+      if (!canAskYamiToConcede() || $('playmatConfirmDialog').open) return false;
+      const match = game, turn = game.turnNumber;
+      if (!yamiHopeless('codex',YAMI_FORFEIT.acceptRequest,YAMI_FORFEIT.firstRequest)) {
+        showToast('Yami still sees a chance and wants to keep playing.');
+        return false;
+      }
+      const accepted = await confirmInPlaymat({
+        title:'Yami agrees to concede', message:'The match ends now and counts as your win.',
+        accept:'Accept win', cancel:'Keep playing', choiceKind:'yami-concede-request'
+      });
+      if (!accepted || game!==match || game.turnNumber!==turn || !canAskYamiToConcede()) return false;
+      finishByAgreement('you','Yami conceded');
       return true;
     }
     async function runLocalAiStep() {
       localAiTimer = null;
       if ($('playmatConfirmDialog').open || yamiPausedForInspector()) return;
       if (!localAiEnabled || !game || game.phase !== 'play' || game.turn !== 'codex' || game.pendingPromotion || game.pendingCheckup || coinPresentationPending || visualTransitionBusy() || gameplayEffectsBusy() || pendingAnimatedTurn?.match === game) return;
-      if (typeof offerYamiMatchFinish==='function' && await offerYamiMatchFinish()) return;
+      if (!localAiActionCount && typeof offerYamiMatchFinish==='function' && await offerYamiMatchFinish()) return;
       if (yamiPausedForInspector()) return;
       if (++localAiActionCount > 24) {
         logEvent('Yami stopped after reaching its safe action limit and ended the turn.');
         controlSide = 'codex'; await endTurn(); return;
       }
       const action = chooseLocalAiAction();
+      if (typeof offerYamiMatchFinish==='function' && await offerYamiMatchFinish(action)) return;
+      if (yamiPausedForInspector()) return;
       // Spend the opportunity before taking any transaction snapshot. On a
       // rejection or rollback the next scheduled step uses the ordinary chooser,
       // even after restoring a cloned board or resuming the turn from a save.
@@ -25473,6 +25598,7 @@
       $('undoBtn').disabled = !lastUndoSnapshot || coinPresentationPending || game?.phase === 'finished';
       $('forfeitMatchBtn').disabled = !canEndMatch(false);
       $('cancelMatchBtn').disabled = !canEndMatch(true);
+      $('askYamiConcedeBtn').disabled = !canAskYamiToConcede();
       if (game?.phase !== 'finished') { $('saveMatchRecordingBtn').hidden = true; $('downloadMatchRecordingBtn').hidden = true; }
       renderPlaymatTurnStatus(side, canPass, visualBusy);
       renderTurnActionStatus(side, canPass);
@@ -26554,6 +26680,7 @@
     $('endTurnBtn').addEventListener('click', confirmEndTurn);
     $('forfeitMatchBtn').addEventListener('click', () => confirmMatchEnd(false));
     $('cancelMatchBtn').addEventListener('click', () => confirmMatchEnd(true));
+    $('askYamiConcedeBtn').addEventListener('click', () => { void askYamiToConcede(); });
     $('playActiveBtn').addEventListener('click', () => placeSelected('active'));
     $('playBenchBtn').addEventListener('click', () => placeSelected('bench'));
     $('attachBtn').addEventListener('click', beginEnergyAttachment);
