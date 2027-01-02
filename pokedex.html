@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="assets/pokedex.css?v=31">
   <link rel="stylesheet" href="assets/hub-theme.css?v=7">
   <link rel="stylesheet" href="assets/hub-nav.css?v=6">
-  <link rel="stylesheet" href="assets/pokedex-v3.css?v=7">
+  <link rel="stylesheet" href="assets/pokedex-v3.css?v=8">
   <script defer src="assets/starter-library.js"></script>
   <script defer src="assets/pokedex-species-names.js?v=1"></script>
   <script defer src="assets/pokedex-evolutions.js?v=1"></script>
@@ -24,7 +24,8 @@
   <script defer src="assets/pokedex-imported-prices.js?v=1"></script>
   <script defer src="assets/pokedex-prices.js?v=5"></script>
   <script defer src="assets/pokedex-prices-ui.js?v=5"></script>
-  <script defer src="assets/pokedex.js?v=49"></script>
+  <script defer src="assets/pokedex-sort.js?v=1"></script>
+  <script defer src="assets/pokedex.js?v=50"></script>
   <script src="assets/pokedex-add.js?v=3" defer></script>
   <script defer src="assets/hub-nav.js?v=6"></script>
 </head>
@@ -119,7 +120,7 @@
         <button type="button" id="toggleCategories" hidden>Collapse all</button>
       </div>
       <div id="specialTools" hidden>
-        <button type="button" id="reorderSpecial" aria-pressed="false" hidden>Reorder cards</button>
+        <p id="specialHint"></p>
         <button type="button" id="orderCategories" aria-haspopup="dialog">Order categories</button>
       </div>
       <div id="holoTools" hidden>
@@ -136,7 +137,7 @@
   <dialog id="categoryDialog" aria-labelledby="categoryTitle">
     <form id="categoryForm">
       <h2 id="categoryTitle">Order categories</h2>
-      <p class="note">Move a category up or down. The cards inside keep their order.</p>
+      <p class="note">Drag a category to its new place. The cards inside keep their order.</p>
       <ol id="categoryList"></ol>
       <p id="categoryStatus" role="status"></p>
       <footer>

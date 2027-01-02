@@ -578,7 +578,7 @@
   }
   const previewSource = target => target.closest?.('img[data-preview-label]');
   document.addEventListener('pointerover',event=>{
-    if (event.pointerType !== 'mouse' || reorderingSpecial) return;
+    if (event.pointerType !== 'mouse' || document.documentElement.hasAttribute('data-sorting')) return;
     const image = previewSource(event.target);
     if (!image) return;
     clearTimeout(previewTimer);
@@ -590,7 +590,7 @@
   document.addEventListener('pointerdown',event=>{
     if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
     const image = previewSource(event.target);
-    if (!image || reorderingSpecial) return;
+    if (!image) return;
     dismissCardPreview();
     const gesture = {image,id:event.pointerId,x:event.clientX,y:event.clientY,shown:false};
     previewGesture = gesture;
@@ -598,7 +598,8 @@
       if (previewGesture !== gesture) return;
       showCardPreview(image,true);
       gesture.shown = true;
-    },300);
+      // In the Special Collection a hold first lifts the card, to move it; the large picture comes when the finger stays still.
+    },view==='binder' ? 750 : 300);
   });
   document.addEventListener('pointermove',event=>{
     const gesture = previewGesture;
@@ -1080,8 +1081,6 @@
   const kindOf = card => holoKind(card,Boolean(binderEntry(card)));
 
   const specialOrderId = 'binder:special-order';
-  let reorderingSpecial = false, draggedSpecial = '';
-
   const categoryOrderId = 'binder:special-tag-order';
   const categoryOrder = () => data.preferences.find(row=>row.id===categoryOrderId)?.order;
   let groupedSpecial = true;
@@ -1131,32 +1130,37 @@
   const categoryForm = el('categoryForm');
   let draftCategories, resetOrder = false;
   function showCategoryOrder() {
-    categoryList.replaceChildren(...draftCategories.map(({label,cards},index)=>{
-      const item = node('li');
-      const description = node('div');
+    categoryList.replaceChildren(...draftCategories.map(({key,label,cards},index)=>{
+      const item = node('li'), description = node('div'), grip = node('span',null,'sort-grip');
+      grip.setAttribute('aria-hidden','true');
       description.append(node('span',label),node('small',cards.length+(cards.length===1 ? ' card' : ' cards')));
-      item.append(node('small',index+1),description);
-      for (const offset of [-1,1]) {
-        const target = index+offset;
-        const move = button(offset<0 ? '↑' : '↓',()=>{
-          const [group] = draftCategories.splice(index,1);
-          draftCategories.splice(target,0,group);
-          resetOrder = false;
-          showCategoryOrder();
-          const row = categoryList.children[target];
-          const controls = row.querySelectorAll('button');
-          const same = controls[offset<0 ? 0 : 1];
-          (same.disabled ? row.querySelector('button:enabled') : same).focus({preventScroll:true});
-          row.scrollIntoView({block:'nearest'});
-          el('categoryStatus').textContent = label+' moved to '+(target+1)+' of '+draftCategories.length+'.';
-        });
-        move.disabled = target<0 || target>=draftCategories.length;
-        move.setAttribute('aria-label','Move '+label+(offset<0 ? ' up' : ' down'));
-        item.append(move);
-      }
+      item.append(node('small',index+1),description,grip);
+      item.dataset.key = key; item.tabIndex = 0;
+      item.setAttribute('aria-label',label+', '+(index+1)+' of '+draftCategories.length+'. Arrow keys move it.');
       return item;
     }));
   }
+  function moveCategory(key,target) {
+    const from = draftCategories.findIndex(group=>group.key===key), [group] = draftCategories.splice(from,1);
+    draftCategories.splice(target,0,group);
+    resetOrder = false;
+    const top = categoryList.scrollTop;
+    showCategoryOrder();
+    categoryList.scrollTop = top;
+    el('categoryStatus').textContent = group.label+' moved to '+(target+1)+' of '+draftCategories.length+'.';
+  }
+  globalThis.makeSortable?.({root:categoryList,item:'li',grip:'.sort-grip',scrolls:true,allowed:()=>!categoryForm.inert,
+    onDrop:item=>moveCategory(item.dataset.key,[...categoryList.children].indexOf(item))});
+  categoryList.addEventListener('keydown',event=>{
+    const step = {ArrowUp:-1,ArrowDown:1}[event.key], item = event.target.closest('li');
+    if (!step || !item) return;
+    event.preventDefault();
+    const target = [...categoryList.children].indexOf(item)+step;
+    if (target<0 || target>=draftCategories.length) return;
+    moveCategory(item.dataset.key,target);
+    categoryList.children[target].focus({preventScroll:true});
+    categoryList.children[target].scrollIntoView({block:'nearest'});
+  });
   function startCategoryOrder(reset) {
     resetOrder = reset;
     draftCategories = specialCategories(specialCards(),reset ? [] : categoryOrder());
@@ -1225,19 +1229,32 @@
     return specialCards().sort((a,b)=>(ranks.get(a.id) ?? Infinity)-(ranks.get(b.id) ?? Infinity) || 0);
   }
 
-  async function moveSpecialCard(id,target) {
-    if (!reorderingSpecial || id===target) return;
-    const order = orderedSpecialCards().map(card=>card.id);
-    const from = order.indexOf(id), to = order.indexOf(target);
-    if (from<0 || to<0) return;
+  // Puts a card just before another one, or just after it. Cards hidden by a search or a filter keep their place.
+  async function placeSpecialCard(id,{before,after}) {
+    const order = orderedSpecialCards().map(card=>card.id), from = order.indexOf(id);
+    if (from<0) return;
     order.splice(from,1);
-    order.splice(to,0,id);
-    try {
-      await save({...data,preferences:[...data.preferences.filter(row=>row.id!==specialOrderId),{id:specialOrderId,order}]});
-      render();
-      [...el('results').querySelectorAll('.special-card')].find(card=>card.dataset.cardId===id)?.querySelector('button')?.focus({preventScroll:true});
-    } catch (error) { say(error.message,{error:true}); }
+    const anchor = order.indexOf(before || after);
+    if (anchor<0) return;
+    order.splice(before ? anchor : anchor+1,0,id);
+    try { await save({...data,preferences:[...data.preferences.filter(row=>row.id!==specialOrderId),{id:specialOrderId,order}]}); }
+    catch (error) { render(); say('Could not save the order. '+error.message,{error:true}); return; }
+    // A card with several tags has the same place in its other categories.
+    if (view==='binder' && [...el('results').querySelectorAll('.special-card')].filter(tile=>tile.dataset.cardId===id).length>1) render();
   }
+  globalThis.makeSortable?.({root:el('results'),item:'.special-card',ignore:'.copy-counter',allowed:()=>view==='binder' && !damagedStorage,
+    onStart:()=>dismissCardPreview(),
+    onDrop:(tile,next,previous)=>void placeSpecialCard(tile.dataset.cardId,next ? {before:next.dataset.cardId} : {after:previous.dataset.cardId})});
+  el('results').addEventListener('keydown',async event=>{
+    const step = {ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[event.key], tile = event.altKey && step && view==='binder' && event.target.closest('.special-card');
+    if (!tile || damagedStorage) return;
+    event.preventDefault();
+    const other = step<0 ? tile.previousElementSibling : tile.nextElementSibling;
+    if (!other) return;
+    if (step<0) other.before(tile); else other.after(tile);
+    tile.querySelector('button').focus();
+    await placeSpecialCard(tile.dataset.cardId,step<0 ? {before:other.dataset.cardId} : {after:other.dataset.cardId});
+  });
 
   // A wanted card that was found moves into the collection. Without a full print, the editor opens first.
   // A card wanted for a deck is only ticked off, since decks are not part of the collection.
@@ -1288,32 +1305,9 @@
       const tags = normalizeSpecialTags(card.tags);
       if (tags.length) tile.append(node('small',tags.join(' · '),'special-tags'));
       tile.append(copyCounter(card));
-    } else if (!wanted && (!groupedSpecial || reorderingSpecial)) {
+    } else if (!wanted && !groupedSpecial) {
       const tags = normalizeSpecialTags(card.tags);
       tile.append(node('small',tags.join(' · ') || 'Untagged','special-tags'));
-    }
-    if (reorderingSpecial) {
-      const actions = node('div',null,'special-order-actions');
-      for (const [offset,label] of [[-1,'Move earlier'],[1,'Move later']]) {
-        const target = rows[index+offset];
-        const control = button(label,()=>moveSpecialCard(card.id,target?.id));
-        control.disabled = !target;
-        actions.append(control);
-      }
-      tile.append(actions);
-      tile.draggable = true;
-      tile.addEventListener('dragstart',event=>{
-        draggedSpecial = card.id;
-        event.dataTransfer.setData('text/plain',card.id);
-      });
-      tile.addEventListener('dragend',()=>{draggedSpecial='';});
-      tile.addEventListener('dragover',event=>{if (draggedSpecial) event.preventDefault();});
-      tile.addEventListener('drop',event=>{
-        event.preventDefault();
-        const id = draggedSpecial;
-        draggedSpecial = '';
-        moveSpecialCard(id,card.id);
-      });
     }
     return tile;
   }
@@ -1345,7 +1339,6 @@
     const showingDetails = Boolean(speciesFilter);
     const special = view === 'binder';
     const wanted = view==='wanted', holo = view==='holo';
-    if (!special) reorderingSpecial = false;
     el('wantedCategoryField').hidden = !wanted;
     el('manualWanted').hidden = !wanted || showingDetails;
     el('collectionProgress').hidden = showingDetails || view !== 'cards';
@@ -1364,13 +1357,10 @@
     el('variantField').hidden = special || wanted;
     idle(el('variantField'),['progress','value'].includes(view));
     el('specialTagField').hidden = !special;
-    el('reorderSpecial').hidden = !special;
-    el('reorderSpecial').textContent = reorderingSpecial ? 'Done' : 'Reorder cards';
-    el('specialTools').hidden = !special || reorderingSpecial;
+    el('specialTools').hidden = !special;
     el('toggleCategories').hidden = true;
     el('groupSpecial').setAttribute('aria-pressed',String(groupedSpecial));
     el('flatSpecial').setAttribute('aria-pressed',String(!groupedSpecial));
-    el('reorderSpecial').setAttribute('aria-pressed',String(reorderingSpecial));
     el('variantFilter').disabled = showCollection && collection === 'missing';
     el('regionField').hidden = special || wanted || holo || !!speciesFilter;
     el('holoTools').hidden = !holo;
@@ -1383,7 +1373,7 @@
     if (view === 'value') { el('resetFilters').disabled = !el('search').value; el('toggleCollectionFilters').textContent = 'Filters'; priceUI.renderValue(el('results'),el('search').value); return; }
     if (view === 'progress') { el('resetFilters').disabled = true; el('toggleCollectionFilters').textContent = 'Filters'; renderProgress(owned); return; }
 
-    const search = reorderingSpecial ? '' : normalizeSearch(el('search').value);
+    const search = normalizeSearch(el('search').value);
     const variant = special || wanted ? '' : el('variantFilter').value;
     const tagFilter = el('specialTagFilter');
     const previousTag = tagFilter.value;
@@ -1395,9 +1385,7 @@
         ...categories.map(group=>new Option(group.label+' ('+group.cards.length+')',group.key)));
       tagFilter.value = categories.some(group=>group.key===previousTag) ? previousTag : '';
     }
-    const tag = special && !reorderingSpecial ? tagFilter.value : '';
-    tagFilter.disabled = reorderingSpecial;
-    el('search').disabled = reorderingSpecial;
+    const tag = special ? tagFilter.value : '';
     const region = el('regionFilter').value;
     const wantedCategory = wanted && el('wantedCategoryFilter').value;
     const filtersActive = Boolean(tag || wantedCategory || (!el('variantField').hidden && variant) || (!el('regionField').hidden && region) ||
@@ -1446,7 +1434,7 @@
       })).filter(group=>group.cards.length);
       const visible = new Set(results.flatMap(group=>group.cards));
       rows = specials.filter(card=>visible.has(card));
-      if (groupedSpecial && !reorderingSpecial && rows.length) {
+      if (groupedSpecial && rows.length) {
         const count = rows.length+(rows.length===1 ? ' card' : ' cards');
         const multi = results.reduce((n,group)=>n+group.cards.length,0)>rows.length;
         const help = categories.length===1 ? 'Edit a card’s tags to create more categories.' :
@@ -1485,7 +1473,7 @@
       return;
     }
     const grid = node('div',null,special || wanted ? 'grid special-grid' : 'grid');
-    renderPages(grid,rows,tile,{showAll:reorderingSpecial});
+    renderPages(grid,rows,tile);
   }
 
   // Identical cards of ex & Holo share one tile. Each copy stays its own card, so values and sync need nothing new.
@@ -2016,7 +2004,7 @@
     limit=pageSize;
     render();
   });
-  el('reorderSpecial').addEventListener('click',()=>{reorderingSpecial=!reorderingSpecial; render();});
+  el('specialHint').textContent = matchMedia('(pointer:coarse)').matches ? 'To change the order, hold a card and move it.' : 'To change the order, drag a card to its new place.';
   el('resetFilters').addEventListener('click', () => {
     if (!el('specialTagField').hidden) el('specialTagFilter').value = '';
     el('wantedCategoryFilter').value = '';
